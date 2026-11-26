@@ -20,7 +20,7 @@ _flavor="postmarketos-qcom-msm8226"
 pkgname=linux-$_flavor
 pkgver=7.3.6
 # nura-builds: pkgrel + 100 as for pmaports' 6.16.12 (pmaports has no 7.3 yet)
-pkgrel=100
+pkgrel=101
 pkgdesc="Mainline Kernel fork for APQ8026/MSM8226/MSM8926 devices"
 arch="armv7"
 _carch="arm"
@@ -94,7 +94,6 @@ source="
 	0038-power-supply-qcom_smbb-battery-current-capacity-from-the-open-circuit-voltage.patch
 	0039-ARM-dts-qcom-msm8226-samsung-s3ve3g-battery-voltage-and-current.patch
 	0040-power-supply-qcom_smbb-latch-the-end-of-charge.patch
-	0041-ARM-dts-qcom-msm8226-samsung-s3ve3g-CPU-throttling-from-60-degrees-C.patch
 	0042-iio-adc-qcom-spmi-vadc-scale-LR_MUX1_BAT_THERM.patch
 	0043-ARM-dts-qcom-msm8226-samsung-s3ve3g-a-battery-thermal-zone.patch
 	0044-ARM-dts-qcom-msm8226-samsung-s3ve3g-battery-comparators-extended-range.patch
@@ -189,7 +188,6 @@ f2d7517a31949a832045d947c3debe5e355ff5c89ea8520a88b017ea7bafe966447051989872f14a
 4952fe22ce9aed4129afe376614e1a5f932ce837b82a98fe7a63b312fd038f6fca45286f6d011c1707bd4b5354bc3a3488d9e6f7fbb6d6429550babe4d10162c  0038-power-supply-qcom_smbb-battery-current-capacity-from-the-open-circuit-voltage.patch
 15cdffa5baa6d89fd09c6b68937ee04f8e7f3d6dc38140b806c0468c1cd3d4220b934ef571b929e2934722e3e18e44959b92c67f0c7ea359a14fcfb5a42378d2  0039-ARM-dts-qcom-msm8226-samsung-s3ve3g-battery-voltage-and-current.patch
 b99cdb48c1f04368119daff0a4a4fe198796184283923807e5d32bd300f933da70e2a3b0b09df8729907ed62fba18ff92672b2ae490b95a335c017b8cb2a662c  0040-power-supply-qcom_smbb-latch-the-end-of-charge.patch
-1e98e7580b031ffd7c74c7502739fd35c1a6a6899d03c9b8c4a9b780c8772bbc281a758219fb81057c84dfb51f4f7dc2bd3393ca07657552afe9806311b8665c  0041-ARM-dts-qcom-msm8226-samsung-s3ve3g-CPU-throttling-from-60-degrees-C.patch
 fef4c0d0474bdbb8d15cf256ca985baae41653f9807add7f5fcb4950db37b5b7be00b59f4d0177b56d3ccf5ef1ff36279c3f80fadb7ea9cd59f5c52664bc562c  0042-iio-adc-qcom-spmi-vadc-scale-LR_MUX1_BAT_THERM.patch
 16903ddaded46b5e2d9f5f9ff2736b163ebea92628aae637758bcea38261700dfe664b41368818032c8ccf0bdebdae41a514097761a821e0aaf176cb030d93bd  0043-ARM-dts-qcom-msm8226-samsung-s3ve3g-a-battery-thermal-zone.patch
 1acd631284566e598cb7ed7a7ee925250bc56e5d69955c2660eba5c6a3636af3deef207669b51c0c68de669db826e1dcdf7b23f038bc96d9e533e825a54fd9af  0044-ARM-dts-qcom-msm8226-samsung-s3ve3g-battery-comparators-extended-range.patch
