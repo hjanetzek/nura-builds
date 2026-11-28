@@ -1,16 +1,20 @@
 # Contributor: Hannes Janetzek <hannes.janetzek@gmail.com>
-# The LV2 specification's example plugins (eg-amp, eg-fifths, eg-metro, eg-midigate, eg-params,
-# eg-sampler, eg-scope), which Alpine's lv2 package doesn't build. Same version as Alpine's lv2;
-# only the eg-*.lv2 bundles are packaged (the specification bundles are in lv2). Example Fifths
-# is used by shared zynthian snapshots. The sampler's and scope's GTK 2 UIs are left out (GTK 2
-# UIs can't be embedded in a GTK 3 host).
+# The LV2 specification's example sampler (eg-sampler), the one example plugin Alpine's lv2 package
+# doesn't build (it needs libsndfile and libsamplerate). Alpine's lv2 (1.18.10-r1) ships the
+# specification bundles (core.lv2, ...: without them lilv can't resolve plugin classes, and zynthian
+# files every plugin under "Other") and the other examples (eg-amp, eg-fifths, which shared zynthian
+# snapshots use, eg-metro, eg-midigate, eg-params, eg-scope): this package depends on it, and images
+# get it through zynthian-lv2-plugins. Up to r0 this package had all eg-*.lv2 bundles, which
+# conflicted with lv2 r1 (eg-scope.lv2/manifest.ttl), and nothing pulled lv2 in. The sampler's GTK 2
+# UI is left out (GTK 2 UIs can't be embedded in a GTK 3 host).
 pkgname=lv2-examples
 pkgver=1.18.10
-pkgrel=0
-pkgdesc="LV2 example plugins (eg-amp, eg-fifths, eg-sampler, ...)"
+pkgrel=1
+pkgdesc="LV2 example sampler (eg-sampler); the other examples are in lv2"
 url="https://lv2plug.in"
 arch="all"
 license="ISC"
+depends="lv2"
 makedepends="libsamplerate-dev libsndfile-dev meson"
 source="https://lv2plug.in/spec/lv2-$pkgver.tar.xz"
 builddir="$srcdir/lv2-$pkgver"
@@ -26,7 +30,7 @@ build() {
 package() {
 	DESTDIR="$srcdir/inst" meson install --no-rebuild -C output
 	mkdir -p "$pkgdir"/usr/lib/lv2
-	mv "$srcdir"/inst/usr/lib/lv2/eg-*.lv2 "$pkgdir"/usr/lib/lv2/
+	mv "$srcdir"/inst/usr/lib/lv2/eg-sampler.lv2 "$pkgdir"/usr/lib/lv2/
 }
 sha512sums="
 ab4bcf593f633b1ed16c0eb6aa4525458a00655ef9c87619bf85eaa966f8fd094a8e871b825f679e0d97923f8bbbf11841ff467022390ca2f1a5b5f66ccd5d1b  lv2-1.18.10.tar.xz
