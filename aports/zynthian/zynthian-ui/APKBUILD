@@ -24,6 +24,7 @@ depends="
 	ffmpeg
 	font-dejavu
 	lilv
+	lv2
 	py3-beautifulsoup4
 	py3-cffi
 	py3-dbus
