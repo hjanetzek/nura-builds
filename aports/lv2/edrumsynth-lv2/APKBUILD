@@ -4,16 +4,16 @@
 # Zynthian engine key "JV/eDrumSynth". The plugin is lxrdrums/ in the mdt-lv2
 # repository. No ARM flags here: they come from the build.
 pkgname=edrumsynth-lv2
-_commit=85cf382d41a62805cdf586a9497b83c4ead941b0
-pkgver=0.2.0
+_commit=9ed2d5184e870358057e8ee9d997a662125e1856
+pkgver=0.3.1
 pkgrel=0
 pkgdesc="eDrumSynth: synthesized drums (MicroDexed-touch's drum engine) as an LV2 instrument"
 url="https://github.com/hjanetzek/mdt-lv2"
 arch="all"
 license="GPL-3.0-only"
 makedepends="cmake samurai lv2-dev"
-# the LXR converter test (python3)
-checkdepends="python3"
+# the LXR converter test (python3), the preset test (lilv: built only with its pkg-config)
+checkdepends="python3 lilv-dev"
 source="$pkgname-$_commit.tar.gz::https://github.com/hjanetzek/mdt-lv2/archive/$_commit.tar.gz"
 builddir="$srcdir/mdt-lv2-$_commit/lxrdrums"
 
@@ -34,5 +34,5 @@ package() {
 	DESTDIR="$pkgdir" cmake --install build
 }
 sha512sums="
-80959d1b78c31bd7854ed5db6f6eae09f0d9e785503eef02247440634a598a4a95013acc2e943aac61c1d655f7030334373809c0c31ecd44ef9231d49ed3479f  edrumsynth-lv2-85cf382d41a62805cdf586a9497b83c4ead941b0.tar.gz
+3c525dd7963cc70edb80eb9d5be869b66b83803398631dae6facaa06cd6ed7ac2d339a9f4b5c7907be302685cb230270711639879e7d774503b403d58705f8ae  edrumsynth-lv2-9ed2d5184e870358057e8ee9d997a662125e1856.tar.gz
 "
