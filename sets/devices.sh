@@ -4,9 +4,10 @@
 # choice -kernel-amlogic-rt depends on ours.
 # nura-builds-repo (aports/base, all architectures): the package repository as an apk source,
 # installed into every image (scripts/image.sh). nura-powerkey (aports/base): the power key
-# switches the screen on phones and tablets (Duet, Pixel 3).
+# switches the screen on phones and tablets (Duet, Pixel 3). nura-qemu-guest (aports/base, x86_64):
+# settings for the QEMU VM image (EXTRA_PACKAGES_qemu_amd64 in targets/zynthian.sh).
 ARCHES="aarch64 x86_64 armv7"
 PACKAGES="nura-builds-repo nura-powerkey device-zynthian-rpi4 u-boot-odroid-n2 device-odroid-n2"
-PACKAGES_x86_64="nura-builds-repo nura-powerkey"
+PACKAGES_x86_64="nura-builds-repo nura-powerkey nura-qemu-guest"
 PACKAGES_armv7="nura-builds-repo nura-powerkey"
 KEEPGOING=1

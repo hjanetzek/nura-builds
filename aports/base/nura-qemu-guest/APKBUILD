@@ -1,0 +1,23 @@
+# Settings for running Nura in a QEMU virtual machine (the zynthian-qemu-amd64 image, zynthian-ui's
+# tools/run_qemu.sh), installed into that image (targets/zynthian.sh EXTRA_PACKAGES_qemu_amd64):
+# - /etc/modprobe.d/snd-seq-timer.conf: the ALSA sequencer's queues on the 1 ms system timer.
+#   PipeWire's ALSA MIDI bridge keeps a queue running on the HR timer (160 us period), and every
+#   tick is a VM exit: an idle VM's vCPU thread at 99 % on the host, about 3 % with this (measured
+#   by the zynthian-ui session plugin-widgets in the compare VMs). Not for the devices: the same
+#   queue runs there at 6.25 kHz, unmeasured.
+pkgname=nura-qemu-guest
+pkgver=1
+pkgrel=0
+pkgdesc="Nura in a QEMU VM: ALSA sequencer queues on the system timer"
+url="https://github.com/hjanetzek/nura-builds"
+arch="noarch"
+license="MIT"
+source="snd-seq-timer.conf"
+options="!check"
+
+package() {
+	install -Dm644 "$srcdir"/snd-seq-timer.conf "$pkgdir"/etc/modprobe.d/snd-seq-timer.conf
+}
+sha512sums="
+e844cb1de04b18c007fa5c25a00fcfe27527c0f482f5641de0ffbbe66225a313d066a3d73ba5f09b4dbe517df81e7255db68dc8cdab0a67ad03a895d4f92a79f  snd-seq-timer.conf
+"
