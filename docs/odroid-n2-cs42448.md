@@ -430,7 +430,9 @@ CS42448 (step 4): i2c2 on the header pins, the codec, and dai-link-6 as its own 
      and in `/lib/modules/7.2.14/updates/`): 50 of 50 slot tests in order, analog OUT1/2 to
      IN5/6 10 of 10 alike (-4.5 dBFS, THD+N -72/-73 dB). After installing the package: `fdt
      /meson-g12b-odroid-n2.dtb` in extlinux.conf again and `/lib/modules/7.2.14/updates/`
-     removed (depmod).
+     removed (depmod). Done 2026-11-29: r3 from the release repo installed, the package's dtb and
+     modules in use; 30 of 30 slot tests in order, the analog loopback 5 of 5 alike (-4.5 dBFS,
+     THD+N -72 dB).
    - headphones on OUT1/2 (J1), 440 Hz on output 1 only, then 660 Hz on output 2 only: the
      lower tone on the left (by ear): the output side is in order.
    - `ADCn Single Ended Mode` (all three on, register 0x05 = 0x1c) on this board: inputs 5/6
