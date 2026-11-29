@@ -1,0 +1,584 @@
+From 84ad58a4dec4dcd11564eeb39e46f6194aa21c8e Mon Sep 17 00:00:00 2001
+From: Hannes Janetzek <hannes.janetzek@gmail.com>
+Date: Sun, 29 Nov 2026 22:10:39 +0100
+Subject: [PATCH 14/14] mfd/regulator: samsung: S2MPU01A (Exynos 3470);
+ kminilte: its regulators, read-only
+
+The Galaxy S5 mini's PMIC. Register map and voltage tables from the
+downstream kernel's s2mpu01a driver (the board uses the "A" variant;
+the plain S2MPU01's map doesn't fit a register dump of the phone, the
+A's does, value for value against downstream's board file).
+
+- mfd: device type S2MPU01A, regmap (INTxM cached; INT1-3 and DVS_DATA
+  precious: clear-on-read / a read advances DVS_PTR), compatible
+  "samsung,s2mpu01a-pmic", no interrupt support yet.
+- regulator (s2mps11 driver): BUCK1-8, LDO1-9 and LDO23-42. The mode
+  field (bits 7:6) is 1 "on while PWREN" or 3 "on": both count as
+  enabled, enabling writes only to a regulator that is off. BUCK1-4
+  (MIF/ARM/INT/G3D) are set through DVS registers downstream: read-only
+  for now.
+- kminilte: I2C0 with the PMIC, the 21 regulators S-Boot has on, always
+  on, no voltage constraints (nothing written; regulator_ignore_unused).
+  /sys/class/regulator shows the voltages decoded from the dump.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01FXkgPtVwnAb7GhgWvGh7Jb
+---
+ .../boot/dts/samsung/exynos3470-kminilte.dts  | 122 +++++++++++++++-
+ drivers/mfd/sec-common.c                      |   8 ++
+ drivers/mfd/sec-i2c.c                         |  46 ++++++
+ drivers/mfd/sec-irq.c                         |   1 +
+ drivers/regulator/s2mps11.c                   | 132 ++++++++++++++++++
+ include/linux/mfd/samsung/core.h              |   1 +
+ include/linux/mfd/samsung/s2mpu01a.h          |  98 +++++++++++++
+ 7 files changed, 406 insertions(+), 2 deletions(-)
+ create mode 100644 include/linux/mfd/samsung/s2mpu01a.h
+
+diff --git a/arch/arm/boot/dts/samsung/exynos3470-kminilte.dts b/arch/arm/boot/dts/samsung/exynos3470-kminilte.dts
+index a1cb440ea666..1710f0be3631 100644
+--- a/arch/arm/boot/dts/samsung/exynos3470-kminilte.dts
++++ b/arch/arm/boot/dts/samsung/exynos3470-kminilte.dts
+@@ -28,7 +28,7 @@ chosen {
+ 		#address-cells = <1>;
+ 		#size-cells = <1>;
+ 		ranges;
+-		bootargs = "earlycon=ramcon,0xb0000000 ignore_loglevel panic=10 deferred_probe_timeout=5 clk_ignore_unused pd_ignore_unused console=seclog console=tty0 fbcon=font:TER16x32";
++		bootargs = "earlycon=ramcon,0xb0000000 ignore_loglevel panic=10 deferred_probe_timeout=5 clk_ignore_unused pd_ignore_unused regulator_ignore_unused console=seclog console=tty0 fbcon=font:TER16x32";
+ 
+ 		/* the bootloader's splash (downstream s3cfb.bootloaderfb=0x9ec00000: 720x1280, 32 bpp) */
+ 		framebuffer0: framebuffer@9ec00000 {
+@@ -150,9 +150,127 @@ &mshc_0 {
+ 	status = "okay";
+ };
+ 
+-/* the PMIC (S2MPU01, 0x66), not described yet: read-only from user space for now */
++/*
++ * The PMIC, S2MPU01A at 0x66 (downstream board-kmini-power.c), interrupt EINT6 (GPX0(6)) not used
++ * yet. First step: only the regulators the bootloader has on, always on and without voltage
++ * constraints, so that nothing is written; the names after downstream's (buck5-8, LDO1/3/40 have
++ * none there). Voltages as S-Boot leaves them: BUCK1-4 1.1 V, BUCK5 1.2 V, BUCK6 1.35 V, BUCK7 2.0 V,
++ * BUCK8 2.7 V; LDO4 (the eMMC's I/O) 2.8 V.
++ */
+ &i2c_0 {
+ 	samsung,i2c-sda-delay = <100>;
+ 	samsung,i2c-max-bus-freq = <100000>;
+ 	status = "okay";
++
++	pmic@66 {
++		compatible = "samsung,s2mpu01a-pmic";
++		reg = <0x66>;
++
++		regulators {
++			buck1_reg: BUCK1 {
++				regulator-name = "vdd_mif";
++				regulator-always-on;
++			};
++
++			buck2_reg: BUCK2 {
++				regulator-name = "vdd_arm";
++				regulator-always-on;
++			};
++
++			buck3_reg: BUCK3 {
++				regulator-name = "vdd_int";
++				regulator-always-on;
++			};
++
++			buck4_reg: BUCK4 {
++				regulator-name = "vdd_g3d";
++				regulator-always-on;
++			};
++
++			buck5_reg: BUCK5 {
++				regulator-name = "vdd_buck5";
++				regulator-always-on;
++			};
++
++			buck6_reg: BUCK6 {
++				regulator-name = "vdd_buck6";
++				regulator-always-on;
++			};
++
++			buck7_reg: BUCK7 {
++				regulator-name = "vdd_buck7";
++				regulator-always-on;
++			};
++
++			buck8_reg: BUCK8 {
++				regulator-name = "vdd_buck8";
++				regulator-always-on;
++			};
++
++			ldo1_reg: LDO1 {
++				regulator-name = "vdd_ldo1";
++				regulator-always-on;
++			};
++
++			ldo2_reg: LDO2 {
++				regulator-name = "vdd_ldo2";
++				regulator-always-on;
++			};
++
++			ldo3_reg: LDO3 {
++				regulator-name = "vdd_ldo3";
++				regulator-always-on;
++			};
++
++			ldo4_reg: LDO4 {
++				regulator-name = "vddq_mmc";
++				regulator-always-on;
++			};
++
++			ldo5_reg: LDO5 {
++				regulator-name = "vdd_pll_1v8";
++				regulator-always-on;
++			};
++
++			ldo6_reg: LDO6 {
++				regulator-name = "vdd_pll_1v0";
++				regulator-always-on;
++			};
++
++			ldo7_reg: LDO7 {
++				regulator-name = "vdd_ldo7";
++				regulator-always-on;
++			};
++
++			ldo8_reg: LDO8 {
++				regulator-name = "vdd_ldo8";
++				regulator-always-on;
++			};
++
++			ldo9_reg: LDO9 {
++				regulator-name = "vdd_ldo9";
++				regulator-always-on;
++			};
++
++			ldo27_reg: LDO27 {
++				regulator-name = "gps_2v85";
++				regulator-always-on;
++			};
++
++			ldo29_reg: LDO29 {
++				regulator-name = "vlcd_3v0";
++				regulator-always-on;
++			};
++
++			ldo30_reg: LDO30 {
++				regulator-name = "vlcd_1v8";
++				regulator-always-on;
++			};
++
++			ldo40_reg: LDO40 {
++				regulator-name = "vdd_ldo40";
++				regulator-always-on;
++			};
++		};
++	};
+ };
+diff --git a/drivers/mfd/sec-common.c b/drivers/mfd/sec-common.c
+index fe92bc4a3dd2..effc12c951cd 100644
+--- a/drivers/mfd/sec-common.c
++++ b/drivers/mfd/sec-common.c
+@@ -93,6 +93,10 @@ static const struct mfd_cell s2mpa01_devs[] = {
+ 	MFD_CELL_RES("s2mps14-rtc", s2mps14_rtc_resources),
+ };
+ 
++static const struct mfd_cell s2mpu01a_devs[] = {
++	MFD_CELL_NAME("s2mpu01a-regulator"),
++};
++
+ static const struct mfd_cell s2mpu02_devs[] = {
+ 	MFD_CELL_NAME("s2mpu02-regulator"),
+ };
+@@ -263,6 +267,10 @@ int sec_pmic_probe(struct device *dev, int device_type, unsigned int irq,
+ 		sec_devs = s2mps15_devs;
+ 		num_sec_devs = ARRAY_SIZE(s2mps15_devs);
+ 		break;
++	case S2MPU01A:
++		sec_devs = s2mpu01a_devs;
++		num_sec_devs = ARRAY_SIZE(s2mpu01a_devs);
++		break;
+ 	case S2MPU02:
+ 		sec_devs = s2mpu02_devs;
+ 		num_sec_devs = ARRAY_SIZE(s2mpu02_devs);
+diff --git a/drivers/mfd/sec-i2c.c b/drivers/mfd/sec-i2c.c
+index 4eec8f7ceee3..07f581bea1d0 100644
+--- a/drivers/mfd/sec-i2c.c
++++ b/drivers/mfd/sec-i2c.c
+@@ -16,6 +16,7 @@
+ #include <linux/mfd/samsung/s2mps13.h>
+ #include <linux/mfd/samsung/s2mps14.h>
+ #include <linux/mfd/samsung/s2mps15.h>
++#include <linux/mfd/samsung/s2mpu01a.h>
+ #include <linux/mfd/samsung/s2mpu02.h>
+ #include <linux/mfd/samsung/s2mu005.h>
+ #include <linux/mfd/samsung/s5m8767.h>
+@@ -54,6 +55,35 @@ static bool s2mps11_volatile(struct device *dev, unsigned int reg)
+ 	}
+ }
+ 
++static bool s2mpu01a_volatile(struct device *dev, unsigned int reg)
++{
++	switch (reg) {
++	case S2MPU01A_REG_INT1M:
++	case S2MPU01A_REG_INT2M:
++	case S2MPU01A_REG_INT3M:
++		return false;
++	default:
++		return true;
++	}
++}
++
++/*
++ * Reads with side effects: the interrupt status registers clear on read, and a read of DVS_DATA
++ * advances DVS_PTR (seen on the Galaxy S5 mini). Keep regmap's debugfs dump away from them.
++ */
++static bool s2mpu01a_precious(struct device *dev, unsigned int reg)
++{
++	switch (reg) {
++	case S2MPU01A_REG_INT1:
++	case S2MPU01A_REG_INT2:
++	case S2MPU01A_REG_INT3:
++	case S2MPU01A_REG_DVS_DATA:
++		return true;
++	default:
++		return false;
++	}
++}
++
+ static bool s2mpu02_volatile(struct device *dev, unsigned int reg)
+ {
+ 	switch (reg) {
+@@ -129,6 +159,16 @@ static const struct regmap_config s2mps15_regmap_config = {
+ 	.cache_type = REGCACHE_FLAT,
+ };
+ 
++static const struct regmap_config s2mpu01a_regmap_config = {
++	.reg_bits = 8,
++	.val_bits = 8,
++
++	.max_register = S2MPU01A_REG_LDO38_42_1,
++	.volatile_reg = s2mpu01a_volatile,
++	.precious_reg = s2mpu01a_precious,
++	.cache_type = REGCACHE_FLAT,
++};
++
+ static const struct regmap_config s2mpu02_regmap_config = {
+ 	.reg_bits = 8,
+ 	.val_bits = 8,
+@@ -215,6 +255,11 @@ static const struct sec_pmic_i2c_platform_data s2mps15_data = {
+ 	.device_type = S2MPS15X,
+ };
+ 
++static const struct sec_pmic_i2c_platform_data s2mpu01a_data = {
++	.regmap_cfg = &s2mpu01a_regmap_config,
++	.device_type = S2MPU01A,
++};
++
+ static const struct sec_pmic_i2c_platform_data s2mpu02_data = {
+ 	.regmap_cfg = &s2mpu02_regmap_config,
+ 	.device_type = S2MPU02,
+@@ -242,6 +287,7 @@ static const struct of_device_id sec_pmic_i2c_of_match[] = {
+ 	{ .compatible = "samsung,s2mps13-pmic", .data = &s2mps13_data, },
+ 	{ .compatible = "samsung,s2mps14-pmic", .data = &s2mps14_data, },
+ 	{ .compatible = "samsung,s2mps15-pmic", .data = &s2mps15_data, },
++	{ .compatible = "samsung,s2mpu01a-pmic", .data = &s2mpu01a_data, },
+ 	{ .compatible = "samsung,s2mpu02-pmic", .data = &s2mpu02_data, },
+ 	{ .compatible = "samsung,s2mpu05-pmic", .data = &s2mpu05_data, },
+ 	{ .compatible = "samsung,s2mu005-pmic", .data = &s2mu005_data, },
+diff --git a/drivers/mfd/sec-irq.c b/drivers/mfd/sec-irq.c
+index 42862807be1a..aa715a775c81 100644
+--- a/drivers/mfd/sec-irq.c
++++ b/drivers/mfd/sec-irq.c
+@@ -487,6 +487,7 @@ struct regmap_irq_chip_data *sec_irq_init(struct sec_pmic_dev *sec_pmic)
+ 		sec_irq_chip = &s5m8767_irq_chip;
+ 		break;
+ 	case S2DOS05:
++	case S2MPU01A:	/* no interrupt support yet */
+ 		return NULL;
+ 	case S2MPA01:
+ 		sec_irq_chip = &s2mps14_irq_chip;
+diff --git a/drivers/regulator/s2mps11.c b/drivers/regulator/s2mps11.c
+index 0fb54617b8a7..a0f0c5450869 100644
+--- a/drivers/regulator/s2mps11.c
++++ b/drivers/regulator/s2mps11.c
+@@ -23,6 +23,7 @@
+ #include <linux/mfd/samsung/s2mps13.h>
+ #include <linux/mfd/samsung/s2mps14.h>
+ #include <linux/mfd/samsung/s2mps15.h>
++#include <linux/mfd/samsung/s2mpu01a.h>
+ #include <linux/mfd/samsung/s2mpu02.h>
+ #include <linux/mfd/samsung/s2mpu05.h>
+ 
+@@ -2127,6 +2128,131 @@ static const struct regulator_desc s2mpu05_regulators[] = {
+ 	regulator_desc_s2mpu05_buck45(5),
+ };
+ 
++/*
++ * S2MPU01A (Exynos 3470, Galaxy S5 mini). The control registers' mode field (bits 7:6) is 1 for
++ * "on while PWREN is high" (the bootloader leaves several LDOs so) and 3 for "on": both count as
++ * enabled, and enabling writes 3 only to a regulator that is off, so that the bootloader's modes
++ * stay as they are. BUCK1-4 (MIF, ARM, INT, G3D) are set through the DVS registers downstream:
++ * read-only here until that is implemented.
++ */
++static int s2mpu01a_is_enabled(struct regulator_dev *rdev)
++{
++	unsigned int val;
++	int ret;
++
++	ret = regmap_read(rdev->regmap, rdev->desc->enable_reg, &val);
++	if (ret)
++		return ret;
++
++	return !!(val & S2MPU01A_ENABLE_MASK);
++}
++
++static int s2mpu01a_enable(struct regulator_dev *rdev)
++{
++	int ret = s2mpu01a_is_enabled(rdev);
++
++	if (ret)
++		return ret < 0 ? ret : 0;
++
++	return regmap_update_bits(rdev->regmap, rdev->desc->enable_reg,
++				  S2MPU01A_ENABLE_MASK, S2MPU01A_ENABLE_ON);
++}
++
++static const struct regulator_ops s2mpu01a_ops = {
++	.list_voltage		= regulator_list_voltage_linear,
++	.map_voltage		= regulator_map_voltage_linear,
++	.is_enabled		= s2mpu01a_is_enabled,
++	.enable			= s2mpu01a_enable,
++	.disable		= regulator_disable_regmap,
++	.get_voltage_sel	= regulator_get_voltage_sel_regmap,
++	.set_voltage_sel	= regulator_set_voltage_sel_regmap,
++};
++
++static const struct regulator_ops s2mpu01a_buck_dvs_ops = {
++	.list_voltage		= regulator_list_voltage_linear,
++	.is_enabled		= s2mpu01a_is_enabled,
++	.get_voltage_sel	= regulator_get_voltage_sel_regmap,
++};
++
++#define regulator_desc_s2mpu01a_ldo(num, reg, step) {		\
++	.name		= "LDO"#num,				\
++	.id		= S2MPU01A_LDO##num,			\
++	.of_match	= of_match_ptr("LDO"#num),		\
++	.regulators_node = of_match_ptr("regulators"),		\
++	.ops		= &s2mpu01a_ops,			\
++	.type		= REGULATOR_VOLTAGE,			\
++	.owner		= THIS_MODULE,				\
++	.min_uV		= S2MPU01A_LDO_MIN_800MV,		\
++	.uV_step	= step,					\
++	.n_voltages	= S2MPU01A_LDO_N_VOLTAGES,		\
++	.vsel_reg	= reg,					\
++	.vsel_mask	= S2MPU01A_LDO_VSEL_MASK,		\
++	.enable_reg	= reg,					\
++	.enable_mask	= S2MPU01A_ENABLE_MASK			\
++}
++/* LDO1-9 at L1CTRL.., LDO23-42 at L23CTRL.. */
++#define s2mpu01a_ldo_lo(num, step) \
++	regulator_desc_s2mpu01a_ldo(num, S2MPU01A_REG_L1CTRL + (num) - 1, step)
++#define s2mpu01a_ldo_hi(num, step) \
++	regulator_desc_s2mpu01a_ldo(num, S2MPU01A_REG_L23CTRL + (num) - 23, step)
++
++#define regulator_desc_s2mpu01a_buck(num, ops_, min, step) {	\
++	.name		= "BUCK"#num,				\
++	.id		= S2MPU01A_BUCK##num,			\
++	.of_match	= of_match_ptr("BUCK"#num),		\
++	.regulators_node = of_match_ptr("regulators"),		\
++	.ops		= &ops_,				\
++	.type		= REGULATOR_VOLTAGE,			\
++	.owner		= THIS_MODULE,				\
++	.min_uV		= min,					\
++	.uV_step	= step,					\
++	.n_voltages	= S2MPU01A_BUCK_N_VOLTAGES,		\
++	.vsel_reg	= S2MPU01A_REG_B1CTRL2 + ((num) - 1) * 2, \
++	.vsel_mask	= S2MPU01A_BUCK_VSEL_MASK,		\
++	.enable_reg	= S2MPU01A_REG_B1CTRL1 + ((num) - 1) * 2, \
++	.enable_mask	= S2MPU01A_ENABLE_MASK			\
++}
++
++static const struct regulator_desc s2mpu01a_regulators[] = {
++	s2mpu01a_ldo_lo(1, S2MPU01A_LDO_STEP_25MV),
++	s2mpu01a_ldo_lo(2, S2MPU01A_LDO_STEP_25MV),
++	s2mpu01a_ldo_lo(3, S2MPU01A_LDO_STEP_50MV),
++	s2mpu01a_ldo_lo(4, S2MPU01A_LDO_STEP_50MV),
++	s2mpu01a_ldo_lo(5, S2MPU01A_LDO_STEP_50MV),
++	s2mpu01a_ldo_lo(6, S2MPU01A_LDO_STEP_25MV),
++	s2mpu01a_ldo_lo(7, S2MPU01A_LDO_STEP_25MV),
++	s2mpu01a_ldo_lo(8, S2MPU01A_LDO_STEP_50MV),
++	s2mpu01a_ldo_lo(9, S2MPU01A_LDO_STEP_50MV),
++	s2mpu01a_ldo_hi(23, S2MPU01A_LDO_STEP_50MV),
++	s2mpu01a_ldo_hi(24, S2MPU01A_LDO_STEP_50MV),
++	s2mpu01a_ldo_hi(25, S2MPU01A_LDO_STEP_50MV),
++	s2mpu01a_ldo_hi(26, S2MPU01A_LDO_STEP_50MV),
++	s2mpu01a_ldo_hi(27, S2MPU01A_LDO_STEP_50MV),
++	s2mpu01a_ldo_hi(28, S2MPU01A_LDO_STEP_50MV),
++	s2mpu01a_ldo_hi(29, S2MPU01A_LDO_STEP_50MV),
++	s2mpu01a_ldo_hi(30, S2MPU01A_LDO_STEP_50MV),
++	s2mpu01a_ldo_hi(31, S2MPU01A_LDO_STEP_50MV),
++	s2mpu01a_ldo_hi(32, S2MPU01A_LDO_STEP_50MV),
++	s2mpu01a_ldo_hi(33, S2MPU01A_LDO_STEP_50MV),
++	s2mpu01a_ldo_hi(34, S2MPU01A_LDO_STEP_50MV),
++	s2mpu01a_ldo_hi(35, S2MPU01A_LDO_STEP_50MV),
++	s2mpu01a_ldo_hi(36, S2MPU01A_LDO_STEP_25MV),
++	s2mpu01a_ldo_hi(37, S2MPU01A_LDO_STEP_50MV),
++	s2mpu01a_ldo_hi(38, S2MPU01A_LDO_STEP_50MV),
++	s2mpu01a_ldo_hi(39, S2MPU01A_LDO_STEP_50MV),
++	s2mpu01a_ldo_hi(40, S2MPU01A_LDO_STEP_50MV),
++	s2mpu01a_ldo_hi(41, S2MPU01A_LDO_STEP_50MV),
++	s2mpu01a_ldo_hi(42, S2MPU01A_LDO_STEP_50MV),
++	regulator_desc_s2mpu01a_buck(1, s2mpu01a_buck_dvs_ops, S2MPU01A_BUCK_MIN_600MV, S2MPU01A_BUCK_STEP_6_25MV),
++	regulator_desc_s2mpu01a_buck(2, s2mpu01a_buck_dvs_ops, S2MPU01A_BUCK_MIN_600MV, S2MPU01A_BUCK_STEP_6_25MV),
++	regulator_desc_s2mpu01a_buck(3, s2mpu01a_buck_dvs_ops, S2MPU01A_BUCK_MIN_600MV, S2MPU01A_BUCK_STEP_6_25MV),
++	regulator_desc_s2mpu01a_buck(4, s2mpu01a_buck_dvs_ops, S2MPU01A_BUCK_MIN_600MV, S2MPU01A_BUCK_STEP_6_25MV),
++	regulator_desc_s2mpu01a_buck(5, s2mpu01a_ops, S2MPU01A_BUCK_MIN_600MV, S2MPU01A_BUCK_STEP_6_25MV),
++	regulator_desc_s2mpu01a_buck(6, s2mpu01a_ops, S2MPU01A_BUCK_MIN_600MV, S2MPU01A_BUCK_STEP_6_25MV),
++	regulator_desc_s2mpu01a_buck(7, s2mpu01a_ops, S2MPU01A_BUCK_MIN_750MV, S2MPU01A_BUCK_STEP_12_5MV),
++	regulator_desc_s2mpu01a_buck(8, s2mpu01a_ops, S2MPU01A_BUCK_MIN_750MV, S2MPU01A_BUCK_STEP_12_5MV),
++};
++
+ static int s2mps11_handle_ext_control(struct s2mps11_info *s2mps11,
+ 				      struct regulator_dev *rdev)
+ {
+@@ -2207,6 +2333,11 @@ static int s2mps11_pmic_probe(struct platform_device *pdev)
+ 		regulators = s2mps15_regulators;
+ 		BUILD_BUG_ON(ARRAY_SIZE(s2mps15_regulators) > S2MPS_REGULATOR_MAX);
+ 		break;
++	case S2MPU01A:
++		rdev_num = ARRAY_SIZE(s2mpu01a_regulators);
++		regulators = s2mpu01a_regulators;
++		BUILD_BUG_ON(S2MPS_REGULATOR_MAX < ARRAY_SIZE(s2mpu01a_regulators));
++		break;
+ 	case S2MPU02:
+ 		rdev_num = ARRAY_SIZE(s2mpu02_regulators);
+ 		regulators = s2mpu02_regulators;
+@@ -2272,6 +2403,7 @@ static const struct platform_device_id s2mps11_pmic_id[] = {
+ 	{ .name = "s2mps13-regulator", .driver_data = S2MPS13X },
+ 	{ .name = "s2mps14-regulator", .driver_data = S2MPS14X },
+ 	{ .name = "s2mps15-regulator", .driver_data = S2MPS15X },
++	{ .name = "s2mpu01a-regulator", .driver_data = S2MPU01A },
+ 	{ .name = "s2mpu02-regulator", .driver_data = S2MPU02 },
+ 	{ .name = "s2mpu05-regulator", .driver_data = S2MPU05 },
+ 	{ }
+diff --git a/include/linux/mfd/samsung/core.h b/include/linux/mfd/samsung/core.h
+index 6191f409de94..66e0a3274195 100644
+--- a/include/linux/mfd/samsung/core.h
++++ b/include/linux/mfd/samsung/core.h
+@@ -45,6 +45,7 @@ enum sec_device_type {
+ 	S2MPS13X,
+ 	S2MPS14X,
+ 	S2MPS15X,
++	S2MPU01A,
+ 	S2MPU02,
+ 	S2MPU05,
+ 	S2MU005,
+diff --git a/include/linux/mfd/samsung/s2mpu01a.h b/include/linux/mfd/samsung/s2mpu01a.h
+new file mode 100644
+index 000000000000..93c21f62a88c
+--- /dev/null
++++ b/include/linux/mfd/samsung/s2mpu01a.h
+@@ -0,0 +1,98 @@
++/* SPDX-License-Identifier: GPL-2.0+ */
++/*
++ * Samsung S2MPU01A PMIC (Exynos 3470, Galaxy S5 mini). Register map and voltage tables from the
++ * downstream kernel's include/linux/mfd/samsung/s2mpu01a.h and drivers/regulator/s2mpu01a.c,
++ * checked against a register dump of the running phone.
++ */
++
++#ifndef __LINUX_MFD_S2MPU01A_H
++#define __LINUX_MFD_S2MPU01A_H
++
++/* S2MPU01A registers */
++enum s2mpu01a_reg {
++	S2MPU01A_REG_ID		= 0x00,
++	S2MPU01A_REG_INT1	= 0x01,
++	S2MPU01A_REG_INT2	= 0x02,
++	S2MPU01A_REG_INT3	= 0x03,
++	S2MPU01A_REG_INT1M	= 0x04,
++	S2MPU01A_REG_INT2M	= 0x05,
++	S2MPU01A_REG_INT3M	= 0x06,
++	S2MPU01A_REG_ST1	= 0x07,
++	S2MPU01A_REG_ST2	= 0x08,
++	S2MPU01A_REG_PWRONSRC	= 0x09,
++	S2MPU01A_REG_OFFSRC	= 0x0a,
++	S2MPU01A_REG_RTC_CTRL	= 0x0b,
++	S2MPU01A_REG_CTRL1	= 0x0c,
++	S2MPU01A_REG_RAMP	= 0x10,
++	S2MPU01A_REG_RAMP_BUCK	= 0x11,
++	S2MPU01A_REG_DVS_SEL	= 0x22,
++	S2MPU01A_REG_DVS_PTR	= 0x23,
++	S2MPU01A_REG_DVS_DATA	= 0x24,
++	S2MPU01A_REG_B1CTRL1	= 0x28,
++	S2MPU01A_REG_B1CTRL2	= 0x29,
++	S2MPU01A_REG_L1CTRL	= 0x38,
++	S2MPU01A_REG_L23CTRL	= 0x41,
++	S2MPU01A_REG_L42CTRL	= 0x54,
++	S2MPU01A_REG_LDO38_42_1	= 0x58,
++};
++
++/* S2MPU01A regulator IDs */
++enum s2mpu01a_regulators {
++	S2MPU01A_LDO1,
++	S2MPU01A_LDO2,
++	S2MPU01A_LDO3,
++	S2MPU01A_LDO4,
++	S2MPU01A_LDO5,
++	S2MPU01A_LDO6,
++	S2MPU01A_LDO7,
++	S2MPU01A_LDO8,
++	S2MPU01A_LDO9,
++	S2MPU01A_LDO23,
++	S2MPU01A_LDO24,
++	S2MPU01A_LDO25,
++	S2MPU01A_LDO26,
++	S2MPU01A_LDO27,
++	S2MPU01A_LDO28,
++	S2MPU01A_LDO29,
++	S2MPU01A_LDO30,
++	S2MPU01A_LDO31,
++	S2MPU01A_LDO32,
++	S2MPU01A_LDO33,
++	S2MPU01A_LDO34,
++	S2MPU01A_LDO35,
++	S2MPU01A_LDO36,
++	S2MPU01A_LDO37,
++	S2MPU01A_LDO38,
++	S2MPU01A_LDO39,
++	S2MPU01A_LDO40,
++	S2MPU01A_LDO41,
++	S2MPU01A_LDO42,
++	S2MPU01A_BUCK1,
++	S2MPU01A_BUCK2,
++	S2MPU01A_BUCK3,
++	S2MPU01A_BUCK4,
++	S2MPU01A_BUCK5,
++	S2MPU01A_BUCK6,
++	S2MPU01A_BUCK7,
++	S2MPU01A_BUCK8,
++
++	S2MPU01A_REGULATOR_MAX,
++};
++
++/* control registers: bits 7:6 the mode (0 off, 1 on while PWREN is high, 3 on), LDOs 5:0 the voltage */
++#define S2MPU01A_ENABLE_MASK		(0x3 << 6)
++#define S2MPU01A_ENABLE_ON		(0x3 << 6)
++#define S2MPU01A_LDO_VSEL_MASK		0x3f
++#define S2MPU01A_LDO_N_VOLTAGES		(S2MPU01A_LDO_VSEL_MASK + 1)
++#define S2MPU01A_BUCK_VSEL_MASK		0xff
++#define S2MPU01A_BUCK_N_VOLTAGES	(S2MPU01A_BUCK_VSEL_MASK + 1)
++
++#define S2MPU01A_LDO_MIN_800MV		800000
++#define S2MPU01A_LDO_STEP_25MV		25000
++#define S2MPU01A_LDO_STEP_50MV		50000
++#define S2MPU01A_BUCK_MIN_600MV		600000
++#define S2MPU01A_BUCK_STEP_6_25MV	6250
++#define S2MPU01A_BUCK_MIN_750MV		750000
++#define S2MPU01A_BUCK_STEP_12_5MV	12500
++
++#endif /* __LINUX_MFD_S2MPU01A_H */
+-- 
+2.56.1
+

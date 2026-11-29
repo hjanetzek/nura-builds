@@ -1,7 +1,7 @@
 From f784a02105acc7ec696d3136de207a48f93fd59f Mon Sep 17 00:00:00 2001
 From: Hannes Janetzek <hannes.janetzek@gmail.com>
 Date: Sun, 29 Nov 2026 20:54:14 +0100
-Subject: [PATCH 11/11] kminilte bring-up: drop the MUIC hack
+Subject: [PATCH 11/14] kminilte bring-up: drop the MUIC hack
 
 extcon-sm5502 (on i2c-gpio) detects the cable (USB, SDP) and switches
 D+/D- to USB itself: the bit-banged MANUAL_SW1 write at arch_initcall

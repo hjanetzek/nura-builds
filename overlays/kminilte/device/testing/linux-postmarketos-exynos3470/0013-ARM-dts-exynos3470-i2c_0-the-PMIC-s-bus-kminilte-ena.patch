@@ -1,0 +1,79 @@
+From 717886a1637fe00fed1724cfd79faa9cce161df5 Mon Sep 17 00:00:00 2001
+From: Hannes Janetzek <hannes.janetzek@gmail.com>
+Date: Sun, 29 Nov 2026 21:51:14 +0100
+Subject: [PATCH 13/14] ARM: dts: exynos3470: i2c_0 (the PMIC's bus); kminilte:
+ enabled, no PMIC node yet
+
+The 3250's I2C0 (0x13860000, SPI 113, GPD1(0)/(1)), downstream's
+PMIC_I2C_SDA0/SCL0. On kminilte the S2MPU01A at 0x66 answers; its
+registers were read from user space (out/kminilte/registers-s2mpu01-*).
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01FXkgPtVwnAb7GhgWvGh7Jb
+---
+ arch/arm/boot/dts/samsung/exynos3470-kminilte.dts |  7 +++++++
+ arch/arm/boot/dts/samsung/exynos3470-pinctrl.dtsi |  8 ++++++++
+ arch/arm/boot/dts/samsung/exynos3470.dtsi         | 13 +++++++++++++
+ 3 files changed, 28 insertions(+)
+
+diff --git a/arch/arm/boot/dts/samsung/exynos3470-kminilte.dts b/arch/arm/boot/dts/samsung/exynos3470-kminilte.dts
+index abfcbe99f1bb..a1cb440ea666 100644
+--- a/arch/arm/boot/dts/samsung/exynos3470-kminilte.dts
++++ b/arch/arm/boot/dts/samsung/exynos3470-kminilte.dts
+@@ -149,3 +149,10 @@ &mshc_0 {
+ 	samsung,dw-mshc-ddr-timing = <2 3>;
+ 	status = "okay";
+ };
++
++/* the PMIC (S2MPU01, 0x66), not described yet: read-only from user space for now */
++&i2c_0 {
++	samsung,i2c-sda-delay = <100>;
++	samsung,i2c-max-bus-freq = <100000>;
++	status = "okay";
++};
+diff --git a/arch/arm/boot/dts/samsung/exynos3470-pinctrl.dtsi b/arch/arm/boot/dts/samsung/exynos3470-pinctrl.dtsi
+index 7ad4106d9880..2859dadd3432 100644
+--- a/arch/arm/boot/dts/samsung/exynos3470-pinctrl.dtsi
++++ b/arch/arm/boot/dts/samsung/exynos3470-pinctrl.dtsi
+@@ -114,6 +114,14 @@ gpf3: gpf3-gpio-bank {
+ 		interrupt-controller;
+ 		#interrupt-cells = <2>;
+ 	};
++
++	/* the PMIC's I2C (downstream PMIC_I2C_SDA0/SCL0) */
++	i2c0_bus: i2c0-bus-pins {
++		samsung,pins = "gpd1-0", "gpd1-1";
++		samsung,pin-function = <EXYNOS_PIN_FUNC_2>;
++		samsung,pin-pud = <EXYNOS_PIN_PULL_UP>;
++		samsung,pin-drv = <EXYNOS4_PIN_DRV_LV1>;
++	};
+ };
+ 
+ &pinctrl_1 {
+diff --git a/arch/arm/boot/dts/samsung/exynos3470.dtsi b/arch/arm/boot/dts/samsung/exynos3470.dtsi
+index f6762165f430..011b419e53fe 100644
+--- a/arch/arm/boot/dts/samsung/exynos3470.dtsi
++++ b/arch/arm/boot/dts/samsung/exynos3470.dtsi
+@@ -184,6 +184,19 @@ pinctrl_0: pinctrl@11400000 {
+ 			interrupts = <GIC_SPI 240 IRQ_TYPE_LEVEL_HIGH>;
+ 		};
+ 
++		i2c_0: i2c@13860000 {
++			compatible = "samsung,s3c2440-i2c";
++			reg = <0x13860000 0x100>;
++			interrupts = <GIC_SPI 113 IRQ_TYPE_LEVEL_HIGH>;
++			clocks = <&cmu CLK_I2C0>;
++			clock-names = "i2c";
++			pinctrl-names = "default";
++			pinctrl-0 = <&i2c0_bus>;
++			#address-cells = <1>;
++			#size-cells = <0>;
++			status = "disabled";
++		};
++
+ 		/* dw_mmc channel 0 (the eMMC), as the 3250's mshc_0 (downstream: S3C_PA_HSMMC0, SPI 142, no SMU) */
+ 		mshc_0: mmc@12510000 {
+ 			compatible = "samsung,exynos5420-dw-mshc";
+-- 
+2.56.1
+
