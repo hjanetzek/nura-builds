@@ -402,7 +402,19 @@ CS42448 (step 4): i2c2 on the header pins, the codec, and dai-link-6 as its own 
      DEBUG_INFO_BTF*, `struct module` changes size and the modules are refused) and no `.git`
      in the tree (LOCALVERSION_AUTO appends `-g<hash>-dirty` to the vermagic). Installed in
      `/lib/modules/7.2.14/updates/` (depmod prefers it; unsigned modules only taint, lockdown
-     none). Open: the patch for the package (r3), the analog check with it.
+     none). Analog check with it (OUT1/2 to IN5/6, J7): 10 of 10 runs alike, -4.5 dBFS (+1.5
+     dB), THD+N -72 dB; output 1 arrives on input 6 and output 2 on input 5, every time: left and
+     right swapped on this input pair (the board's jack wiring or the AIN5/AIN6 order; IN1/2 and
+     IN3/4 not checked yet). Open: the patch for the package (r3).
+   - **The codec keeps its registers across N2 reboots** (RST tied to 3V3, the board stays
+     powered), while the driver's regmap cache starts from the defaults: after the
+     single-ended test, the chip stayed at 0x05 = 0x1c (single-ended ADCs, the inputs clipped:
+     peaks at 0 dBFS, the third harmonic strongest) while the cache and the mixer said
+     Differential; switching the mixer back didn't reach the chip either (the codec is runtime
+     suspended while idle, writes go to the cache, and `regcache_sync` on resume skips values
+     equal to the defaults). Read the chip with `i2cget -f -y 1 0x48 REG`; fixed for now with
+     `i2cset -f -y 1 0x48 0x05 0x00`. For good: RST on an N2 GPIO as `reset-gpios` (the driver
+     resets the codec at probe).
    - headphones on OUT1/2 (J1), 440 Hz on output 1 only, then 660 Hz on output 2 only: the
      lower tone on the left (by ear): the output side is in order.
    - `ADCn Single Ended Mode` (all three on, register 0x05 = 0x1c) on this board: inputs 5/6
