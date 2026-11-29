@@ -408,7 +408,17 @@ CS42448 (step 4): i2c2 on the header pins, the codec, and dai-link-6 as its own 
      IN3/4 (J6: output 1 on input 4), each 3 of 3 runs alike (-4.4/-4.5 dBFS, THD+N -69 to
      -73 dB, crosstalk -76/-79 dB within the pair, -92 to -98 dB to the others): a systematic
      swap, either the inputs (the board putting the jacks' tip on the even AIN) or the outputs
-     (the headphone check was by ear only). Open: OUT1/2 into the Scarlett tells.
+     (the headphone check was by ear only).
+   - **The outputs are the swapped side** (2026-11-29): OUT1/2 (J1) into the host's Scarlett
+     18i20 (left to input 1, right to input 2; Pro Audio profile, its 20-channel source): a
+     tone on output 1 arrives on Scarlett input 2, one on output 2 on input 1 (the other below
+     -43 dB). A Behringer UCA222 (RCA outputs, left/right labelled) into IN1/2 (J5): its left
+     arrives on input 1, its right on input 2; with its two RCA output plugs swapped, the other
+     way round. So the inputs are in order and the board's output jacks carry output 1 on the
+     ring and output 2 on the tip (all pairs alike, from the loopbacks). The by-ear checks said
+     otherwise; both instruments agree. Fix options: `TDMOUT_SWAP` (the axg TDM output's lane
+     swap register, fixed at 0x76543210 in axg-tdmout.c) set to 0x67452301 through a kernel
+     patch, or a channel map in ALSA/JACK.
    - **Full duplex, all channels at once** (2026-11-29, r3): three cables OUT1/2 to IN1/2,
      OUT3/4 to IN3/4, OUT5/6 to IN5/6 (OUT7/8 open), `tools/odroid-n2/cs42448-duplex.py`: all 8
      outputs play at once (each its own tone, 500-2900 Hz, -12 dBFS) while the 6 inputs record,
