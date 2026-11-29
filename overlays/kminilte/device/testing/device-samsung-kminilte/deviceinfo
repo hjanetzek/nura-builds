@@ -33,3 +33,9 @@ deviceinfo_flash_heimdall_partition_kernel="BOOT"
 # nura-builds: the rootfs to USERDATA (12 GB); without it flash_rootfs writes it to SYSTEM (2.3 GB,
 # Android's system partition)
 deviceinfo_flash_heimdall_partition_rootfs="USERDATA"
+
+# nura-builds: mainline (kernel-mainline subpackage): S-Boot passes ATAGs only, so the DTB is
+# appended to the zImage (CONFIG_ARM_APPENDED_DTB, ATAG_DTB_COMPAT folds the ATAGs into it); the
+# kernel package installs the ARM DTBs flat into /boot/dtbs
+deviceinfo_append_dtb_mainline="true"
+deviceinfo_dtb_mainline="exynos3470-kminilte"

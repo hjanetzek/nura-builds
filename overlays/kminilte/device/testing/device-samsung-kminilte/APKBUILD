@@ -1,5 +1,7 @@
 # nura-builds overlay (overlays/kminilte): pmaports' archived device package at 6b904fc480; changed
-# here: the rootfs partition and the initramfs compression (deviceinfo), DHCP on rndis0 (unudhcpd)
+# here: the rootfs partition and the initramfs compression (deviceinfo), DHCP on rndis0 (unudhcpd),
+# two kernels: downstream (3.4, pmaports) and mainline (linux-postmarketos-exynos3470, bring-up);
+# pmbootstrap's "kernel" setting picks one
 # Archived: unmaintained
 # Reference: <https://postmarketos.org/devicepkg>
 maintainer=""
@@ -7,7 +9,7 @@ pkgname=device-samsung-kminilte
 pkgdesc="Samsung Galaxy S5 Mini"
 pkgver=5
 # nura-builds: pmaports' pkgrel + 100
-pkgrel=102
+pkgrel=103
 url="https://postmarketos.org"
 license="MIT"
 arch="armv7"
@@ -15,12 +17,15 @@ options="!check !archcheck"
 depends="
 	postmarketos-base
 	postmarketos-base-downstream-disable-udev-v4l
-	linux-samsung-kminilte
 	mkbootimg
 	unudhcpd-openrc
 "
 makedepends="devicepkg-dev"
-subpackages="$pkgname-nonfree-firmware:nonfree_firmware"
+subpackages="
+	$pkgname-kernel-downstream:kernel_downstream
+	$pkgname-kernel-mainline:kernel_mainline
+	$pkgname-nonfree-firmware:nonfree_firmware
+"
 install="$pkgname.post-install $pkgname.post-upgrade"
 source="
 	deviceinfo
@@ -40,6 +45,18 @@ package() {
 	ln -s unudhcpd "$pkgdir"/etc/init.d/unudhcpd.rndis0
 }
 
+kernel_downstream() {
+	pkgdesc="Downstream kernel (3.4, Samsung's)"
+	depends="linux-samsung-kminilte"
+	devicepkg_subpackage_kernel $startdir $pkgname $subpkgname
+}
+
+kernel_mainline() {
+	pkgdesc="Mainline kernel (7.3, bring-up: eMMC, USB networking, one CPU, no display driver)"
+	depends="linux-postmarketos-exynos3470"
+	devicepkg_subpackage_kernel $startdir $pkgname $subpkgname
+}
+
 nonfree_firmware() {
 	pkgdesc="Non-free firmware for Samsung Galaxy S5 Mini"
 	depends="firmware-samsung-kminilte"
@@ -47,7 +64,7 @@ nonfree_firmware() {
 }
 
 sha512sums="
-919de83d2c820f1d785ab284b2e4da983a3ee22c1b79ebdb152d5391b5d46361d7287fbb39b97d22870e7f22000a76f51e01959605538e7768e9d3f295d415d7  deviceinfo
+f91cb5dcba1a16fb877a0d2c6435b3de58c13ad59d50b6c1802f5c2300a6ca6457ac730865dd5d00a4ac7f7bf9f233ce595f94b1ec9dcfbee32a3399b14704ed  deviceinfo
 854d057ec3a4e01e0abff32c98db1c19acb1ef7f6027036954e3e80f67ae424383b74ed90dfb0db65149f6689badfdc0230ea67220cf5c316b3331985cbf1e97  fb.modes
 8b754637a0a4733c30d4a874ab4bd08a59fb58df4b66b339dd71cbb25912d0899cab73fc2f8b3c432f9b77f66d3824e161aef60710b8e703c94a1aaf3bc8a7c7  unudhcpd.rndis0.confd
 "

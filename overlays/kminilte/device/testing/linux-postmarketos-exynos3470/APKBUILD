@@ -1,0 +1,92 @@
+# nura-builds overlay (overlays/kminilte): mainline for the Samsung Galaxy S5 mini (Exynos 3470),
+# v7.3.6 with the bring-up series from ~/bastel/github/linux-exynos3470 (branch exynos3470,
+# git format-patch v7.3.6..exynos3470). See docs/samsung-kminilte.md.
+# Kernel config: exynos_defconfig plus the bring-up options (the working config of that tree,
+# including CONFIG_DEBUG_KMINILTE_BRINGUP: phase stripes on the splash screen, the seclog console)
+maintainer=""
+pkgname=linux-postmarketos-exynos3470
+pkgver=7.3.6
+pkgrel=0
+pkgdesc="Mainline kernel for the Samsung Galaxy S5 mini (Exynos 3470), bring-up"
+arch="armv7"
+_carch="arm"
+_flavor="${pkgname#linux-}"
+url="https://kernel.org"
+license="GPL-2.0-only"
+options="!strip !check !tracedeps pmb:cross-native"
+makedepends="
+	bison
+	clang
+	elfutils-dev
+	findutils
+	flex
+	linux-headers
+	lld
+	llvm
+	openssl-dev
+	perl
+	postmarketos-installkernel
+	python3
+	xz
+	zstd
+"
+
+_config="config-$_flavor.$arch"
+source="
+	https://cdn.kernel.org/pub/linux/kernel/v${pkgver%%.*}.x/linux-$pkgver.tar.xz
+	$_config
+	0001-serial-earlycon-ramcon-an-early-console-into-a-RAM-b.patch
+	0002-ARM-COMMAND_LINE_SIZE-2048.patch
+	0003-ARM-dts-samsung-exynos3470-and-the-Galaxy-S5-mini-km.patch
+	0004-ARM-kminilte-bring-up-S-Boot-s-MMU-off-at-zImage-ent.patch
+	0005-ARM-kminilte-USB-networking-dwc2-the-USB2-PHY-the-MU.patch
+	0006-ARM-dts-pinctrl-exynos3470-pin-controllers-eMMC-MUIC.patch
+	0007-kminilte-bring-up-timer-DT-diagnosis-rows-early-secl.patch
+	0008-clk-samsung-exynos3250-Exynos-3470-variant.patch
+	0009-pinctrl-samsung-exynos3470-mask-the-EINTs-before-req.patch
+	0010-ARM-dts-exynos3470-CMU-kminilte-eMMC-in-DDR52-with-d.patch
+	0011-kminilte-bring-up-drop-the-MUIC-hack.patch
+"
+builddir="$srcdir/linux-$pkgver"
+
+prepare() {
+	default_prepare
+	cp -v "$srcdir/$_config" .config
+}
+
+build() {
+	unset LDFLAGS
+	make ARCH="$_carch" LLVM=1 olddefconfig
+	make ARCH="$_carch" LLVM=1 \
+		KBUILD_BUILD_VERSION="$((pkgrel + 1 ))-postmarketOS"
+}
+
+package() {
+	mkdir -p "$pkgdir"/boot
+	make zinstall modules_install dtbs_install \
+		ARCH="$_carch" \
+		LLVM=1 \
+		INSTALL_MOD_STRIP=1 \
+		INSTALL_PATH="$pkgdir"/boot \
+		INSTALL_MOD_PATH="$pkgdir"/usr \
+		INSTALL_DTBS_PATH="$pkgdir/boot/dtbs"
+
+	install -D "$builddir"/include/config/kernel.release \
+		"$pkgdir/usr/share/kernel/$_flavor/kernel.release"
+}
+
+sha512sums="
+2fe38d23748aaf916a15e57b1e3ac44191d70a1cd006dc1a1fc2e2ae4827275bc36cecf2a3d45e11cc979da85ab33cbfbc8d1270da3738929fa8032527a410ff  linux-7.3.6.tar.xz
+8fd430b7199369df205c0e8da33a4d0794dc6f3474f1cccb7280b65d6c8577f672d97815915cf71a3110fd995009c8c99144ce5e35ec22b83278f384a244b577  config-postmarketos-exynos3470.armv7
+6af38500e271f105e305bed0b85da5b39ce7b1d74dc7289a4e062e81be5c77cc730a242fd0f5fead4e8fdc8ca2543a8d4d7f5de75f401dce8f6eb1b6c4a2b2b6  0001-serial-earlycon-ramcon-an-early-console-into-a-RAM-b.patch
+7f68a4dd6141781f3a7348ccd2725b5a5f96141227cac458ad31d08bec87a3d1bba4dfe822251a0f2f80b1b7f4ed93ec938fafdde1a7fa051791c0cd7b4a024a  0002-ARM-COMMAND_LINE_SIZE-2048.patch
+43fc5d915e47e3a55cc30c8786c5a73c83fabe308d330347aaf6da5df876739dd439020f5ff0bcfdb94e88ba884644ddeead78ea270bb0f90836431c0811c986  0003-ARM-dts-samsung-exynos3470-and-the-Galaxy-S5-mini-km.patch
+1fbb5cbe32a51ddbf6a601281a90b51f5479730207f7977a0c65d2494d28618eab40ecbfbc727815dbf22c491050563d867d7fc8d5e8ec6f0c022ac6d183c14f  0004-ARM-kminilte-bring-up-S-Boot-s-MMU-off-at-zImage-ent.patch
+0dad8ec95ca04d694cb433897d4cd3819fbc76ae20a13ee7f0146ad4a491e2e07fd60529c53a3ba6771cd96d9d31d491d6d5b8ba00a2d8640f6b0f9196615f6a  0005-ARM-kminilte-USB-networking-dwc2-the-USB2-PHY-the-MU.patch
+8d98acfec81af90db59095518470d80ae5462385a1838fddcc066140bcf712369f0895e161265dfa7b8136177c6c5a9be2cf0704ae280b8b037ff9cd80ee646a  0006-ARM-dts-pinctrl-exynos3470-pin-controllers-eMMC-MUIC.patch
+5b07c3c77a8c6d4e52d2bbca0379c0f915b9ffb28d6314e7884b17dcb881f99b3c36f4a42f209b684e0a53b5d4ba3d48e134821086d48fa53496dd5313cf57d5  0007-kminilte-bring-up-timer-DT-diagnosis-rows-early-secl.patch
+b52c3b1ca1007aaf5fbe4fc6576d13b39728236e5614637677ce1e82ebb00373456b9f22ac3d14f695009d2dbbf0efb5d0c74efd33cc9d4b1afaa2d3d58b180e  0008-clk-samsung-exynos3250-Exynos-3470-variant.patch
+a4a318574b9c37b3bacbd6cfe90a19181a75cf3e3632e44db78c3295fb51ff88801ceb0795f4a4f53723875521b7044474ac65a397a82a47fccd66f5f2ec934c  0009-pinctrl-samsung-exynos3470-mask-the-EINTs-before-req.patch
+141b34a07cef6223ef01be4d796553fcff23c8baab41ba5ceb596435553402327de0e6b040ca0a4dd5d5111d8d5be025ea4910ae262ec0da87704836aaa6f218  0010-ARM-dts-exynos3470-CMU-kminilte-eMMC-in-DDR52-with-d.patch
+b586457b452d965fc8cd7e5bf4e01a7c8dc176cb4d4b8e3f0ab39d89a2ff879dbb9dd4cbf1b7d6bfb3ca3b62c09be05d5b76cf9f53db1f052941703ea6d4a32f  0011-kminilte-bring-up-drop-the-MUIC-hack.patch
+"

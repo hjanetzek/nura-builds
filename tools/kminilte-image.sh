@@ -1,21 +1,29 @@
 #!/bin/sh
 # Samsung Galaxy S5 mini (samsung-kminilte, docs/samsung-kminilte.md): a Nura image with the downstream
-# kernel, built in the builder VM (tools/s3ve3g-builder.sh TARGET=kminilte, its own pmbootstrap work
+# or the mainline kernel (KERNEL), built in the builder VM (tools/s3ve3g-builder.sh TARGET=kminilte, its own pmbootstrap work
 # dir and config there): setup, the packages of overlays/kminilte, pmbootstrap install (console UI,
 # OpenRC), export. Results: OUT/boot.img and OUT/samsung-kminilte-sparse.img (Android sparse) for
 #   heimdall flash --BOOT boot.img --USERDATA samsung-kminilte-sparse.img
 # Starts the builder VM when it isn't running and powers it off afterwards unless another run uses it
 # (/tmp/vm-deploy-users in the VM, as tools/vm-deploy.sh).
 #
-# Environment: OUT (default ./out/kminilte/images), PASSWORD_FILE (the image user's password, default
+# Environment: KERNEL (downstream, the default: linux-samsung-kminilte, 3.4; mainline:
+# linux-postmarketos-exynos3470, the bring-up kernel; the device package's kernel subpackage),
+# OUT (default ./out/kminilte/images, for mainline images-mainline), PASSWORD_FILE (the image user's password, default
 # ./out/kminilte/user-password.txt, made once: a random one), SSH_KEYS (public keys put into the image,
 # default ~/.ssh/id_ed25519.pub ~/.ssh/id_rsa.pub, those that exist), VM_DIR (the builder VM's
 # directory, default /mnt/ssd860/qemu/nura-builds-builder), PORT (its SSH port, default 2240).
 set -u
+KERNEL=${KERNEL:-downstream}
+case $KERNEL in
+	downstream) kpkg=linux-samsung-kminilte ;;
+	mainline) kpkg=linux-postmarketos-exynos3470 ;;
+	*) echo "KERNEL: downstream or mainline" >&2; exit 1 ;;
+esac
 here=$(cd "$(dirname "$0")/.." && pwd)
 PORT=${PORT:-2240}
 VM_DIR=${VM_DIR:-/mnt/ssd860/qemu/nura-builds-builder}
-OUT=${OUT:-$here/out/kminilte/images}
+OUT=${OUT:-$here/out/kminilte/images$([ "$KERNEL" = mainline ] && echo -mainline)}
 PASSWORD_FILE=${PASSWORD_FILE:-$here/out/kminilte/user-password.txt}
 SSH_KEYS=${SSH_KEYS:-$(ls ~/.ssh/id_ed25519.pub ~/.ssh/id_rsa.pub 2>/dev/null)}
 v() { ssh -p "$PORT" -o BatchMode=yes -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR -o ConnectTimeout=5 user@127.0.0.1 "$@"; }
@@ -50,10 +58,13 @@ TARGET=kminilte tools/s3ve3g-builder.sh setup || exit 1
 v "mkdir -p /home/user/kminilte-keys"
 # shellcheck disable=SC2086 # a list
 cat $SSH_KEYS | v "cat > /home/user/kminilte-keys/authorized.pub"
-v "pmbootstrap -c $cfg config ssh_keys True && pmbootstrap -c $cfg config ssh_key_glob '/home/user/kminilte-keys/*.pub'"
+v "pmbootstrap -c $cfg config ssh_keys True && pmbootstrap -c $cfg config ssh_key_glob '/home/user/kminilte-keys/*.pub' && pmbootstrap -c $cfg config kernel $KERNEL"
 echo "== build"
-TARGET=kminilte tools/s3ve3g-builder.sh build linux-samsung-kminilte device-samsung-kminilte firmware-samsung-kminilte || exit 1
+TARGET=kminilte tools/s3ve3g-builder.sh build $kpkg device-samsung-kminilte firmware-samsung-kminilte || exit 1
 echo "== install"
+# fresh chroots (zap without -p keeps the built packages): the rootfs chroot of an earlier run has its
+# kernel installed, and a different KERNEL's package can't overwrite its /boot/vmlinuz
+v "pmbootstrap -c $cfg -y zap" || exit 1
 # The 3.4 kernel's ext4 doesn't know metadata_csum(_seed) and orphan_file ("unsupported optional features
 # (2000)"). pmbootstrap leaves metadata_csum out only for devices in its downstream categories, and the
 # overlay has the device in device/testing: drop them from the native chroot's mke2fs defaults, which

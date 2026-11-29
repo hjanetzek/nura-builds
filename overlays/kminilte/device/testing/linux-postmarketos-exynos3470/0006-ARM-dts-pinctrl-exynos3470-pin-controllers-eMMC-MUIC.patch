@@ -1,0 +1,631 @@
+From 58e587bd6fb76837a54bf0227f3a9678e50db703 Mon Sep 17 00:00:00 2001
+From: Hannes Janetzek <hannes.janetzek@gmail.com>
+Date: Sun, 29 Nov 2026 20:01:57 +0100
+Subject: [PATCH 06/11] ARM: dts/pinctrl: exynos3470: pin controllers, eMMC,
+ MUIC on kminilte
+
+Exynos 3470 pin banks (the 3250's layout plus the 3470's extra banks:
+gpk0-3, gpl0, gpm0-4, gpy0-6, gpx0-3 in pinctrl_1 at 0x11000000; gpa0
+to gpf3 in pinctrl_0 at 0x11400000), no retention/suspend data yet.
+The driver picks the bank set by the pinctrl0/1 aliases.
+
+kminilte: dw_mmc channel 0 (the eMMC, 8 bit) with a fixed 400 MHz
+sclk_mmc0 as S-Boot leaves it (no clock driver yet), downstream's
+drive/sample phases, its power switch GPK0(2) as a fixed regulator,
+and the SM5502 MUIC on i2c-gpio (GPC1(1)/(2), IRQ GPX3(3)).
+High speed fails the bus width test so far: 25 MHz legacy for now.
+The Nura rootfs on USERDATA boots with this.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ .../boot/dts/samsung/exynos3470-kminilte.dts  |  49 +++
+ .../boot/dts/samsung/exynos3470-pinctrl.dtsi  | 333 ++++++++++++++++++
+ arch/arm/boot/dts/samsung/exynos3470.dtsi     |  52 +++
+ drivers/pinctrl/samsung/pinctrl-exynos-arm.c  |  65 ++++
+ drivers/pinctrl/samsung/pinctrl-samsung.c     |   2 +
+ drivers/pinctrl/samsung/pinctrl-samsung.h     |   1 +
+ 6 files changed, 502 insertions(+)
+ create mode 100644 arch/arm/boot/dts/samsung/exynos3470-pinctrl.dtsi
+
+diff --git a/arch/arm/boot/dts/samsung/exynos3470-kminilte.dts b/arch/arm/boot/dts/samsung/exynos3470-kminilte.dts
+index fd7e78c857ce..d79f4017a921 100644
+--- a/arch/arm/boot/dts/samsung/exynos3470-kminilte.dts
++++ b/arch/arm/boot/dts/samsung/exynos3470-kminilte.dts
+@@ -9,6 +9,8 @@
+ 
+ /dts-v1/;
+ #include "exynos3470.dtsi"
++#include <dt-bindings/gpio/gpio.h>
++#include <dt-bindings/interrupt-controller/irq.h>
+ 
+ / {
+ 	model = "Samsung Galaxy S5 mini (SM-G800F)";
+@@ -39,6 +41,35 @@ framebuffer0: framebuffer@9ec00000 {
+ 		};
+ 	};
+ 
++	/* the eMMC's power switch (downstream MMC_PWR_EN, GPK0(2)) */
++	vmmc_emmc: regulator-emmc {
++		compatible = "regulator-fixed";
++		regulator-name = "emmc_vdd";
++		regulator-min-microvolt = <2800000>;
++		regulator-max-microvolt = <2800000>;
++		gpio = <&gpk0 2 GPIO_ACTIVE_HIGH>;
++		enable-active-high;
++		regulator-boot-on;
++		regulator-always-on;
++	};
++
++	/* the USB switch (SM5502 MUIC) on bit-banged I2C, as downstream (i2c-gpio 17) */
++	i2c-muic {
++		compatible = "i2c-gpio";
++		sda-gpios = <&gpc1 2 (GPIO_ACTIVE_HIGH | GPIO_OPEN_DRAIN)>;
++		scl-gpios = <&gpc1 1 (GPIO_ACTIVE_HIGH | GPIO_OPEN_DRAIN)>;
++		i2c-gpio,delay-us = <2>;
++		#address-cells = <1>;
++		#size-cells = <0>;
++
++		muic: usb-switch@25 {
++			compatible = "siliconmitus,sm5502-muic";
++			reg = <0x25>;
++			interrupt-parent = <&gpx3>;
++			interrupts = <3 IRQ_TYPE_EDGE_FALLING>;
++		};
++	};
++
+ 	reserved-memory {
+ 		#address-cells = <1>;
+ 		#size-cells = <1>;
+@@ -91,3 +122,21 @@ reboot: syscon-reboot {
+ 		value = <0x1>;
+ 	};
+ };
++
++/*
++ * the eMMC: 8 bit, downstream's sample/drive phases (sdr_timing 0x03020000, ddr 0x03030002).
++ * High speed (50 MHz) fails the bus width test (-EIO) so far: 25 MHz legacy timing until the
++ * phases (and the real CIU clock) are sorted out.
++ */
++&mshc_0 {
++	pinctrl-0 = <&sd0_clk &sd0_cmd &sd0_bus1 &sd0_bus4 &sd0_bus8>;
++	pinctrl-names = "default";
++	vmmc-supply = <&vmmc_emmc>;
++	bus-width = <8>;
++	non-removable;
++	max-frequency = <25000000>;
++	samsung,dw-mshc-ciu-div = <1>;
++	samsung,dw-mshc-sdr-timing = <2 0>;
++	samsung,dw-mshc-ddr-timing = <3 2>;
++	status = "okay";
++};
+diff --git a/arch/arm/boot/dts/samsung/exynos3470-pinctrl.dtsi b/arch/arm/boot/dts/samsung/exynos3470-pinctrl.dtsi
+new file mode 100644
+index 000000000000..7ad4106d9880
+--- /dev/null
++++ b/arch/arm/boot/dts/samsung/exynos3470-pinctrl.dtsi
+@@ -0,0 +1,333 @@
++// SPDX-License-Identifier: GPL-2.0
++/*
++ * Samsung's Exynos3470 SoCs pin-mux and pin-config device tree source
++ *
++ * Copyright (c) 2014 Samsung Electronics Co., Ltd.
++ *		http://www.samsung.com
++ *
++ * Samsung's Exynos3470 SoCs pin-mux and pin-config options are listed as device
++ * tree nodes in this file.
++ */
++
++#include "exynos-pinctrl.h"
++
++#define PIN_IN(_pin, _pull, _drv)					\
++	pin- ## _pin {							\
++		samsung,pins = #_pin;					\
++		samsung,pin-function = <EXYNOS_PIN_FUNC_INPUT>;		\
++		samsung,pin-pud = <EXYNOS_PIN_PULL_ ##_pull>;		\
++		samsung,pin-drv = <EXYNOS4_PIN_DRV_ ##_drv>;		\
++	}
++
++#define PIN_SLP(_pin, _mode, _pull)					\
++	pin- ## _pin {							\
++		samsung,pins = #_pin;					\
++		samsung,pin-con-pdn = <EXYNOS_PIN_PDN_ ##_mode>;	\
++		samsung,pin-pud-pdn = <EXYNOS_PIN_PULL_ ##_pull>;	\
++	}
++
++&pinctrl_0 {
++	gpa0: gpa0-gpio-bank {
++		gpio-controller;
++		#gpio-cells = <2>;
++
++		interrupt-controller;
++		#interrupt-cells = <2>;
++	};
++
++	gpa1: gpa1-gpio-bank {
++		gpio-controller;
++		#gpio-cells = <2>;
++
++		interrupt-controller;
++		#interrupt-cells = <2>;
++	};
++
++	gpb: gpb-gpio-bank {
++		gpio-controller;
++		#gpio-cells = <2>;
++
++		interrupt-controller;
++		#interrupt-cells = <2>;
++	};
++
++	gpc0: gpc0-gpio-bank {
++		gpio-controller;
++		#gpio-cells = <2>;
++
++		interrupt-controller;
++		#interrupt-cells = <2>;
++	};
++
++	gpc1: gpc1-gpio-bank {
++		gpio-controller;
++		#gpio-cells = <2>;
++
++		interrupt-controller;
++		#interrupt-cells = <2>;
++	};
++
++	gpd0: gpd0-gpio-bank {
++		gpio-controller;
++		#gpio-cells = <2>;
++
++		interrupt-controller;
++		#interrupt-cells = <2>;
++	};
++
++	gpd1: gpd1-gpio-bank {
++		gpio-controller;
++		#gpio-cells = <2>;
++
++		interrupt-controller;
++		#interrupt-cells = <2>;
++	};
++
++	gpf0: gpf0-gpio-bank {
++		gpio-controller;
++		#gpio-cells = <2>;
++
++		interrupt-controller;
++		#interrupt-cells = <2>;
++	};
++
++	gpf1: gpf1-gpio-bank {
++		gpio-controller;
++		#gpio-cells = <2>;
++
++		interrupt-controller;
++		#interrupt-cells = <2>;
++	};
++
++	gpf2: gpf2-gpio-bank {
++		gpio-controller;
++		#gpio-cells = <2>;
++
++		interrupt-controller;
++		#interrupt-cells = <2>;
++	};
++
++	gpf3: gpf3-gpio-bank {
++		gpio-controller;
++		#gpio-cells = <2>;
++
++		interrupt-controller;
++		#interrupt-cells = <2>;
++	};
++};
++
++&pinctrl_1 {
++	gpk0: gpk0-gpio-bank {
++		gpio-controller;
++		#gpio-cells = <2>;
++
++		interrupt-controller;
++		#interrupt-cells = <2>;
++	};
++
++	gpk1: gpk1-gpio-bank {
++		gpio-controller;
++		#gpio-cells = <2>;
++
++		interrupt-controller;
++		#interrupt-cells = <2>;
++	};
++
++	gpk2: gpk2-gpio-bank {
++		gpio-controller;
++		#gpio-cells = <2>;
++
++		interrupt-controller;
++		#interrupt-cells = <2>;
++	};
++
++	gpk3: gpk3-gpio-bank {
++		gpio-controller;
++		#gpio-cells = <2>;
++
++		interrupt-controller;
++		#interrupt-cells = <2>;
++	};
++
++	gpl0: gpl0-gpio-bank {
++		gpio-controller;
++		#gpio-cells = <2>;
++
++		interrupt-controller;
++		#interrupt-cells = <2>;
++	};
++
++	gpm0: gpm0-gpio-bank {
++		gpio-controller;
++		#gpio-cells = <2>;
++
++		interrupt-controller;
++		#interrupt-cells = <2>;
++	};
++
++	gpm1: gpm1-gpio-bank {
++		gpio-controller;
++		#gpio-cells = <2>;
++
++		interrupt-controller;
++		#interrupt-cells = <2>;
++	};
++
++	gpm2: gpm2-gpio-bank {
++		gpio-controller;
++		#gpio-cells = <2>;
++
++		interrupt-controller;
++		#interrupt-cells = <2>;
++	};
++
++	gpm3: gpm3-gpio-bank {
++		gpio-controller;
++		#gpio-cells = <2>;
++
++		interrupt-controller;
++		#interrupt-cells = <2>;
++	};
++
++	gpm4: gpm4-gpio-bank {
++		gpio-controller;
++		#gpio-cells = <2>;
++
++		interrupt-controller;
++		#interrupt-cells = <2>;
++	};
++
++	gpy0: gpy0-gpio-bank {
++		gpio-controller;
++		#gpio-cells = <2>;
++	};
++
++	gpy1: gpy1-gpio-bank {
++		gpio-controller;
++		#gpio-cells = <2>;
++	};
++
++	gpy2: gpy2-gpio-bank {
++		gpio-controller;
++		#gpio-cells = <2>;
++	};
++
++	gpy3: gpy3-gpio-bank {
++		gpio-controller;
++		#gpio-cells = <2>;
++	};
++
++	gpy4: gpy4-gpio-bank {
++		gpio-controller;
++		#gpio-cells = <2>;
++	};
++
++	gpy5: gpy5-gpio-bank {
++		gpio-controller;
++		#gpio-cells = <2>;
++	};
++
++	gpy6: gpy6-gpio-bank {
++		gpio-controller;
++		#gpio-cells = <2>;
++	};
++
++	gpx0: gpx0-gpio-bank {
++		gpio-controller;
++		#gpio-cells = <2>;
++
++		interrupt-controller;
++		interrupt-parent = <&gic>;
++		interrupts = <GIC_SPI 32 IRQ_TYPE_LEVEL_HIGH>,
++			     <GIC_SPI 33 IRQ_TYPE_LEVEL_HIGH>,
++			     <GIC_SPI 34 IRQ_TYPE_LEVEL_HIGH>,
++			     <GIC_SPI 35 IRQ_TYPE_LEVEL_HIGH>,
++			     <GIC_SPI 36 IRQ_TYPE_LEVEL_HIGH>,
++			     <GIC_SPI 37 IRQ_TYPE_LEVEL_HIGH>,
++			     <GIC_SPI 38 IRQ_TYPE_LEVEL_HIGH>,
++			     <GIC_SPI 39 IRQ_TYPE_LEVEL_HIGH>;
++		#interrupt-cells = <2>;
++	};
++
++	gpx1: gpx1-gpio-bank {
++		gpio-controller;
++		#gpio-cells = <2>;
++
++		interrupt-controller;
++		interrupt-parent = <&gic>;
++		interrupts = <GIC_SPI 40 IRQ_TYPE_LEVEL_HIGH>,
++			     <GIC_SPI 41 IRQ_TYPE_LEVEL_HIGH>,
++			     <GIC_SPI 42 IRQ_TYPE_LEVEL_HIGH>,
++			     <GIC_SPI 43 IRQ_TYPE_LEVEL_HIGH>,
++			     <GIC_SPI 44 IRQ_TYPE_LEVEL_HIGH>,
++			     <GIC_SPI 45 IRQ_TYPE_LEVEL_HIGH>,
++			     <GIC_SPI 46 IRQ_TYPE_LEVEL_HIGH>,
++			     <GIC_SPI 47 IRQ_TYPE_LEVEL_HIGH>;
++		#interrupt-cells = <2>;
++	};
++
++	gpx2: gpx2-gpio-bank {
++		gpio-controller;
++		#gpio-cells = <2>;
++
++		interrupt-controller;
++		#interrupt-cells = <2>;
++	};
++
++	gpx3: gpx3-gpio-bank {
++		gpio-controller;
++		#gpio-cells = <2>;
++
++		interrupt-controller;
++		#interrupt-cells = <2>;
++	};
++
++	sd0_clk: sd0-clk-pins {
++		samsung,pins = "gpk0-0";
++		samsung,pin-function = <EXYNOS_PIN_FUNC_2>;
++		samsung,pin-pud = <EXYNOS_PIN_PULL_NONE>;
++		samsung,pin-drv = <EXYNOS4_PIN_DRV_LV4>;
++	};
++
++	sd0_cmd: sd0-cmd-pins {
++		samsung,pins = "gpk0-1";
++		samsung,pin-function = <EXYNOS_PIN_FUNC_2>;
++		samsung,pin-pud = <EXYNOS_PIN_PULL_NONE>;
++		samsung,pin-drv = <EXYNOS4_PIN_DRV_LV4>;
++	};
++
++	sd0_cd: sd0-cd-pins {
++		samsung,pins = "gpk0-2";
++		samsung,pin-function = <EXYNOS_PIN_FUNC_2>;
++		samsung,pin-pud = <EXYNOS_PIN_PULL_UP>;
++		samsung,pin-drv = <EXYNOS4_PIN_DRV_LV4>;
++	};
++
++	sd0_rdqs: sd0-rdqs-pins {
++		samsung,pins = "gpk0-7";
++		samsung,pin-function = <EXYNOS_PIN_FUNC_2>;
++		samsung,pin-pud = <EXYNOS_PIN_PULL_NONE>;
++		samsung,pin-drv = <EXYNOS4_PIN_DRV_LV4>;
++	};
++
++	sd0_bus1: sd0-bus-width1-pins {
++		samsung,pins = "gpk0-3";
++		samsung,pin-function = <EXYNOS_PIN_FUNC_2>;
++		samsung,pin-pud = <EXYNOS_PIN_PULL_UP>;
++		samsung,pin-drv = <EXYNOS4_PIN_DRV_LV4>;
++	};
++
++	sd0_bus4: sd0-bus-width4-pins {
++		samsung,pins = "gpk0-4", "gpk0-5", "gpk0-6";
++		samsung,pin-function = <EXYNOS_PIN_FUNC_2>;
++		samsung,pin-pud = <EXYNOS_PIN_PULL_UP>;
++		samsung,pin-drv = <EXYNOS4_PIN_DRV_LV4>;
++	};
++
++	sd0_bus8: sd0-bus-width8-pins {
++		samsung,pins = "gpl0-0", "gpl0-1", "gpl0-2", "gpl0-3";
++		samsung,pin-function = <EXYNOS_PIN_FUNC_2>;
++		samsung,pin-pud = <EXYNOS_PIN_PULL_UP>;
++		samsung,pin-drv = <EXYNOS4_PIN_DRV_LV4>;
++	};
++};
+diff --git a/arch/arm/boot/dts/samsung/exynos3470.dtsi b/arch/arm/boot/dts/samsung/exynos3470.dtsi
+index 9126a1523f9d..648707ce19fd 100644
+--- a/arch/arm/boot/dts/samsung/exynos3470.dtsi
++++ b/arch/arm/boot/dts/samsung/exynos3470.dtsi
+@@ -8,6 +8,7 @@
+ 
+ #include <dt-bindings/interrupt-controller/arm-gic.h>
+ #include <dt-bindings/interrupt-controller/irq.h>
++#include <dt-bindings/gpio/gpio.h>
+ 
+ / {
+ 	compatible = "samsung,exynos3470", "samsung,exynos3";
+@@ -15,6 +16,12 @@ / {
+ 	#address-cells = <1>;
+ 	#size-cells = <1>;
+ 
++	aliases {
++		/* the pinctrl driver picks the bank set by this index */
++		pinctrl0 = &pinctrl_0;
++		pinctrl1 = &pinctrl_1;
++	};
++
+ 	cpus {
+ 		#address-cells = <1>;
+ 		#size-cells = <0>;
+@@ -52,6 +59,14 @@ fin_pll: clock-24m {
+ 		clock-output-names = "fin_pll";
+ 	};
+ 
++	/* sclk_mmc0 as S-Boot sets it (MPLL 800 MHz / 2) */
++	sclk_mmc0: clock-mmc0 {
++		compatible = "fixed-clock";
++		#clock-cells = <0>;
++		clock-frequency = <400000000>;
++		clock-output-names = "sclk_mmc0";
++	};
++
+ 	soc: soc {
+ 		compatible = "simple-bus";
+ 		#address-cells = <1>;
+@@ -130,6 +145,41 @@ exynos_usbphy: usb-phy@125b0000 {
+ 			status = "disabled";
+ 		};
+ 
++		/* the 3250's interrupts (downstream EXYNOS3_IRQ_GPIO_RT/_LB, EINT16_31) */
++		pinctrl_1: pinctrl@11000000 {
++			compatible = "samsung,exynos3470-pinctrl";
++			reg = <0x11000000 0x1000>;
++			interrupts = <GIC_SPI 225 IRQ_TYPE_LEVEL_HIGH>;
++
++			wakeup-interrupt-controller {
++				compatible = "samsung,exynos4210-wakeup-eint";
++				interrupts = <GIC_SPI 48 IRQ_TYPE_LEVEL_HIGH>;
++			};
++		};
++
++		pinctrl_0: pinctrl@11400000 {
++			compatible = "samsung,exynos3470-pinctrl";
++			reg = <0x11400000 0x1000>;
++			interrupts = <GIC_SPI 240 IRQ_TYPE_LEVEL_HIGH>;
++		};
++
++		/*
++		 * dw_mmc channel 0 (the eMMC), as the 3250's mshc_0 (downstream: S3C_PA_HSMMC0, SPI 142,
++		 * no SMU). Clocks fixed until a clock driver: S-Boot leaves sclk_mmc0 at MPLL / 2 =
++		 * 400 MHz (CLKDIV_FSYS1 0x0f000001), the gates on.
++		 */
++		mshc_0: mmc@12510000 {
++			compatible = "samsung,exynos5420-dw-mshc";
++			reg = <0x12510000 0x1000>;
++			interrupts = <GIC_SPI 142 IRQ_TYPE_LEVEL_HIGH>;
++			clocks = <&fin_pll>, <&sclk_mmc0>;
++			clock-names = "biu", "ciu";
++			fifo-depth = <0x80>;
++			#address-cells = <1>;
++			#size-cells = <0>;
++			status = "disabled";
++		};
++
+ 		gic: interrupt-controller@10481000 {
+ 			compatible = "arm,cortex-a15-gic";
+ 			#interrupt-cells = <3>;
+@@ -142,3 +192,5 @@ gic: interrupt-controller@10481000 {
+ 		};
+ 	};
+ };
++
++#include "exynos3470-pinctrl.dtsi"
+diff --git a/drivers/pinctrl/samsung/pinctrl-exynos-arm.c b/drivers/pinctrl/samsung/pinctrl-exynos-arm.c
+index d3d8672f74dc..478b49317835 100644
+--- a/drivers/pinctrl/samsung/pinctrl-exynos-arm.c
++++ b/drivers/pinctrl/samsung/pinctrl-exynos-arm.c
+@@ -248,6 +248,71 @@ const struct samsung_pinctrl_of_match_data exynos3250_of_data __initconst = {
+ 	.num_ctrl	= ARRAY_SIZE(exynos3250_pin_ctrl),
+ };
+ 
++/*
++ * Exynos3470: the Exynos4x12's banks without GPJ (controller 0) and GPL1/GPL2 (controller 1), GPK0
++ * with 8 pins (the downstream kernel's gpio-samsung.c and mach/gpio.h); the 3250's interrupts.
++ * No PMU pad retention yet: the PMU isn't an exynos-pmu (no suspend).
++ */
++static const struct samsung_pin_bank_data exynos3470_pin_banks0[] __initconst = {
++	/* Must start with EINTG banks, ordered by EINT group number. */
++	EXYNOS_PIN_BANK_EINTG(8, 0x000, "gpa0", 0x00),
++	EXYNOS_PIN_BANK_EINTG(6, 0x020, "gpa1", 0x04),
++	EXYNOS_PIN_BANK_EINTG(8, 0x040, "gpb",  0x08),
++	EXYNOS_PIN_BANK_EINTG(5, 0x060, "gpc0", 0x0c),
++	EXYNOS_PIN_BANK_EINTG(5, 0x080, "gpc1", 0x10),
++	EXYNOS_PIN_BANK_EINTG(4, 0x0a0, "gpd0", 0x14),
++	EXYNOS_PIN_BANK_EINTG(4, 0x0c0, "gpd1", 0x18),
++	EXYNOS_PIN_BANK_EINTG(8, 0x180, "gpf0", 0x30),
++	EXYNOS_PIN_BANK_EINTG(8, 0x1a0, "gpf1", 0x34),
++	EXYNOS_PIN_BANK_EINTG(8, 0x1c0, "gpf2", 0x38),
++	EXYNOS_PIN_BANK_EINTG(6, 0x1e0, "gpf3", 0x3c),
++};
++
++static const struct samsung_pin_bank_data exynos3470_pin_banks1[] __initconst = {
++	/* Must start with EINTG banks, ordered by EINT group number. */
++	EXYNOS_PIN_BANK_EINTG(8, 0x040, "gpk0", 0x08),
++	EXYNOS_PIN_BANK_EINTG(7, 0x060, "gpk1", 0x0c),
++	EXYNOS_PIN_BANK_EINTG(7, 0x080, "gpk2", 0x10),
++	EXYNOS_PIN_BANK_EINTG(7, 0x0a0, "gpk3", 0x14),
++	EXYNOS_PIN_BANK_EINTG(4, 0x0c0, "gpl0", 0x18),
++	EXYNOS_PIN_BANK_EINTG(8, 0x260, "gpm0", 0x24),
++	EXYNOS_PIN_BANK_EINTG(7, 0x280, "gpm1", 0x28),
++	EXYNOS_PIN_BANK_EINTG(5, 0x2a0, "gpm2", 0x2c),
++	EXYNOS_PIN_BANK_EINTG(8, 0x2c0, "gpm3", 0x30),
++	EXYNOS_PIN_BANK_EINTG(8, 0x2e0, "gpm4", 0x34),
++	EXYNOS_PIN_BANK_EINTN(6, 0x120, "gpy0"),
++	EXYNOS_PIN_BANK_EINTN(4, 0x140, "gpy1"),
++	EXYNOS_PIN_BANK_EINTN(6, 0x160, "gpy2"),
++	EXYNOS_PIN_BANK_EINTN(8, 0x180, "gpy3"),
++	EXYNOS_PIN_BANK_EINTN(8, 0x1a0, "gpy4"),
++	EXYNOS_PIN_BANK_EINTN(8, 0x1c0, "gpy5"),
++	EXYNOS_PIN_BANK_EINTN(8, 0x1e0, "gpy6"),
++	EXYNOS_PIN_BANK_EINTW(8, 0xc00, "gpx0", 0x00),
++	EXYNOS_PIN_BANK_EINTW(8, 0xc20, "gpx1", 0x04),
++	EXYNOS_PIN_BANK_EINTW(8, 0xc40, "gpx2", 0x08),
++	EXYNOS_PIN_BANK_EINTW(8, 0xc60, "gpx3", 0x0c),
++};
++
++static const struct samsung_pin_ctrl exynos3470_pin_ctrl[] __initconst = {
++	{
++		/* pin-controller instance 0 data */
++		.pin_banks	= exynos3470_pin_banks0,
++		.nr_banks	= ARRAY_SIZE(exynos3470_pin_banks0),
++		.eint_gpio_init = exynos_eint_gpio_init,
++	}, {
++		/* pin-controller instance 1 data */
++		.pin_banks	= exynos3470_pin_banks1,
++		.nr_banks	= ARRAY_SIZE(exynos3470_pin_banks1),
++		.eint_gpio_init = exynos_eint_gpio_init,
++		.eint_wkup_init = exynos_eint_wkup_init,
++	},
++};
++
++const struct samsung_pinctrl_of_match_data exynos3470_of_data __initconst = {
++	.ctrl		= exynos3470_pin_ctrl,
++	.num_ctrl	= ARRAY_SIZE(exynos3470_pin_ctrl),
++};
++
+ /* pin banks of exynos4210 pin-controller 0 */
+ static const struct samsung_pin_bank_data exynos4210_pin_banks0[] __initconst = {
+ 	/* Must start with EINTG banks, ordered by EINT group number. */
+diff --git a/drivers/pinctrl/samsung/pinctrl-samsung.c b/drivers/pinctrl/samsung/pinctrl-samsung.c
+index 5ecc9ed4c44d..f8c16857aa4a 100644
+--- a/drivers/pinctrl/samsung/pinctrl-samsung.c
++++ b/drivers/pinctrl/samsung/pinctrl-samsung.c
+@@ -1466,6 +1466,8 @@ static const struct of_device_id samsung_pinctrl_dt_match[] = {
+ #ifdef CONFIG_PINCTRL_EXYNOS_ARM
+ 	{ .compatible = "samsung,exynos3250-pinctrl",
+ 		.data = &exynos3250_of_data },
++	{ .compatible = "samsung,exynos3470-pinctrl",
++		.data = &exynos3470_of_data },
+ 	{ .compatible = "samsung,exynos4210-pinctrl",
+ 		.data = &exynos4210_of_data },
+ 	{ .compatible = "samsung,exynos4x12-pinctrl",
+diff --git a/drivers/pinctrl/samsung/pinctrl-samsung.h b/drivers/pinctrl/samsung/pinctrl-samsung.h
+index bb02fb49b2af..328454a5e395 100644
+--- a/drivers/pinctrl/samsung/pinctrl-samsung.h
++++ b/drivers/pinctrl/samsung/pinctrl-samsung.h
+@@ -385,6 +385,7 @@ extern const struct samsung_pinctrl_of_match_data artpec8_of_data;
+ extern const struct samsung_pinctrl_of_match_data artpec9_of_data;
+ extern const struct samsung_pinctrl_of_match_data exynos2200_of_data;
+ extern const struct samsung_pinctrl_of_match_data exynos3250_of_data;
++extern const struct samsung_pinctrl_of_match_data exynos3470_of_data;
+ extern const struct samsung_pinctrl_of_match_data exynos4210_of_data;
+ extern const struct samsung_pinctrl_of_match_data exynos4x12_of_data;
+ extern const struct samsung_pinctrl_of_match_data exynos5250_of_data;
+-- 
+2.56.1
+

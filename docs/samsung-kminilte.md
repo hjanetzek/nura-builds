@@ -7,7 +7,11 @@ S III Neo; first the downstream kernel on Nura as the baseline (working drivers,
 
 ## Status 2026-11-29
 
-Nura (edge, console UI, OpenRC) boots on pmaports' archived downstream kernel 3.4.113 (Spookcity's
+**Mainline 7.3.6 boots Nura from the eMMC** (`KERNEL=mainline`, linux-postmarketos-exynos3470, see
+"Mainline" below): USB networking, eMMC in DDR52, one CPU, no display driver yet (the console on the
+bootloader's framebuffer). The downstream kernel stays the default.
+
+Nura (edge, console UI, OpenRC) also boots on pmaports' archived downstream kernel 3.4.113 (Spookcity's
 fork). USB networking with DHCP (`ssh user@172.16.42.1`, the user's keys; password in
 `out/kminilte/user-password.txt`), rootfs 11 GB on USERDATA. No firewall: the kernel has no
 nf_tables (`nftables` stops), so keep it on the cable until there is one.
@@ -26,6 +30,10 @@ pmbootstrap's `init` loops on archived devices (as on the S III Neo), hence devi
   image is not initramfs (junk in compressed archive)", "Unable to mount root fs", a reset every
   13 s), DHCP on `rndis0` (`unudhcpd.rndis0`: the system's instance is for `usb0` only, so after the
   initramfs nobody answered DHCP).
+- **device-samsung-kminilte r103:** two kernel subpackages, `kernel-downstream` and
+  `kernel-mainline` (pmbootstrap's `kernel` setting; `tools/kminilte-image.sh` sets it from
+  `KERNEL`); for mainline the DTB is appended to the zImage (`deviceinfo_append_dtb_mainline`).
+- **linux-postmarketos-exynos3470 7.3.6-r0:** the mainline kernel, see below.
 - **firmware-samsung-kminilte r102:** its post-install no longer fails on a missing
   `/etc/conf.d/wpa_supplicant` (installed later; NetworkManager doesn't use it).
 - **The image's ext4** (in `tools/kminilte-image.sh`): without `metadata_csum`, `metadata_csum_seed`,
@@ -61,6 +69,78 @@ RECOVERY 12 MB, SYSTEM 2.3 GB, USERDATA 12 GB.
 `APLL_CON0` 0xa0af0300), GPIO1/2. Not read: the rest of CPU_ISP (0x10040000: bus error; one page of
 0x10040000-0x1004ffff hung the bus and froze the phone) and the PMU (0x10020000: bus error, probably
 secure-only).
+
+## Mainline (linux-postmarketos-exynos3470)
+
+v7.3.6 plus the series from `~/bastel/github/linux-exynos3470` (branch `exynos3470`, built there
+with `make O=../linux-exynos3470-out ARCH=arm LLVM=1`; the package's patches are
+`git format-patch v7.3.6..exynos3470`, its config that tree's). Build and flash:
+
+    KERNEL=mainline tools/kminilte-image.sh
+    heimdall flash --BOOT out/kminilte/images-mainline/boot.img \
+            --USERDATA out/kminilte/images-mainline/samsung-kminilte-sparse.img
+
+**Works:** boot to the Nura userspace from USERDATA; serial-less console on the bootloader's
+framebuffer (simplefb, `fbcon=font:TER16x32`); USB networking (dwc2 + Exynos 3250 USB2 PHY, the
+SM5502 MUIC on i2c-gpio with extcon-sm5502); eMMC (dw_mmc, 8 bit, DDR52: 55 MB/s); pinctrl (both
+banks' controllers, EINTs); the clock tree (CMU); MCT timer; reboot (PMU SWRESET); the kernel log
+in Samsung's sec_log ring across warm resets. **Not yet:** see "Roadmap".
+
+What the bring-up found (details in the kernel tree's commit messages):
+
+- **S-Boot jumps to the kernel with MMU, D-cache and alignment check on** (SCTLR 0x00c5187f,
+  identity map at TTBR0 0x84110000). The zImage cleans the D-cache and turns them off at entry
+  (`kminilte_mmu_off` in `arch/arm/boot/compressed/head.S`); without it `cache_on` hangs.
+- **S-Boot ignores the boot image's command line and passes ATAGs only:** the DTB is appended,
+  `CONFIG_ARM_ATAG_DTB_COMPAT` folds the ATAGs in, the bootargs are in the DTS
+  (`CMDLINE_EXTEND`; S-Boot's own 878 characters need `COMMAND_LINE_SIZE` 2048).
+- **The SoC watchdog doesn't reset the phone, and a hang needs the battery pulled** (the RAM is lost
+  then). PMU SWRESET (PMU + 0x400, `syscon-reboot`) is a warm reset: `panic=10` restarts, and
+  Samsung's sec_log ring (0x86000000, 2 MB, magic `LOGM` at -8, index at -4) survives. The kernel's
+  `seclog` console writes there; TWRP (with our downstream kernel) shows it as `/proc/last_kmsg`,
+  a running mainline kernel can read it with `kminilte-memdump`.
+- **Debugging without UART** (`CONFIG_DEBUG_KMINILTE_BRINGUP`): coloured stripes per boot phase and
+  register values as rows of bit boxes on the splash framebuffer (0x9ec00000, 720x1280, 32 bpp),
+  read with the camera (`tools/s3ve3g-screenshot.sh`). This found the hardest bug: in the zImage
+  decompressor, `sp` after `restart:` lies inside the appended DTB, so a debug marker's push there
+  corrupted DTBs larger than ~5 KB -> no unflattened tree -> no timer -> hang in `calibrate_delay`.
+- **Download mode without keys:** write 0x12345671 to INFORM (0x1002080c) and reboot
+  (`kminilte-memdump w 0x1002080c 0x12345671`). heimdall sometimes leaves the phone hung at its
+  reboot after flashing (since the start): a hang right after a flash can be that.
+- **Clocks:** the 3250 clock driver fits the 3470's register layout (BUS_TOP 0x10030000, CPU block
+  0x10044000), but the MPLL that feeds the system (800 MHz) is the one in the DMC block (+0x108),
+  not BUS_TOP + 0xc110, and the TOP muxes take it directly (no 3250-style MPLL / 2): the variant
+  `samsung,exynos3470-cmu` / `-cmu-dmc`. S-Boot leaves the MMC dividers different from boot to boot.
+  The Exynos 3475 (ivoszbg's 6.10 tree) is no template: its CMUs are Exynos7-style.
+- **dw_mmc timing:** the driver puts the first `samsung,dw-mshc-*-timing` cell into the CLKSEL
+  sample field (the binding calls it tx): downstream's drive 2/sample 0 is `<0 2>`; with sclk_mmc0
+  from the 800 MHz MPLL and CIU divider 3, as downstream, high speed and DDR52 work.
+- **pinctrl:** the driver picks the bank set by the `pinctrl0/1` aliases; S-Boot can leave EINTs
+  pending, so the 3470 masks them at probe (else the probe hung in 2 of 8 boots).
+- Reading 0x10040000-0x10043fff (ISP) hangs the bus; the PMU (0x10020000) is not readable from
+  user space (bus error); the downstream kernel's `/dev/mem` reads it.
+
+## Roadmap
+
+Mainline, roughly in order (state 2026-11-29):
+
+- [x] Boot, console on the bootloader's framebuffer, reboot, logs across resets
+- [x] USB networking (dwc2, USB2 PHY, SM5502 via i2c-gpio + extcon)
+- [x] pinctrl, clock driver (3250 variant), eMMC DDR52
+- [x] A package in the overlay (`KERNEL=mainline`)
+- [ ] SMP: the other three Cortex-A7 (secondary boot through the secure monitor, as downstream)
+- [ ] PMIC S2MPU01 (not in mainline; S2MPU02/S2MPS11 in the same driver family): the supplies of
+      CPU, memory, eMMC, display, touch, Wi-Fi; needed for cpufreq, HS200, display, clean power off
+- [ ] Display: FIMD + MIPI-DSI (3250 compatibles in mainline), panel S6E8AA4 (S6E8AA0 driver as a
+      base) or EA8061 depending on the revision; brightness, screen off
+- [ ] Touch: Cypress CYTTSP5 (in mainline), needs its supply from the PMIC
+- [ ] Battery/charger: RT5033 (mfd, charger, battery, regulators in mainline)
+- [ ] Audio: WM1811 (wm8994 driver), Exynos I2S, a machine driver after Midas (i9300)
+- [ ] Wi-Fi: BCM4334/4335 over SDIO (brcmfmac), dw_mmc channel 1, its reset/power GPIOs
+- [ ] eMMC HS200 (needs the switchable 1.8 V I/O supply: PMIC)
+- [ ] GPU: Mali-400 with Lima (display pipeline, G3D power domain and clock)
+- [ ] Clean-up: the bring-up debug code behind its option, nf_tables and zram in the config, the
+      CPU power register writes the 3250 driver does (exynos3_core_down_clock) checked for the 3470
 
 ## The host
 

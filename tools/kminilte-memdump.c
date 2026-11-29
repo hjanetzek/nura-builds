@@ -6,7 +6,8 @@
  * 0x10044000, the CPU clocks, froze the phone; 0x10040000 itself gives a bus error); read only known
  * register pages.
  *
- * memdump ADDR LEN: LEN bytes of physical memory from ADDR (hex, page aligned) to stdout, through
+ * memdump ADDR LEN: LEN bytes of physical memory from ADDR (hex, page aligned) to stdout (memdump w
+ * ADDR VALUE: one 32-bit write), through
  * mmap of /dev/mem (read() refuses I/O memory on ARM), 32-bit reads. Static, no libc: ARM EABI syscalls. */
 static long sc(long n, long a, long b, long c, long d, long e, long f)
 {
@@ -30,7 +31,17 @@ static unsigned long hex(const char *s)
 static unsigned int buf[1024];
 static int run(int argc, char **argv)
 {
-	if (argc != 3) { out(2, "usage: memdump ADDR LEN\n", 24); return 2; }
+	if (argc == 4 && argv[1][0] == 'w' && argv[1][1] == 0) {
+		/* memdump w ADDR VALUE: one 32-bit write (page offset kept) */
+		unsigned long addr = hex(argv[2]), val = hex(argv[3]);
+		long fd = sc(SYS_open, (long)"/dev/mem", 0x101002 /* O_RDWR|O_SYNC */, 0, 0, 0, 0);
+		if (fd < 0) { out(2, "open /dev/mem failed\n", 21); return 1; }
+		long m = sc(SYS_mmap2, 0, 4096, 3 /* PROT_READ|PROT_WRITE */, 1, fd, addr >> 12);
+		if ((unsigned long)m >= (unsigned long)-4095) { out(2, "mmap failed\n", 12); return 1; }
+		*(volatile unsigned int *)(m + (addr & 0xfff)) = val;
+		return 0;
+	}
+	if (argc != 3) { out(2, "usage: memdump ADDR LEN | memdump w ADDR VALUE\n", 47); return 2; }
 	unsigned long addr = hex(argv[1]), len = hex(argv[2]);
 	long fd = sc(SYS_open, (long)"/dev/mem", 0x101000 /* O_RDONLY|O_SYNC */, 0, 0, 0, 0);
 	if (fd < 0) { out(2, "open /dev/mem failed\n", 21); return 1; }
