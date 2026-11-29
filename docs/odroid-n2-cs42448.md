@@ -377,19 +377,24 @@ CS42448 (step 4): i2c2 on the header pins, the codec, and dai-link-6 as its own 
    Analog loopback (2026-11-29), a 3.5 mm stereo cable from OUT1/2 (J1) to IN1/2 (J5),
    `tools/odroid-n2/cs42448-loopback.py 1` (8 channels S32_LE 48 kHz out: 3 s silence, 1 kHz
    at -6 dBFS on output 1, 1.5 kHz at -6 dBFS on output 2, silence; 6 inputs recorded):
-   - output 1 arrives on input 2 and output 2 on input 1: left and right swapped within the
-     pair (not a slot shift).
-   - the cable's input end in J5, J6 or J7 (the pink jacks; J7 is next to the micro-USB socket):
-     always capture channels 1/2 (swapped as above), the same levels, THD+N and noise; inputs 3-6
-     carry noise (about -91 dBFS) but never the signal. Without the cable: no signal at all. So
-     all three input jacks feed ADC1 (AIN1/AIN2): the board's input wiring (or a board variant),
-     not TDM or the codec. Check: resistance (board unpowered) from each jack's tip and ring to
-     the codec's AIN pins: AIN1 +/- 46/45, AIN2 48/47, AIN3 50/49, AIN4 52/51, AIN5 58/57, AIN6
-     60/59 (datasheet pin list; the outputs: AOUT1 +/- 26/25, AOUT2 27/28, AOUT3 30/29, AOUT4
-     31/32, AOUT5 34/33, AOUT6 36/37, AOUT7 39/38, AOUT8 40/41).
-   - headphones on OUT1/2 (J1), 440 Hz on output 1 only, then 660 Hz on output 2 only, at
-     -20 dBFS: the lower tone on the left (by ear; the user's hearing isn't reliable for this): the
-     output side is in order, so the swap is on the input side.
+   - **The capture channels rotate at random per capture start** (the SoC side, not the board):
+     which capture channel the signal arrives on changed between stream starts (output 1 on
+     input 2, 3, 4 or 6 with the same jack), which first looked like a left/right swap and like
+     all input jacks (J5, J6, J7) feeding ADC1; the jacks' wiring to the AIN pins checks out
+     (resistance measured). Reproduced without the codec: `tools/odroid-n2/tdm-slot-order.py`
+     (slot k tagged, internal loopback TDMOUT_B -> TDMIN_LB -> TODDR_A) rotates 2, 4 and 6
+     capture channels in about 1 of 5 starts, stereo included (so step 2b's bit-exact 8-channel
+     run was a lucky start). `tools/odroid-n2/tdm-slot-side.py`: restarting only the capture
+     (playback running) rotates in 2 of 10 starts; restarting only the playback (one capture
+     running) never changes the order. So the capture start (TDMIN/TODDR) begins on a random
+     slot; the playback (TDMOUT) is stable. Mainline's g12a workarounds are active (the TDMIN
+     formatters' reset lines, `TODDR_SYNC_CH` in `g12a_toddr_dai_startup`, Jerome Brunet's
+     2024 "ASoC: meson: tdm fixes"), and don't cover it. Open: a kernel fix.
+   - headphones on OUT1/2 (J1), 440 Hz on output 1 only, then 660 Hz on output 2 only: the
+     lower tone on the left (by ear): the output side is in order.
+   - `ADCn Single Ended Mode` (all three on, register 0x05 = 0x1c) on this board: inputs 5/6
+     overload (-3.6/-10.5 dBFS noise) and the signal no longer arrives cleanly; the board is
+     wired differential, keep the default.
    - level: -6 dBFS out gives -4.5 dBFS peak in (loop gain +1.5 dB at DAC/ADC 0 dB)
    - THD+N about -73 dB (1 kHz and 1.5 kHz, 20 Hz-20 kHz)
    - crosstalk: -77/-80 dB into the pair's other input, -92 to -98 dB into inputs 3-6
