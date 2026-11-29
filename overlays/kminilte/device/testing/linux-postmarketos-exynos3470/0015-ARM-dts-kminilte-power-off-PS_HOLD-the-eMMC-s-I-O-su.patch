@@ -1,7 +1,7 @@
 From dad1545c334a9ac484a1041d30ed0c34dc43ad58 Mon Sep 17 00:00:00 2001
 From: Hannes Janetzek <hannes.janetzek@gmail.com>
 Date: Sun, 29 Nov 2026 22:21:05 +0100
-Subject: [PATCH 15/24] ARM: dts: kminilte: power off (PS_HOLD), the eMMC's I/O
+Subject: [PATCH 15/26] ARM: dts: kminilte: power off (PS_HOLD), the eMMC's I/O
  supply on LDO4
 
 - syscon-poweroff on PS_HOLD_CONTROL (PMU + 0x330c, its reset value

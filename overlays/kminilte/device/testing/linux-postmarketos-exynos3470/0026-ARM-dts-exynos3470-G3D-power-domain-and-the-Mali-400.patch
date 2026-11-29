@@ -1,0 +1,85 @@
+From 2a0057e4fdd0b8e70b8000794e01ce1f95eab997 Mon Sep 17 00:00:00 2001
+From: Hannes Janetzek <hannes.janetzek@gmail.com>
+Date: Mon, 30 Nov 2026 00:06:58 +0100
+Subject: [PATCH 26/26] ARM: dts: exynos3470: G3D power domain and the Mali-400
+ MP4; kminilte: GPU at 266 MHz
+
+The 3250's GPU node (the same interrupts on the 3470, downstream: GP,
+PP0-3, their MMUs, PMU) and its power domain (PMU + 0x3c60, downstream
+EXYNOS3_G3D_CONFIGURATION). kminilte: sclk_g3d fixed at 266.7 MHz
+(MPLL / 3; downstream's lowest level, 850 mV at ASV group 5; vdd_g3d
+stays at 1.1 V, no DVFS yet).
+
+Tested: lima finds GP + 4 PP (r1p1), 128 KB L2; kmscube (Mesa 26.3.1,
+"Mali400", GLES 2.0) renders on the panel at 60 frames/s, 3% CPU.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01FXkgPtVwnAb7GhgWvGh7Jb
+---
+ .../boot/dts/samsung/exynos3470-kminilte.dts  | 10 ++++++
+ arch/arm/boot/dts/samsung/exynos3470.dtsi     | 31 +++++++++++++++++++
+ 2 files changed, 41 insertions(+)
+
+diff --git a/arch/arm/boot/dts/samsung/exynos3470-kminilte.dts b/arch/arm/boot/dts/samsung/exynos3470-kminilte.dts
+index 76b9c5827c18..5bdb36771166 100644
+--- a/arch/arm/boot/dts/samsung/exynos3470-kminilte.dts
++++ b/arch/arm/boot/dts/samsung/exynos3470-kminilte.dts
+@@ -506,3 +506,13 @@ panel@0 {
+ 		reset-gpios = <&gpx2 4 GPIO_ACTIVE_LOW>;
+ 	};
+ };
++
++/*
++ * The GPU at a fixed 266 MHz (MPLL 800 MHz / 3), downstream's lowest level (850 mV at ASV group 5;
++ * vdd_g3d stays at S-Boot's 1.1 V for now, no DVFS yet)
++ */
++&gpu {
++	assigned-clocks = <&cmu CLK_DIV_G3D>;
++	assigned-clock-rates = <266666667>;
++	status = "okay";
++};
+diff --git a/arch/arm/boot/dts/samsung/exynos3470.dtsi b/arch/arm/boot/dts/samsung/exynos3470.dtsi
+index ebf35b3bb005..935644fd3df4 100644
+--- a/arch/arm/boot/dts/samsung/exynos3470.dtsi
++++ b/arch/arm/boot/dts/samsung/exynos3470.dtsi
+@@ -258,6 +258,37 @@ dsi_0: dsi@11c80000 {
+ 			status = "disabled";
+ 		};
+ 
++		/* G3D power domain: PMU + 0x3c60 as the 3250 (downstream EXYNOS3_G3D_CONFIGURATION) */
++		pd_g3d: power-domain@10023c60 {
++			compatible = "samsung,exynos4210-pd";
++			reg = <0x10023c60 0x20>;
++			#power-domain-cells = <0>;
++			label = "G3D";
++		};
++
++		/* Mali-400 MP4 as the 3250's (downstream: the same interrupts, 0x13000000) */
++		gpu: gpu@13000000 {
++			compatible = "samsung,exynos4210-mali", "arm,mali-400";
++			reg = <0x13000000 0x10000>;
++			interrupts = <GIC_SPI 187 IRQ_TYPE_LEVEL_HIGH>,
++				     <GIC_SPI 182 IRQ_TYPE_LEVEL_HIGH>,
++				     <GIC_SPI 183 IRQ_TYPE_LEVEL_HIGH>,
++				     <GIC_SPI 178 IRQ_TYPE_LEVEL_HIGH>,
++				     <GIC_SPI 184 IRQ_TYPE_LEVEL_HIGH>,
++				     <GIC_SPI 179 IRQ_TYPE_LEVEL_HIGH>,
++				     <GIC_SPI 185 IRQ_TYPE_LEVEL_HIGH>,
++				     <GIC_SPI 180 IRQ_TYPE_LEVEL_HIGH>,
++				     <GIC_SPI 186 IRQ_TYPE_LEVEL_HIGH>,
++				     <GIC_SPI 181 IRQ_TYPE_LEVEL_HIGH>,
++				     <GIC_SPI 177 IRQ_TYPE_LEVEL_HIGH>;
++			interrupt-names = "gp", "gpmmu", "pp0", "ppmmu0", "pp1", "ppmmu1",
++					  "pp2", "ppmmu2", "pp3", "ppmmu3", "pmu";
++			clocks = <&cmu CLK_G3D>, <&cmu CLK_SCLK_G3D>;
++			clock-names = "bus", "core";
++			power-domains = <&pd_g3d>;
++			status = "disabled";
++		};
++
+ 		/* dw_mmc channel 0 (the eMMC), as the 3250's mshc_0 (downstream: S3C_PA_HSMMC0, SPI 142, no SMU) */
+ 		mshc_0: mmc@12510000 {
+ 			compatible = "samsung,exynos5420-dw-mshc";
+-- 
+2.56.1
+

@@ -33,8 +33,8 @@ pmbootstrap's `init` loops on archived devices (as on the S III Neo), hence devi
 - **device-samsung-kminilte r103:** two kernel subpackages, `kernel-downstream` and
   `kernel-mainline` (pmbootstrap's `kernel` setting; `tools/kminilte-image.sh` sets it from
   `KERNEL`); for mainline the DTB is appended to the zImage (`deviceinfo_append_dtb_mainline`).
-- **linux-postmarketos-exynos3470 7.3.6-r3:** the mainline kernel, see below (r1: SMP, PMIC; r2: power off,
-  keys, eMMC vqmmc, TMU, cpufreq; r3: the display through DRM).
+- **linux-postmarketos-exynos3470 7.3.6-r4:** the mainline kernel, see below (r1: SMP, PMIC; r2: power off,
+  keys, eMMC vqmmc, TMU, cpufreq; r3: the display through DRM; r4: brightness, GPU).
 - **firmware-samsung-kminilte r102:** its post-install no longer fails on a missing
   `/etc/conf.d/wpa_supplicant` (installed later; NetworkManager doesn't use it).
 - **The image's ext4** (in `tools/kminilte-image.sh`): without `metadata_csum`, `metadata_csum_seed`,
@@ -193,14 +193,20 @@ Mainline, roughly in order (state 2026-11-29):
       (EINT6 = GPX0(6)), RTC
 - [x] Display (r3): FIMD + DSIM through exynos-drm, a new EA8061V panel driver (init as downstream,
       fixed 183 cd/m2), the console on the panel; DPMS off/on works (console blanking after 300 s)
-- [ ] Display, next: brightness as a backlight device (the 66 gamma/AID/ELVSS levels from
-      `gamma-aid-dmesg.txt`), the FIMD SysMMU (IOMMU off for now), the LCD0 power domain
+- [x] Brightness (r4): backlight `panel`, levels 0-64 = 2-350 cd/m2 (default 53 = 183), fixed tables
+      from the TWRP dump and downstream's rev. E tables; the panel supplies switch off on DPMS off
+      (before: powered in reset, lines on the panel)
+- [ ] Display, next: the FIMD SysMMU (IOMMU off for now), the LCD0 power domain
 - [ ] Touch: Cypress CYTTSP5 (in mainline), needs its supply from the PMIC
 - [ ] Battery/charger: RT5033 (mfd, charger, battery, regulators in mainline)
 - [ ] Audio: WM1811 (wm8994 driver), Exynos I2S, a machine driver after Midas (i9300)
 - [ ] Wi-Fi: BCM4334/4335 over SDIO (brcmfmac), dw_mmc channel 1, its reset/power GPIOs
 - [ ] eMMC HS200 (needs the switchable 1.8 V I/O supply: PMIC)
-- [ ] GPU: Mali-400 with Lima (display pipeline, G3D power domain and clock)
+- [x] GPU (r4): Mali-400 MP4 with lima (the 3250's node, G3D power domain), fixed 266 MHz; kmscube
+      (Mesa 26.3.1 GLES 2.0) at 60 frames/s. Test service: `tools/kminilte-debug/kmscube.initd`
+      as `/etc/init.d/kmscube` (`rc-service kmscube start|stop`; kmscube needs a stdin that never
+      delivers; stop it again: a static white background on the AMOLED)
+- [ ] GPU, next: devfreq (downstream: 266-533 MHz, 850-1000 mV at ASV group 5; vdd_g3d BUCK4)
 - [ ] Clean-up: the bring-up debug code behind its option, nf_tables and zram in the config, the
       CPU power register writes the 3250 driver does (exynos3_core_down_clock) checked for the 3470
 

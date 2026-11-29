@@ -1,7 +1,7 @@
 From 23c56ee0d93af0ea603105b364170f3ce5337f92 Mon Sep 17 00:00:00 2001
 From: Hannes Janetzek <hannes.janetzek@gmail.com>
 Date: Sun, 29 Nov 2026 20:43:41 +0100
-Subject: [PATCH 09/24] pinctrl: samsung: exynos3470: mask the EINTs before
+Subject: [PATCH 09/26] pinctrl: samsung: exynos3470: mask the EINTs before
  requesting their interrupts
 
 S-Boot can leave EINTs unmasked and pending. Once the summary interrupt
