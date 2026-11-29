@@ -1,7 +1,7 @@
 From 2a0057e4fdd0b8e70b8000794e01ce1f95eab997 Mon Sep 17 00:00:00 2001
 From: Hannes Janetzek <hannes.janetzek@gmail.com>
 Date: Mon, 30 Nov 2026 00:06:58 +0100
-Subject: [PATCH 26/26] ARM: dts: exynos3470: G3D power domain and the Mali-400
+Subject: [PATCH 26/28] ARM: dts: exynos3470: G3D power domain and the Mali-400
  MP4; kminilte: GPU at 266 MHz
 
 The 3250's GPU node (the same interrupts on the 3470, downstream: GP,

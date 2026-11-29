@@ -34,7 +34,7 @@ pmbootstrap's `init` loops on archived devices (as on the S III Neo), hence devi
   `kernel-mainline` (pmbootstrap's `kernel` setting; `tools/kminilte-image.sh` sets it from
   `KERNEL`); for mainline the DTB is appended to the zImage (`deviceinfo_append_dtb_mainline`).
 - **linux-postmarketos-exynos3470 7.3.6-r4:** the mainline kernel, see below (r1: SMP, PMIC; r2: power off,
-  keys, eMMC vqmmc, TMU, cpufreq; r3: the display through DRM; r4: brightness, GPU).
+  keys, eMMC vqmmc, TMU, cpufreq; r3: the display through DRM; r4: brightness, GPU; r5: touch).
 - **firmware-samsung-kminilte r102:** its post-install no longer fails on a missing
   `/etc/conf.d/wpa_supplicant` (installed later; NetworkManager doesn't use it).
 - **The image's ext4** (in `tools/kminilte-image.sh`): without `metadata_csum`, `metadata_csum_seed`,
@@ -197,7 +197,9 @@ Mainline, roughly in order (state 2026-11-29):
       from the TWRP dump and downstream's rev. E tables; the panel supplies switch off on DPMS off
       (before: powered in reset, lines on the panel)
 - [ ] Display, next: the FIMD SysMMU (IOMMU off for now), the LCD0 power domain
-- [ ] Touch: Cypress CYTTSP5 (in mainline), needs its supply from the PMIC
+- [x] Touch (r5): CYTTSP5 at 0x24 on I2C3 (GPA1(2)/(3)), interrupt GPX3(5), supplies LDO32 3.3 V /
+      LDO37 1.8 V; the mainline driver needed reinit_completion() before each command (the power-on
+      and launch-app reset sentinels completed the wrong commands). Corners map correctly.
 - [ ] Battery/charger: RT5033 (mfd, charger, battery, regulators in mainline)
 - [ ] Audio: WM1811 (wm8994 driver), Exynos I2S, a machine driver after Midas (i9300)
 - [ ] Wi-Fi: BCM4334/4335 over SDIO (brcmfmac), dw_mmc channel 1, its reset/power GPIOs

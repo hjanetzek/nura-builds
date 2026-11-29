@@ -1,0 +1,67 @@
+From d4d3317bb6a5444d5d3b7428c88313b4f979fec7 Mon Sep 17 00:00:00 2001
+From: Hannes Janetzek <hannes.janetzek@gmail.com>
+Date: Mon, 30 Nov 2026 00:18:14 +0100
+Subject: [PATCH 27/28] Input: cyttsp5 - drop stale completions before each
+ command
+
+Every interrupt completes cmd_done. The reset sentinel the controller
+sends at power-on was still counted when the launch-app command waited,
+and the application's own sentinel after launch app then completed the
+HID descriptor request: the driver parsed the sentinel ("Unsupported HID
+version", or a sysinfo timeout later, depending on timing) and the real
+descriptor arrived afterwards. reinit_completion() before each command's
+write: launch app then waits for the application's sentinel, the
+descriptor request for the descriptor.
+
+Seen on the Galaxy S5 mini (CYTTSP5 at 0x24 on I2C3); with the change the
+controller starts every time.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01FXkgPtVwnAb7GhgWvGh7Jb
+---
+ drivers/input/touchscreen/cyttsp5.c | 8 ++++++++
+ 1 file changed, 8 insertions(+)
+
+diff --git a/drivers/input/touchscreen/cyttsp5.c b/drivers/input/touchscreen/cyttsp5.c
+index e878a02dc9b7..8c4f36dce131 100644
+--- a/drivers/input/touchscreen/cyttsp5.c
++++ b/drivers/input/touchscreen/cyttsp5.c
+@@ -548,6 +548,8 @@ static int cyttsp5_hid_output_get_sysinfo(struct cyttsp5 *ts)
+ 	cmd[3] = 0x0; /* Reserved */
+ 	cmd[4] = HID_OUTPUT_GET_SYSINFO;
+ 
++	/* a response or reset sentinel left from before mustn't complete this command */
++	reinit_completion(&ts->cmd_done);
+ 	rc = cyttsp5_write(ts, HID_OUTPUT_REG, cmd,
+ 			   HID_OUTPUT_GET_SYSINFO_SIZE);
+ 	if (rc) {
+@@ -582,6 +584,8 @@ static int cyttsp5_power_control(struct cyttsp5 *ts, bool on)
+ 	SET_CMD_REPORT_ID(cmd[0], state);
+ 	SET_CMD_OPCODE(cmd[1], HID_CMD_SET_POWER);
+ 
++	/* a response or reset sentinel left from before mustn't complete this command */
++	reinit_completion(&ts->cmd_done);
+ 	rc = cyttsp5_write(ts, HID_COMMAND_REG, cmd, sizeof(cmd));
+ 	if (rc) {
+ 		dev_err(ts->dev, "Failed to write power command %d", rc);
+@@ -622,6 +626,8 @@ static int cyttsp5_hid_output_bl_launch_app(struct cyttsp5 *ts)
+ 	put_unaligned_le16(crc, &cmd[8]);
+ 	cmd[10] = HID_OUTPUT_BL_EOP;
+ 
++	/* a response or reset sentinel left from before mustn't complete this command */
++	reinit_completion(&ts->cmd_done);
+ 	rc = cyttsp5_write(ts, HID_OUTPUT_REG, cmd,
+ 			   HID_OUTPUT_BL_LAUNCH_APP_SIZE);
+ 	if (rc) {
+@@ -652,6 +658,8 @@ static int cyttsp5_get_hid_descriptor(struct cyttsp5 *ts,
+ 	struct device *dev = ts->dev;
+ 	int rc;
+ 
++	/* a response or reset sentinel left from before mustn't complete this command */
++	reinit_completion(&ts->cmd_done);
+ 	rc = cyttsp5_write(ts, HID_DESC_REG, NULL, 0);
+ 	if (rc) {
+ 		dev_err(dev, "Failed to get HID descriptor, rc=%d\n", rc);
+-- 
+2.56.1
+

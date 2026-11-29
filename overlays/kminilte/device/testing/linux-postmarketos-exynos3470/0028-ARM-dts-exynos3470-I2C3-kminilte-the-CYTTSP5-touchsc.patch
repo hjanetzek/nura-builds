@@ -1,0 +1,135 @@
+From 30b9eb70a9d5510cde57f0f38d0a26d4d774e7ed Mon Sep 17 00:00:00 2001
+From: Hannes Janetzek <hannes.janetzek@gmail.com>
+Date: Mon, 30 Nov 2026 00:18:15 +0100
+Subject: [PATCH 28/28] ARM: dts: exynos3470: I2C3; kminilte: the CYTTSP5
+ touchscreen
+
+I2C3 as the 3250's (0x13890000, SPI 116, GPA1(2)/(3) function 3:
+downstream's TSP_SDA/SCL). kminilte: the touch controller at 0x24,
+interrupt GPX3(5) (falling edge, pull-up as downstream from board
+revision 1 on), supplies LDO32 3.3 V (vtsp_a3v3) and LDO37 1.8 V
+(vdd_tsp_1v8), no reset pin (downstream resets by power cycling);
+TSP_TA GPM1(3) held low (no charger information) as a GPIO hog.
+
+Tested: 720x1280, the four corners and the centre report where they
+are touched (no swap or inversion).
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01FXkgPtVwnAb7GhgWvGh7Jb
+---
+ .../boot/dts/samsung/exynos3470-kminilte.dts  | 50 +++++++++++++++++++
+ .../boot/dts/samsung/exynos3470-pinctrl.dtsi  |  8 +++
+ arch/arm/boot/dts/samsung/exynos3470.dtsi     | 13 +++++
+ 3 files changed, 71 insertions(+)
+
+diff --git a/arch/arm/boot/dts/samsung/exynos3470-kminilte.dts b/arch/arm/boot/dts/samsung/exynos3470-kminilte.dts
+index 5bdb36771166..9b98156b47a2 100644
+--- a/arch/arm/boot/dts/samsung/exynos3470-kminilte.dts
++++ b/arch/arm/boot/dts/samsung/exynos3470-kminilte.dts
+@@ -437,6 +437,19 @@ ldo30_reg: LDO30 {
+ 				regulator-boot-on;
+ 			};
+ 
++			/* the touch controller's supplies (downstream vtsp_a3v3 / vdd_tsp_1v8), off from S-Boot */
++			ldo32_reg: LDO32 {
++				regulator-name = "vtsp_a3v3";
++				regulator-min-microvolt = <3300000>;
++				regulator-max-microvolt = <3300000>;
++			};
++
++			ldo37_reg: LDO37 {
++				regulator-name = "vdd_tsp_1v8";
++				regulator-min-microvolt = <1800000>;
++				regulator-max-microvolt = <1800000>;
++			};
++
+ 			ldo40_reg: LDO40 {
+ 				regulator-name = "vdd_ldo40";
+ 				regulator-always-on;
+@@ -516,3 +529,40 @@ &gpu {
+ 	assigned-clock-rates = <266666667>;
+ 	status = "okay";
+ };
++
++/* the touch controller: Cypress CYTTSP5 (TT21000 family) at 0x24, interrupt GPX3(5); no reset pin */
++&i2c_3 {
++	samsung,i2c-sda-delay = <100>;
++	samsung,i2c-max-bus-freq = <400000>;
++	status = "okay";
++
++	touchscreen@24 {
++		compatible = "cypress,tt21000";
++		reg = <0x24>;
++		interrupt-parent = <&gpx3>;
++		interrupts = <5 IRQ_TYPE_EDGE_FALLING>;
++		pinctrl-0 = <&tsp_int>;
++		pinctrl-names = "default";
++		vdd-supply = <&ldo32_reg>;
++		vddio-supply = <&ldo37_reg>;
++	};
++};
++
++&pinctrl_1 {
++	/* pull-up from board revision 1 on (downstream cyttsp5_hw_power); S-Boot: hw_rev=6 */
++	tsp_int: tsp-int-pins {
++		samsung,pins = "gpx3-5";
++		samsung,pin-function = <EXYNOS_PIN_FUNC_EINT>;
++		samsung,pin-pud = <EXYNOS_PIN_PULL_UP>;
++	};
++};
++
++/* TSP_TA: tells the touch controller about a charger; downstream holds it low */
++&gpm1 {
++	tsp-ta-hog {
++		gpio-hog;
++		gpios = <3 GPIO_ACTIVE_HIGH>;
++		output-low;
++		line-name = "tsp-ta";
++	};
++};
+diff --git a/arch/arm/boot/dts/samsung/exynos3470-pinctrl.dtsi b/arch/arm/boot/dts/samsung/exynos3470-pinctrl.dtsi
+index 2859dadd3432..d2d5ce6184f1 100644
+--- a/arch/arm/boot/dts/samsung/exynos3470-pinctrl.dtsi
++++ b/arch/arm/boot/dts/samsung/exynos3470-pinctrl.dtsi
+@@ -122,6 +122,14 @@ i2c0_bus: i2c0-bus-pins {
+ 		samsung,pin-pud = <EXYNOS_PIN_PULL_UP>;
+ 		samsung,pin-drv = <EXYNOS4_PIN_DRV_LV1>;
+ 	};
++
++	/* the touch controller's I2C (downstream TSP_SDA/SCL, i2c3) */
++	i2c3_bus: i2c3-bus-pins {
++		samsung,pins = "gpa1-2", "gpa1-3";
++		samsung,pin-function = <EXYNOS_PIN_FUNC_3>;
++		samsung,pin-pud = <EXYNOS_PIN_PULL_UP>;
++		samsung,pin-drv = <EXYNOS4_PIN_DRV_LV1>;
++	};
+ };
+ 
+ &pinctrl_1 {
+diff --git a/arch/arm/boot/dts/samsung/exynos3470.dtsi b/arch/arm/boot/dts/samsung/exynos3470.dtsi
+index 935644fd3df4..8c5bb48edada 100644
+--- a/arch/arm/boot/dts/samsung/exynos3470.dtsi
++++ b/arch/arm/boot/dts/samsung/exynos3470.dtsi
+@@ -289,6 +289,19 @@ gpu: gpu@13000000 {
+ 			status = "disabled";
+ 		};
+ 
++		i2c_3: i2c@13890000 {
++			compatible = "samsung,s3c2440-i2c";
++			reg = <0x13890000 0x100>;
++			interrupts = <GIC_SPI 116 IRQ_TYPE_LEVEL_HIGH>;
++			clocks = <&cmu CLK_I2C3>;
++			clock-names = "i2c";
++			pinctrl-names = "default";
++			pinctrl-0 = <&i2c3_bus>;
++			#address-cells = <1>;
++			#size-cells = <0>;
++			status = "disabled";
++		};
++
+ 		/* dw_mmc channel 0 (the eMMC), as the 3250's mshc_0 (downstream: S3C_PA_HSMMC0, SPI 142, no SMU) */
+ 		mshc_0: mmc@12510000 {
+ 			compatible = "samsung,exynos5420-dw-mshc";
+-- 
+2.56.1
+
