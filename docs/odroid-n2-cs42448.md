@@ -416,9 +416,9 @@ CS42448 (step 4): i2c2 on the header pins, the codec, and dai-link-6 as its own 
      arrives on input 1, its right on input 2; with its two RCA output plugs swapped, the other
      way round. So the inputs are in order and the board's output jacks carry output 1 on the
      ring and output 2 on the tip (all pairs alike, from the loopbacks). The by-ear checks said
-     otherwise; both instruments agree. Fix options: `TDMOUT_SWAP` (the axg TDM output's lane
-     swap register, fixed at 0x76543210 in axg-tdmout.c) set to 0x67452301 through a kernel
-     patch, or a channel map in ALSA/JACK.
+     otherwise; both instruments agree. Fix options: `TDMOUT_SWAP` (axg-tdmout.c writes it
+     fixed as 0x76543210; whether it reorders channels within a frame or only lanes is still to
+     check) set to 0x67452301 through a kernel patch, or a channel map in ALSA/JACK.
    - **Full duplex, all channels at once** (2026-11-29, r3): three cables OUT1/2 to IN1/2,
      OUT3/4 to IN3/4, OUT5/6 to IN5/6 (OUT7/8 open), `tools/odroid-n2/cs42448-duplex.py`: all 8
      outputs play at once (each its own tone, 500-2900 Hz, -12 dBFS) while the 6 inputs record,
