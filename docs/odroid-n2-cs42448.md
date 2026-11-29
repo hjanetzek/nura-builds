@@ -428,7 +428,8 @@ CS42448 (step 4): i2c2 on the header pins, the codec, and dai-link-6 as its own 
      from the patch files (dtb as `/boot/meson-g12b-odroid-n2-r4test.dtb`, the meson modules in
      `/lib/modules/7.2.14/updates/`): output 1 on the UCA's left, output 2 on its right; the
      internal loopback (which taps TDMOUT after the swap) 30 of 30 starts in [2, 1, 4, 3, 6,
-     5].
+     5]. Done 2026-11-29: r4 from the release repo installed, the package's dtb and modules in
+     use (`updates/` removed): output 1 on the UCA's left, 20 of 20 loopback starts alike.
    - **Full duplex, all channels at once** (2026-11-29, r3): three cables OUT1/2 to IN1/2,
      OUT3/4 to IN3/4, OUT5/6 to IN5/6 (OUT7/8 open), `tools/odroid-n2/cs42448-duplex.py`: all 8
      outputs play at once (each its own tone, 500-2900 Hz, -12 dBFS) while the 6 inputs record,
