@@ -101,9 +101,11 @@ right) is pins 9, 7, 5, 3, 1:
 |---|---|---|---|
 | 1 (square) | NC | 2 | NC |
 | 3 | NC | 4 | 5V |
-| 5 | SDA | 6 | NC |
+| 5 | SDA | 6 | RST (codec pin 3) |
 | 7 | SCL | 8 | NC |
-| 9 | NC | 10 | GND |
+| 9 | AD0/CS (codec pin 1) | 10 | GND |
+
+(Pins 6 and 9 measured 2026-11-29; the wiki calls them NC. AD1/CDIN, codec pin 2: to find.)
 
 Confirmed by continuity (2026-11-29): CN3 pin 5 to codec pin 64 (SDA/CDOUT), pin 7 to pin 63
 (SCL/CCLK). On the LQFP-64, pin 1 is the corner with the dot; 1-16 run down that side, 17-32,
@@ -159,7 +161,12 @@ With the board unpowered, continuity (multimeter beep) between:
 6. CN3 pin 7 and codec pin 63 (SCL), CN3 pin 5 and pin 64 (SDA): done 2026-11-29, both
    connected.
 7. AD0 (pin 1) and AD1 (pin 2): to GND or to 3.3 V, which gives the I2C address (0x48 with both
-   at GND; the device tree has 0x48).
+   at GND; the device tree has 0x48). AD0/CS goes to CN3 pin 9 without a pull resistor on the
+   board (2026-11-29): left floating, it can select SPI mode (a high-to-low transition on AD0/CS
+   after RST rises selects SPI; I2C mode needs AD0 tied to VLC or DGND, datasheet 4.7), and the
+   codec then never answers on I2C. Tie CN3 pin 9 to pin 10 (GND, the neighbouring pin: a jumper
+   cap), AD1 likewise to GND, then reset the codec (RST low and high again, or power the board
+   off and on): the mode and address are sensed while it leaves reset.
 8. RST (pin 3): goes to CN3 pin 6 (2026-11-29; the wiki has that pin as NC), without a pull-up
    on the board: unconnected, the codec stays in reset and doesn't answer on I2C. For now tied to
    3.3 V (CN1 3V3: VLC's level); the codec then leaves reset at power-up, before MCLK runs, which
