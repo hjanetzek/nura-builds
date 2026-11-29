@@ -1,0 +1,122 @@
+From af83297ad1f64ee84623c8f026b5084bdafa833f Mon Sep 17 00:00:00 2001
+From: Hannes Janetzek <hannes.janetzek@gmail.com>
+Date: Sun, 29 Nov 2026 23:54:10 +0100
+Subject: [PATCH 24/24] ARM: dts: exynos3470: FIMD, DSIM, MIPI PHY, sysreg;
+ kminilte: the EA8061V panel
+
+The 3250's display path (same addresses/interrupts on the 3470): FIMD0,
+MIPI DSIM0, the MIPI video PHY as a child of the PMU (+0x710), sysreg.
+No SysMMU node yet (CONFIG_EXYNOS_IOMMU off: exynos-drm dereferenced the
+ERR_PTR of a failed IOMMU mapping) and no LCD0 power domain (on from
+S-Boot, pd_ignore_unused).
+
+kminilte: DSIM at 480 MHz burst, 20 MHz escape, the EA8061V on vdd LDO30
+/ vci LDO29, reset GPX2(4); S-Boot's simple-framebuffer disabled (exynos-
+drm doesn't take it over). The console runs on the panel through DRM.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01FXkgPtVwnAb7GhgWvGh7Jb
+---
+ .../boot/dts/samsung/exynos3470-kminilte.dts  | 22 +++++++++++
+ arch/arm/boot/dts/samsung/exynos3470.dtsi     | 39 +++++++++++++++++++
+ 2 files changed, 61 insertions(+)
+
+diff --git a/arch/arm/boot/dts/samsung/exynos3470-kminilte.dts b/arch/arm/boot/dts/samsung/exynos3470-kminilte.dts
+index 27eecc8bf89d..80bc1e9b319c 100644
+--- a/arch/arm/boot/dts/samsung/exynos3470-kminilte.dts
++++ b/arch/arm/boot/dts/samsung/exynos3470-kminilte.dts
+@@ -33,8 +33,10 @@ chosen {
+ 		bootargs = "earlycon=ramcon,0xb0000000 ignore_loglevel panic=10 deferred_probe_timeout=5 clk_ignore_unused pd_ignore_unused regulator_ignore_unused console=seclog console=tty0 fbcon=font:TER16x32";
+ 
+ 		/* the bootloader's splash (downstream s3cfb.bootloaderfb=0x9ec00000: 720x1280, 32 bpp) */
++		/* S-Boot's splash; off since exynos-drm drives the panel (it doesn't take simplefb over) */
+ 		framebuffer0: framebuffer@9ec00000 {
+ 			compatible = "simple-framebuffer";
++			status = "disabled";
+ 			reg = <0x9ec00000 (720 * 1280 * 4)>;
+ 			width = <720>;
+ 			height = <1280>;
+@@ -482,3 +484,23 @@ &cpu2 {
+ &cpu3 {
+ 	operating-points-v2 = <&cpu0_opp_table>;
+ };
++
++/* the display: FIMD0 -> DSIM0 -> EA8061V (downstream: 4 lanes, burst, HS 480 MHz, escape 20 MHz) */
++&fimd {
++	status = "okay";
++};
++
++&dsi_0 {
++	samsung,burst-clock-frequency = <480000000>;
++	samsung,esc-clock-frequency = <20000000>;
++	samsung,pll-clock-frequency = <24000000>;
++	status = "okay";
++
++	panel@0 {
++		compatible = "samsung,ea8061v";
++		reg = <0>;
++		vdd-supply = <&ldo30_reg>;
++		vci-supply = <&ldo29_reg>;
++		reset-gpios = <&gpx2 4 GPIO_ACTIVE_LOW>;
++	};
++};
+diff --git a/arch/arm/boot/dts/samsung/exynos3470.dtsi b/arch/arm/boot/dts/samsung/exynos3470.dtsi
+index c064ea1e6eaf..ebf35b3bb005 100644
+--- a/arch/arm/boot/dts/samsung/exynos3470.dtsi
++++ b/arch/arm/boot/dts/samsung/exynos3470.dtsi
+@@ -139,6 +139,12 @@ chipid@10000000 {
+ 		pmu_system_controller: system-controller@10020000 {
+ 			compatible = "samsung,exynos3470-pmu", "simple-mfd", "syscon";
+ 			reg = <0x10020000 0x4000>;
++
++			/* MIPI PHY control at PMU + 0x710 (downstream EXYNOS3_MIPI_PHY_CONTROL) */
++			mipi_phy: mipi-phy {
++				compatible = "samsung,s5pv210-mipi-video-phy";
++				#phy-cells = <1>;
++			};
+ 		};
+ 
+ 		timer@10050000 {
+@@ -219,6 +225,39 @@ tmu: tmu@100c0000 {
+ 			status = "disabled";
+ 		};
+ 
++		sys_reg: syscon@10010000 {
++			compatible = "samsung,exynos3-sysreg", "syscon";
++			reg = <0x10010000 0x400>;
++		};
++
++		/* the display path as the 3250's: FIMD0 -> MIPI DSIM0 (downstream: same addresses/IRQs) */
++		fimd: fimd@11c00000 {
++			compatible = "samsung,exynos3250-fimd";
++			reg = <0x11c00000 0x30000>;
++			interrupt-names = "fifo", "vsync", "lcd_sys";
++			interrupts = <GIC_SPI 84 IRQ_TYPE_LEVEL_HIGH>,
++				     <GIC_SPI 85 IRQ_TYPE_LEVEL_HIGH>,
++				     <GIC_SPI 86 IRQ_TYPE_LEVEL_HIGH>;
++			clocks = <&cmu CLK_SCLK_FIMD0>, <&cmu CLK_FIMD0>;
++			clock-names = "sclk_fimd", "fimd";
++			samsung,sysreg = <&sys_reg>;
++			status = "disabled";
++		};
++
++		dsi_0: dsi@11c80000 {
++			compatible = "samsung,exynos3250-mipi-dsi";
++			reg = <0x11c80000 0x10000>;
++			interrupts = <GIC_SPI 83 IRQ_TYPE_LEVEL_HIGH>;
++			samsung,phy-type = <0>;
++			phys = <&mipi_phy 1>;
++			phy-names = "dsim";
++			clocks = <&cmu CLK_DSIM0>, <&cmu CLK_SCLK_MIPI0>;
++			clock-names = "bus_clk", "pll_clk";
++			#address-cells = <1>;
++			#size-cells = <0>;
++			status = "disabled";
++		};
++
+ 		/* dw_mmc channel 0 (the eMMC), as the 3250's mshc_0 (downstream: S3C_PA_HSMMC0, SPI 142, no SMU) */
+ 		mshc_0: mmc@12510000 {
+ 			compatible = "samsung,exynos5420-dw-mshc";
+-- 
+2.56.1
+

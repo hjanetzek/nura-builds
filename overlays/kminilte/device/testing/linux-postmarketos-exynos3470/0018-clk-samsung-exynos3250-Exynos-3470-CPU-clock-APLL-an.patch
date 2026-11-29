@@ -1,7 +1,7 @@
 From 731d867b78f8effccaf904e659fdcbe09c5412b8 Mon Sep 17 00:00:00 2001
 From: Hannes Janetzek <hannes.janetzek@gmail.com>
 Date: Sun, 29 Nov 2026 22:56:23 +0100
-Subject: [PATCH 18/21] clk: samsung: exynos3250: Exynos 3470 CPU clock (APLL
+Subject: [PATCH 18/24] clk: samsung: exynos3250: Exynos 3470 CPU clock (APLL
  and divider tables)
 
 The 3470 variant gets downstream's rev 2.x tables (exynos3470-cpufreq.c):

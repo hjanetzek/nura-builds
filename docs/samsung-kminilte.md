@@ -33,8 +33,8 @@ pmbootstrap's `init` loops on archived devices (as on the S III Neo), hence devi
 - **device-samsung-kminilte r103:** two kernel subpackages, `kernel-downstream` and
   `kernel-mainline` (pmbootstrap's `kernel` setting; `tools/kminilte-image.sh` sets it from
   `KERNEL`); for mainline the DTB is appended to the zImage (`deviceinfo_append_dtb_mainline`).
-- **linux-postmarketos-exynos3470 7.3.6-r2:** the mainline kernel, see below (r1: SMP, PMIC; r2: power off,
-  keys, eMMC vqmmc, TMU, cpufreq).
+- **linux-postmarketos-exynos3470 7.3.6-r3:** the mainline kernel, see below (r1: SMP, PMIC; r2: power off,
+  keys, eMMC vqmmc, TMU, cpufreq; r3: the display through DRM).
 - **firmware-samsung-kminilte r102:** its post-install no longer fails on a missing
   `/etc/conf.d/wpa_supplicant` (installed later; NetworkManager doesn't use it).
 - **The image's ext4** (in `tools/kminilte-image.sh`): without `metadata_csum`, `metadata_csum_seed`,
@@ -153,9 +153,14 @@ From downstream's board file and the live registers (TWRP with our downstream ke
   tables to the log (`gamma-aid-dmesg.txt`): a mainline driver can carry them as fixed data.
 - **Mainline has:** FIMD, DSIM (samsung-dsim), the MIPI video PHY, the clocks (CLK_SCLK_FIMD0,
   CLK_FIMD0, CLK_DSIM0, CLK_SCLK_MIPI0), CMA (96 MB; the FIMD SysMMU can come later).
-- **To do:** the DT nodes (FIMD, DSI, PHY in the PMU node, sysreg; the LCD0 power domain later),
-  an EA8061V panel driver (init sequence, one fixed brightness first, then the gamma table as a
-  backlight), the handover from the simple framebuffer.
+- **Done (r3):** the DT nodes, `panel-samsung-ea8061v`, the console through exynos-drm (S-Boot's
+  simple-framebuffer disabled: exynos-drm doesn't take it over). Two fixes were needed:
+  exynos-drm dereferences a failed IOMMU mapping when the FIMD has no SysMMU node
+  (CONFIG_EXYNOS_IOMMU off for now), and **the DSI PLL only locks with downstream's sequence**
+  (P/M/S with the PLL off, then on; plus AFC and its timer): with mainline's single write it
+  never did, although every register matched downstream's in the end.
+- **The camera** sees only a few green lines when the panel is dark (blanked console) and bands
+  from the AMOLED's pulsed emission; read text after `echo 0 > /sys/class/graphics/fb0/blank`.
 
 ## Roadmap
 
@@ -186,8 +191,10 @@ Mainline, roughly in order (state 2026-11-29):
       devfreq; whether vdd_arm really follows the DVS table can't be measured yet (fuel gauge)
 - [ ] PMIC: panel LDO29/30 and touch LDO32/37 as consumers (with display/touch), the interrupt
       (EINT6 = GPX0(6)), RTC
-- [ ] Display: FIMD + MIPI-DSI (3250 compatibles in mainline), panel EA8061V (no mainline driver;
-      see "Display"); brightness, screen off
+- [x] Display (r3): FIMD + DSIM through exynos-drm, a new EA8061V panel driver (init as downstream,
+      fixed 183 cd/m2), the console on the panel; DPMS off/on works (console blanking after 300 s)
+- [ ] Display, next: brightness as a backlight device (the 66 gamma/AID/ELVSS levels from
+      `gamma-aid-dmesg.txt`), the FIMD SysMMU (IOMMU off for now), the LCD0 power domain
 - [ ] Touch: Cypress CYTTSP5 (in mainline), needs its supply from the PMIC
 - [ ] Battery/charger: RT5033 (mfd, charger, battery, regulators in mainline)
 - [ ] Audio: WM1811 (wm8994 driver), Exynos I2S, a machine driver after Midas (i9300)
