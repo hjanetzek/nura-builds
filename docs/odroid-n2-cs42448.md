@@ -378,8 +378,15 @@ CS42448 (step 4): i2c2 on the header pins, the codec, and dai-link-6 as its own 
    `tools/odroid-n2/cs42448-loopback.py 1` (8 channels S32_LE 48 kHz out: 3 s silence, 1 kHz
    at -6 dBFS on output 1, 1.5 kHz at -6 dBFS on output 2, silence; 6 inputs recorded):
    - output 1 arrives on input 2 and output 2 on input 1: left and right swapped within the
-     pair (not a slot shift); where (the board's jack wiring, its labels, or the codec's channel
-     order) is open: moving the cable (OUT1/2 to IN3/4, OUT3/4 to IN1/2) tells the side.
+     pair (not a slot shift).
+   - the cable's input end in J5, J6 or J7 (the pink jacks; J7 is next to the micro-USB socket):
+     always capture channels 1/2 (swapped as above), the same levels, THD+N and noise; inputs 3-6
+     carry noise (about -91 dBFS) but never the signal. Without the cable: no signal at all. So
+     all three input jacks feed ADC1 (AIN1/AIN2): the board's input wiring (or a board variant),
+     not TDM or the codec. Check: resistance (board unpowered) from each jack's tip and ring to
+     the codec's AIN pins: AIN1 +/- 46/45, AIN2 48/47, AIN3 50/49, AIN4 52/51, AIN5 58/57, AIN6
+     60/59 (datasheet pin list; the outputs: AOUT1 +/- 26/25, AOUT2 27/28, AOUT3 30/29, AOUT4
+     31/32, AOUT5 34/33, AOUT6 36/37, AOUT7 39/38, AOUT8 40/41).
    - level: -6 dBFS out gives -4.5 dBFS peak in (loop gain +1.5 dB at DAC/ADC 0 dB)
    - THD+N about -73 dB (1 kHz and 1.5 kHz, 20 Hz-20 kHz)
    - crosstalk: -77/-80 dB into the pair's other input, -92 to -98 dB into inputs 3-6
