@@ -1,8 +1,11 @@
+# nura-builds overlay (overlays/kminilte): pmaports' archived firmware package at 6b904fc480; changed
+# here: the openrc post-install (a missing /etc/conf.d/wpa_supplicant)
 # Archived: unmaintained
 maintainer=""
 pkgname=firmware-samsung-kminilte
 pkgver=1
-pkgrel=2
+# nura-builds: pmaports' pkgrel + 100
+pkgrel=102
 pkgdesc="Samsung Galaxy S5 Mini firmware"
 url="https://github.com/Spookcity/android_vendor_samsung_kminilte"
 arch="armv7"

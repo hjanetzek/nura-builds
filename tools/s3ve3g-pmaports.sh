@@ -7,13 +7,13 @@
 #
 # Usage: tools/s3ve3g-pmaports.sh [COMMIT]
 #   COMMIT  pmaports commit (default: the one the overlays are based on, see their APKBUILDs)
-# Environment: PMAPORTS (the main checkout, default pmbootstrap's), WORKTREE (default
+# Environment: TARGET (default s3ve3g: the overlay overlays/<TARGET>), PMAPORTS (the main checkout, default pmbootstrap's), WORKTREE (default
 # <PMAPORTS>-s3ve3g; the same as PMAPORTS: the overlays go into that checkout itself, at COMMIT,
 # as in the builder VM, tools/s3ve3g-builder.sh)
 set -eu
 
 here=$(cd "$(dirname "$0")/.." && pwd)
-overlay=$here/overlays/s3ve3g
+overlay=$here/overlays/${TARGET:-s3ve3g}
 PMAPORTS=${PMAPORTS:-$HOME/.local/var/pmbootstrap/cache_git/pmaports}
 WORKTREE=${WORKTREE:-$PMAPORTS-s3ve3g}
 commit=${1:-6b904fc480}

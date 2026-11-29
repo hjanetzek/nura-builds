@@ -19,6 +19,10 @@ deviceinfo_dev_touchscreen="/dev/input/event2"
 deviceinfo_flash_method="heimdall-bootimg"
 deviceinfo_generate_bootimg="true"
 deviceinfo_create_initfs_extra="true"
+# nura-builds: gzip, the only initramfs compression the 3.4 kernel unpacks (CONFIG_RD_GZIP; mkinitfs'
+# default zstd: "rootfs image is not initramfs (junk in compressed archive)", then the panic "Unable to
+# mount root fs" and a reset every 13 s)
+deviceinfo_initfs_compression="gzip"
 deviceinfo_flash_sparse="true"
 deviceinfo_flash_offset_kernel="0x00008000"
 deviceinfo_flash_offset_ramdisk="0x01000000"
@@ -26,3 +30,6 @@ deviceinfo_flash_offset_second="0x00f00000"
 deviceinfo_flash_offset_tags="0x00000100"
 deviceinfo_flash_pagesize="2048"
 deviceinfo_flash_heimdall_partition_kernel="BOOT"
+# nura-builds: the rootfs to USERDATA (12 GB); without it flash_rootfs writes it to SYSTEM (2.3 GB,
+# Android's system partition)
+deviceinfo_flash_heimdall_partition_rootfs="USERDATA"

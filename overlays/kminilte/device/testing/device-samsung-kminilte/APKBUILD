@@ -1,10 +1,13 @@
+# nura-builds overlay (overlays/kminilte): pmaports' archived device package at 6b904fc480; changed
+# here: the rootfs partition (deviceinfo)
 # Archived: unmaintained
 # Reference: <https://postmarketos.org/devicepkg>
 maintainer=""
 pkgname=device-samsung-kminilte
 pkgdesc="Samsung Galaxy S5 Mini"
 pkgver=5
-pkgrel=0
+# nura-builds: pmaports' pkgrel + 100
+pkgrel=101
 url="https://postmarketos.org"
 license="MIT"
 arch="armv7"
@@ -38,6 +41,6 @@ nonfree_firmware() {
 }
 
 sha512sums="
-a7c9a2cbfa2e6e8482c332cb2a0cbe98863688724b66dd2106a89d10e179ea46ea252f929af77c88a60870e6e67ae40a4bd6d3d6f794579d053de68b032ca092  deviceinfo
+919de83d2c820f1d785ab284b2e4da983a3ee22c1b79ebdb152d5391b5d46361d7287fbb39b97d22870e7f22000a76f51e01959605538e7768e9d3f295d415d7  deviceinfo
 854d057ec3a4e01e0abff32c98db1c19acb1ef7f6027036954e3e80f67ae424383b74ed90dfb0db65149f6689badfdc0230ea67220cf5c316b3331985cbf1e97  fb.modes
 "
