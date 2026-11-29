@@ -415,6 +415,22 @@ CS42448 (step 4): i2c2 on the header pins, the codec, and dai-link-6 as its own 
      equal to the defaults). Read the chip with `i2cget -f -y 1 0x48 REG`; fixed for now with
      `i2cset -f -y 1 0x48 0x05 0x00`. For good: RST on an N2 GPIO as `reset-gpios` (the driver
      resets the codec at probe).
+   - **RST on J2 pin 7 (GPIOA_13)**, wired to CN3 pin 6 (the board pulls RST up itself; no 3V3
+     wire needed): `gpioset` low makes the codec stop answering on I2C, released it answers
+     with its registers back at the defaults. In the dtb `reset-gpios = <&gpio GPIOA_13
+     GPIO_ACTIVE_LOW>`: the driver holds the codec in reset while runtime suspended (between
+     streams) and on resume releases it and writes its cache back. Its probe pulse was only
+     microseconds (the datasheet: RST low for 1 ms at least), so a marker in the chip survived
+     a reboot until the first stream: kernel patch 0102 holds it 1 ms; with it the marker is
+     gone right after boot.
+   - **r3** (`linux-postmarketos-amlogic-rt` 7.2.14-r3): 0100 with the CS42448 as dai-link-6's
+     codec (the stand-ins removed), `reset-gpios`; 0101 the capture trigger order (experiment
+     1); 0102 the reset pulse. Tested before the package from the same patch files (dtb and the
+     meson and cs42xx8 modules built on the builder VM, as `/boot/meson-g12b-odroid-n2-r3test.dtb`
+     and in `/lib/modules/7.2.14/updates/`): 50 of 50 slot tests in order, analog OUT1/2 to
+     IN5/6 10 of 10 alike (-4.5 dBFS, THD+N -72/-73 dB). After installing the package: `fdt
+     /meson-g12b-odroid-n2.dtb` in extlinux.conf again and `/lib/modules/7.2.14/updates/`
+     removed (depmod).
    - headphones on OUT1/2 (J1), 440 Hz on output 1 only, then 660 Hz on output 2 only: the
      lower tone on the left (by ear): the output side is in order.
    - `ADCn Single Ended Mode` (all three on, register 0x05 = 0x1c) on this board: inputs 5/6

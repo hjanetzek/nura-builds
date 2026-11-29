@@ -1,0 +1,23 @@
+From: nura-builds
+Subject: [PATCH] ASoC: cs42xx8: hold reset for 1 ms at probe
+
+The probe asserts the reset GPIO and releases it right away: a pulse of
+microseconds, while the CS42448 needs RST low for 1 ms at least (DS648F5,
+"RST pin Low Pulse Width"). On the ODROID N2 with a CS42448 board (RST
+pulled up on the board, the codec powered across reboots), the chip kept
+its registers over a reboot, unlike the regmap cache, until the first
+runtime suspend.
+
+--- a/sound/soc/codecs/cs42xx8.c	2026-11-29 04:02:24.697400224 +0100
++++ b/sound/soc/codecs/cs42xx8.c	2026-11-29 04:02:24.710006863 +0100
+@@ -558,6 +558,10 @@
+ 	if (IS_ERR(cs42xx8->gpiod_reset))
+ 		return PTR_ERR(cs42xx8->gpiod_reset);
+ 
++	/* RST low pulse width: 1 ms at least (datasheet DS648F5) */
++	if (cs42xx8->gpiod_reset)
++		usleep_range(1000, 2000);
++
+ 	gpiod_set_value_cansleep(cs42xx8->gpiod_reset, 0);
+ 
+ 	cs42xx8->clk = devm_clk_get(dev, "mclk");

@@ -1,29 +1,6 @@
---- a/arch/arm64/boot/dts/amlogic/meson-g12b-odroid-n2.dtsi	2026-11-28 12:25:07.027158136 +0100
-+++ b/arch/arm64/boot/dts/amlogic/meson-g12b-odroid-n2.dtsi	2026-11-28 12:25:07.038404178 +0100
-@@ -55,6 +55,22 @@
- 		};
- 	};
- 
-+	/*
-+	 * nura-builds: stand-in codecs for TDM-B on the header (J7, J2 pin 26) until the CS42448 is
-+	 * fitted (see &i2c2); spdif-dit/-dir accept any slot count and format
-+	 */
-+	tdmb_out_codec: audio-codec-tdmb-out {
-+		compatible = "linux,spdif-dit";
-+		#sound-dai-cells = <0>;
-+		sound-name-prefix = "TDMB_OUT";
-+	};
-+
-+	tdmb_in_codec: audio-codec-tdmb-in {
-+		compatible = "linux,spdif-dir";
-+		#sound-dai-cells = <0>;
-+		sound-name-prefix = "TDMB_IN";
-+	};
-+
- 	sound {
- 		compatible = "amlogic,axg-sound-card";
- 		model = "ODROID-N2";
-@@ -78,6 +94,7 @@
+--- a/arch/arm64/boot/dts/amlogic/meson-g12b-odroid-n2.dtsi	2026-11-29 03:59:10.700321607 +0100
++++ b/arch/arm64/boot/dts/amlogic/meson-g12b-odroid-n2.dtsi	2026-11-29 03:59:33.868844919 +0100
+@@ -78,6 +78,7 @@
  				"TDMIN_B IN 5", "TDM_C Loopback",
  				"TDMIN_C IN 5", "TDM_C Loopback",
  				"TDMIN_LB IN 2", "TDM_C Loopback",
@@ -31,7 +8,7 @@
  				"TODDR_A IN 0", "TDMIN_A OUT",
  				"TODDR_B IN 0", "TDMIN_A OUT",
  				"TODDR_C IN 0", "TDMIN_A OUT",
-@@ -130,22 +147,28 @@
+@@ -130,22 +131,24 @@
  			sound-dai = <&toddr_c>;
  		};
  
@@ -40,8 +17,8 @@
 +		 * nura-builds: TDM-B on the header for a CS42448 (8 out, 6 in): dsp_a (the codec's TDM
 +		 * mode), 8 x 32-bit slots, out on lane 0 (GPIOA_3, J7 pin 7), in on lane 1 (GPIOA_4,
 +		 * J2 pin 26). MCLK 512 Fs: SCLK = 256 Fs needs MCLK / 2 at least. Instead of HDMI and the
-+		 * internal DAC (unused here; the line out is on TDM-C). With the CS42448 fitted: its
-+		 * node in &i2c2 "okay", and codec-0 { sound-dai = <&cs42448>; } instead of both codecs
++		 * internal DAC (unused here; the line out is on TDM-C). The codec: the CS42448 on
++		 * &i2c2 (docs/odroid-n2-cs42448.md in nura-builds)
 +		 */
  		dai-link-6 {
  			sound-dai = <&tdmif_b>;
@@ -60,16 +37,15 @@
  
  			codec-0 {
 -				sound-dai = <&tohdmitx TOHDMITX_I2S_IN_B>;
-+				sound-dai = <&tdmb_out_codec>;
- 			};
- 
- 			codec-1 {
+-			};
+-
+-			codec-1 {
 -				sound-dai = <&toacodec TOACODEC_IN_B>;
-+				sound-dai = <&tdmb_in_codec>;
++				sound-dai = <&cs42448>;
  			};
  		};
  
-@@ -157,10 +180,6 @@
+@@ -157,10 +160,6 @@
  			mclk-fs = <256>;
  
  			codec-0 {
@@ -80,7 +56,7 @@
  				sound-dai = <&toacodec TOACODEC_IN_C>;
  			};
  		};
-@@ -315,3 +334,35 @@
+@@ -315,3 +314,39 @@
  	/* Enable the hub which is connected to this port */
  	phy-supply = <&hub_5v>;
  };
@@ -112,7 +88,11 @@
 +		#sound-dai-cells = <0>;
 +		clocks = <&clkc_audio AUD_CLKID_MST_B_MCLK>;
 +		clock-names = "mclk";
-+		/* its probe reads the chip ID: "okay" only with the codec fitted */
-+		status = "disabled";
++		/*
++		 * RST (the board's CN3 pin 6, pulled up on the board) on J2 pin 7: the driver resets
++		 * the codec at probe and holds it in reset while runtime suspended, so the chip's
++		 * registers always match the regmap cache (without it, they survive N2 reboots)
++		 */
++		reset-gpios = <&gpio GPIOA_13 GPIO_ACTIVE_LOW>;
 +	};
 +};

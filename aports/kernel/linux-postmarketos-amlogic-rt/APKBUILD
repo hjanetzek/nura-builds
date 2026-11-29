@@ -1,16 +1,17 @@
 # Reference: <https://postmarketos.org/mainline>
 # nura-builds: pmaports' device/testing/linux-postmarketos-amlogic 7.2.14-r0 (pmaports 367abb3e17)
 # with PREEMPT_RT (mainline), a 1000 Hz timer, the ALSA sequencer and the CS42448 codec driver
-# (modules) applied to its config in prepare(), and TDM-B on the N2's header (0100, for a CS42448;
-# docs/odroid-n2-cs42448.md), for zynthian and MicroDexed-touch on the Hardkernel ODROID N2/N2+
-# (S922X). Same flavor and paths as linux-postmarketos-amlogic,
-# which it replaces. Update with pmaports' recipe (copy the directory, keep the RT changes).
+# (modules) applied to its config in prepare(), TDM-B on the N2's header with a CS42448 (0100;
+# docs/odroid-n2-cs42448.md), fixes for capture channels rotated at random (0101) and the
+# codec's reset pulse (0102), for zynthian and MicroDexed-touch on the Hardkernel ODROID N2/N2+
+# (S922X). Same flavor and paths as linux-postmarketos-amlogic, which it replaces. Update with
+# pmaports' recipe (copy the directory, keep the RT changes).
 # Kernel config based on: arch/arm64/configs/defconfig
 # Co-Maintainer: exkc <exxxxkc@getgoogleoff.me>
 maintainer="Ferass El Hafidi <funderscore@postmarketos.org>"
 pkgname=linux-postmarketos-amlogic-rt
 pkgver=7.2.14
-pkgrel=2
+pkgrel=3
 pkgdesc="Mainline kernel for Amlogic devices, PREEMPT_RT"
 arch="aarch64"
 _carch="arm64"
@@ -72,6 +73,8 @@ source="
 	0023-arm64-dts-amlogic-add-fiberhome-hg680p.patch
 	0024-add-xiaomi-once-support.patch
 	0100-nura-arm64-dts-odroid-n2-tdm-b-header-cs42448.patch
+	0101-nura-ASoC-meson-axg-card-trigger-capture-backends-first.patch
+	0102-nura-ASoC-cs42xx8-hold-reset-for-1-ms-at-probe.patch
 "
 builddir="$srcdir/linux-$pkgver"
 
@@ -153,5 +156,7 @@ f6fb37ac0aa876f8d95ed598be20263417d8522a3c1f48a4ce148f95e6c6774664048064f4a96ff7
 4a8bbd4d3c00e760ceb6e02eedd590b4dc20641276e4f9058c932d1cc0a2bbfa4a1b122296f052b6dfad6d01a155b7dc28a925f9c6982dfc7b9ebf2ea0ad2a86  0022-arm64-dts-amlogic-add-zte-b860h-v1v2.patch
 c85b997a9c6bc9190550a933f0bfd75bb834efc570869e6c6b9d8a2b8f93cf16f5f0bb6672b0451d4f1c7aa7878b32407b2d5007588fb1adeb5432028a6e2c8e  0023-arm64-dts-amlogic-add-fiberhome-hg680p.patch
 f9b4362a5be8655a6027101e2377a4506ba1fb2671534195c3b703df0933e08254ce8852d787c82b173d4917968542264fc849641deb810611cb005f362797db  0024-add-xiaomi-once-support.patch
-0be0c49af4332151dfc699f70e3de5c4d621fd109474d44429296f884f6a92dbc6427bbdfa7c1790a5405b16daa7951e9571eb113597aaa8248b61dcd7799f91  0100-nura-arm64-dts-odroid-n2-tdm-b-header-cs42448.patch
+6357515f0c49e2253eeb5ded267a93e828664f808650984a8e648c9d569d70e2319ccaf746beabcaf200751232b338b5d438494d3f50cda5f5b3c6b9fc1bec21  0100-nura-arm64-dts-odroid-n2-tdm-b-header-cs42448.patch
+ff5cb41de304bef7d0b27ff3b2972d203e7b902a98df6dc90b10aeb85c01010382df18c8b20cb7a4820514993e6b4cd593bafafe04b91a74818f20c0dd803b78  0101-nura-ASoC-meson-axg-card-trigger-capture-backends-first.patch
+61b05b9f7a98a0084c8973cebf231e628c7e77be5bc763d9981589786572106da0a09b86f48fe5e691662f2ac94c3a2c4d8739856d3084e3e0be0afc074990af  0102-nura-ASoC-cs42xx8-hold-reset-for-1-ms-at-probe.patch
 "
