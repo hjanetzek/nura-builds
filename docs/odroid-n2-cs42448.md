@@ -389,7 +389,20 @@ CS42448 (step 4): i2c2 on the header pins, the codec, and dai-link-6 as its own 
      running) never changes the order. So the capture start (TDMIN/TODDR) begins on a random
      slot; the playback (TDMOUT) is stable. Mainline's g12a workarounds are active (the TDMIN
      formatters' reset lines, `TODDR_SYNC_CH` in `g12a_toddr_dai_startup`, Jerome Brunet's
-     2024 "ASoC: meson: tdm fixes"), and don't cover it. Open: a kernel fix.
+     2024 "ASoC: meson: tdm fixes"), and don't cover it.
+   - **Experiment 1 (fixes it on the loopback):** capture front-end links triggered after their
+     backend (`dai_link->trigger[SNDRV_PCM_STREAM_CAPTURE] = SND_SOC_DPCM_TRIGGER_POST` in
+     `axg_card_add_link`): the TDMIN formatter (reset, enable) starts before the TODDR's DMA
+     instead of after it. `tdm-slot-order.py`: 100 of 100 starts with 6 channels, 30 of 30 with
+     6 and 2 channels, `tdm-slot-side.py cap`: 30 of 30 in order (before: about 1 in 5 rotated).
+     Built as modules only: the r2 tree (7.2.14 tarball, r2's patches, `/proc/config.gz` of the
+     N2) on the builder VM, `make ARCH=arm64 LLVM=1 modules_prepare`, then `M=sound/soc/meson
+     KBUILD_MODPOST_WARN=1 modules` (no Module.symvers without a full build; no MODVERSIONS
+     in this config, so harmless). Needs pahole on the build host (without it olddefconfig drops
+     DEBUG_INFO_BTF*, `struct module` changes size and the modules are refused) and no `.git`
+     in the tree (LOCALVERSION_AUTO appends `-g<hash>-dirty` to the vermagic). Installed in
+     `/lib/modules/7.2.14/updates/` (depmod prefers it; unsigned modules only taint, lockdown
+     none). Open: the patch for the package (r3), the analog check with it.
    - headphones on OUT1/2 (J1), 440 Hz on output 1 only, then 660 Hz on output 2 only: the
      lower tone on the left (by ear): the output side is in order.
    - `ADCn Single Ended Mode` (all three on, register 0x05 = 0x1c) on this board: inputs 5/6

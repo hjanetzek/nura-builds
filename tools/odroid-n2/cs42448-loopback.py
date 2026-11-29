@@ -7,8 +7,9 @@
 # each sine the input it arrives on (whichever carries it), its level, frequency and THD+N, the
 # crosstalk into the other inputs, and the noise floor of each input after settling.
 # Usage: cs42448-loopback.py [OUT_PAIR 1-4]
-import subprocess, sys, time, wave, numpy as np
+import os, subprocess, sys, time, wave, numpy as np
 fs = 48000
+d = os.path.expanduser("~/cs42448"); os.makedirs(d, exist_ok=True)
 op = int(sys.argv[1]) if len(sys.argv) > 1 else 1
 lo, ro = 2 * (op - 1), 2 * (op - 1) + 1
 amp = 10 ** (-6 / 20)
@@ -19,16 +20,16 @@ x[pre:pre+seg, lo] = (amp * np.sin(2 * np.pi * 1000 * t) * 2**31).astype(np.int3
 x[pre+seg:pre+2*seg, ro] = (amp * np.sin(2 * np.pi * 1500 * t) * 2**31).astype(np.int32)
 for a in (("TDMIN_B SRC SEL", "IN 1"), ("TODDR_A SRC SEL", "IN 1")):
     subprocess.run(["amixer", "-q", "-c", "ODROIDN2", "sset", *a], check=True)
-with wave.open("/tmp/cs-src.wav", "wb") as w:
+with wave.open(f"{d}/cs-src.wav", "wb") as w:
     w.setnchannels(8); w.setsampwidth(4); w.setframerate(fs); w.writeframes(x.tobytes())
 dur = len(x) // fs + 3
 rec = subprocess.Popen(["arecord", "-q", "-D", "hw:ODROIDN2,3", "-f", "S32_LE", "-c", "6", "-r", "48000",
-                        "-d", str(dur), "/tmp/cs-cap.wav"], stderr=subprocess.PIPE, text=True)
+                        "-d", str(dur), f"{d}/cs-cap.wav"], stderr=subprocess.PIPE, text=True)
 time.sleep(0.5)
-p = subprocess.run(["aplay", "-q", "-D", "hw:ODROIDN2,0", "/tmp/cs-src.wav"], capture_output=True, text=True)
+p = subprocess.run(["aplay", "-q", "-D", "hw:ODROIDN2,0", f"{d}/cs-src.wav"], capture_output=True, text=True)
 _, rerr = rec.communicate()
 print("aplay rc", p.returncode, p.stderr.strip(), "| arecord rc", rec.returncode, rerr.strip())
-with wave.open("/tmp/cs-cap.wav") as w:
+with wave.open(f"{d}/cs-cap.wav") as w:
     y = np.frombuffer(w.readframes(w.getnframes()), np.int32).reshape(-1, 6).astype(float) / 2**31
 db = lambda v: 20 * np.log10(max(v, 1e-15))
 rms = lambda v: np.sqrt(np.mean(v ** 2))
