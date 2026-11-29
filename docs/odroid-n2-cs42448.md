@@ -121,11 +121,12 @@ neighbouring side next to the pin-1 corner.
 | ADC data (6 ins) | J2 pin 26 (GPIOA_4, lane 1 in) | CN1 SD_IN0 | 13 ADC_SDOUT1 |
 | I2C SDA | J2 pin 3 (GPIOX_17) | CN3 pin 5 (SDA) | 64 SDA/CDOUT |
 | I2C SCL | J2 pin 5 (GPIOX_18) | CN3 pin 7 (SCL) | 63 SCL/CCLK |
-| 5 V | J2 pin 2 or 4 | CN1 +5V | (U1 makes 3.3 V) |
+| 5 V | J2 pin 2 or 4 | CN1 +5V | (U1 makes 3.3 V for VD/VA) |
+| 3.3 V logic | J2 pin 1 or 17 | CN1 3V3 | probably 4 VLC, 8 VLS (check) |
+| RST | (a GPIO later, `reset-gpios`; for now tied high) | CN3 pin 6 | 3 RST |
 | GND | J2 pin 14 (and 20, 25, 30, 34, 39), J7 GND | CN1 GND (both), CN3 pin 10 | DGND |
 
-Not connected: CN1 3V3 (the board's own regulator output: two 3.3 V sources would fight),
-lanes 1-3 (SD_O1-3, SD_IN1-3 and their BCLK/LRCK), NC, CN2 (AUX IN), the micro-USB/VBUSIN power
+Not connected: lanes 1-3 (SD_O1-3, SD_IN1-3 and their BCLK/LRCK), NC, CN2 (AUX IN), the micro-USB/VBUSIN power
 (the 5 V comes from the N2), the loopback jumper from step 2 (remove it first: J2 pin 26 becomes
 the codec's ADC data input). The DAC and ADC ports each get SCLK and LRCK; if the board already
 ties BCLK_O0/BCLK_IN0 (and LRCK_O0/LRCK_IN0) together, one wire each is enough.
@@ -137,10 +138,13 @@ next to it (or twisted with it), the GND wires before the signals.
 
 With the board alone (not connected to the N2), powered with 5 V and GND only:
 
-1. CN1 3V3 measures 3.3 V (U1 works).
-2. VLS (codec pin 8) and VLC (pin 4) measure 3.3 V, not 5 V. If either is 5 V, the codec drives
-   5 V into the N2's pins: don't connect the signals (that needs a level shifter or a different
-   VLS/VLC supply on the board).
+1. U1 gives 3.3 V and the codec's VD (pin 6) is 3.3 V. Measured 2026-11-29: yes; but CN1 3V3
+   stays at 0 V: it is not U1's output but (probably) the logic supply input, VLC/VLS, for the
+   host's I/O voltage. The board alone then has no control port (no I2C answer, no pull-up level
+   on SDA/SCL); the N2's 3.3 V on CN1 3V3 makes the levels match its pins.
+2. VLS (codec pin 8) and VLC (pin 4): continuity to CN1 3V3 (then they get the N2's 3.3 V). If
+   either measures 5 V instead, the codec drives 5 V into the N2's pins: don't connect the signals
+   (that needs a level shifter or a different VLS/VLC supply on the board).
 3. CN3 SDA and SCL idle at 3.3 V or float. If they idle at 5 V (pull-ups to 5 V on the board),
    don't connect them to the N2 directly.
 4. CN1 MCLK_OUT shows no clock on the scope. A clock there means the board has its own
@@ -156,14 +160,20 @@ With the board unpowered, continuity (multimeter beep) between:
    connected.
 7. AD0 (pin 1) and AD1 (pin 2): to GND or to 3.3 V, which gives the I2C address (0x48 with both
    at GND; the device tree has 0x48).
-8. RST (pin 3): where it goes (a pull-up, an RC, CN3, IC1?). With only a pull-up, the codec comes
-   out of reset at power-up, before MCLK runs; a GPIO for `reset-gpios` would be better later.
+8. RST (pin 3): goes to CN3 pin 6 (2026-11-29; the wiki has that pin as NC), without a pull-up
+   on the board: unconnected, the codec stays in reset and doesn't answer on I2C. For now tied to
+   3.3 V (CN1 3V3: VLC's level); the codec then leaves reset at power-up, before MCLK runs, which
+   the datasheet advises against (note 17). Later an N2 GPIO as `reset-gpios`.
 
 Then, with the N2 off, solder the wires; power on and continue with step 4.
 
 ## Open
 
-- The board's CN3 orientation, MCLK source, VLS/VLC, AD0/AD1 and RST: the checks above.
+- The board's MCLK source, VLS/VLC (CN1 3V3), AD0/AD1: the checks above. CN3 (SDA pin 5, SCL
+  pin 7, RST pin 6) is confirmed.
+- 2026-11-29, first power-up with the wires: I2C bus 2 showed no device at 0x48-0x4B (with and
+  without MCLK, RST tied high); in read-probe mode a phantom at 0x30 reading 0x00, gone in
+  quick-write mode: the control port without its VLC supply (CN1 3V3 unconnected).
 
 ## HDMI audio: off
 
