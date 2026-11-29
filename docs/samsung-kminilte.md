@@ -106,7 +106,8 @@ What the bring-up found (details in the kernel tree's commit messages):
   read with the camera (`tools/s3ve3g-screenshot.sh`). This found the hardest bug: in the zImage
   decompressor, `sp` after `restart:` lies inside the appended DTB, so a debug marker's push there
   corrupted DTBs larger than ~5 KB -> no unflattened tree -> no timer -> hang in `calibrate_delay`.
-- **Download mode without keys:** write 0x12345671 to INFORM (0x1002080c) and reboot
+- **Download mode/TWRP without keys:** write 0x12345671 (download) or 0x12345674 (recovery) to INFORM
+  (0x1002080c) and reboot
   (`kminilte-memdump w 0x1002080c 0x12345671`). heimdall sometimes leaves the phone hung at its
   reboot after flashing (since the start): a hang right after a flash can be that.
 - **Clocks:** the 3250 clock driver fits the 3470's register layout (BUS_TOP 0x10030000, CPU block
@@ -126,6 +127,35 @@ What the bring-up found (details in the kernel tree's commit messages):
   clear on read; the regmap marks them precious.
 - Reading 0x10040000-0x10043fff (ISP) hangs the bus; the PMU (0x10020000) is not readable from
   user space (bus error); the downstream kernel's `/dev/mem` reads it.
+
+## Display (inventory 2026-11-29)
+
+**Panel: EA8061V** (Samsung Display "SDC_300297", ID 30 02 97; S-Boot's `lcdtype=151` = 0x97), an
+OCTA AMOLED, 720x1280, 56x99 mm, made 2015-10-14 (this unit). Downstream: `ea8061v_mipi_lcd.c`
+(LineageOS 14.1 kernel, also TWRP's), the only panel in its config (the S6E8AA4 is the other
+option in the board file). **No mainline driver**: the one new piece of work (a DRM panel driver).
+
+From downstream's board file and the live registers (TWRP with our downstream kernel,
+`out/kminilte/backup-20261129/display-twrp/`):
+
+- **Path:** FIMD0 (0x11c00000, SPI 84-86) -> MIPI DSIM0 (0x11c80000, SPI 83) -> panel; MIPI PHY in
+  the PMU (+0x710); sysreg DISP1BLK_CFG (0x10010210) = 0x00780001. All as the 3250 (mainline:
+  `samsung,exynos3250-fimd`, `samsung,exynos3250-mipi-dsi`, `samsung,s5pv210-mipi-video-phy`).
+- **DSI:** video mode, burst, 4 lanes, RGB888; PLL P 3, M 120, S 1 -> HS 480 MHz, escape 15 MHz
+  (20 asked). Live: MDRESOL 0x850002d0, MHPORCH 0x00050005, MVPORCH 0x40020008, MSYNC
+  0x00800005, CONFIG 0x5640707f, PLLCTRL 0x08806782.
+- **Timings:** HFP 5, HBP 5, HSYNC 5, VFP 14, VBP 8, VSYNC 2; pixel clock 800 MHz / 14 = 57.1 MHz
+  (SRC_LCD 0x1006, DIV_LCD 0x0070000d) = 60 Hz.
+- **Power:** VLCD_1.8V (LDO30) and VLCD_3.0V (LDO29), on from S-Boot; reset GPX2(4) (high, 5 ms
+  low, high).
+- **Brightness:** downstream computes gamma (0xCA), AID (0xB6) and ELVSS per candela level from the
+  panel's calibration ("dynamic AID", ~1200 lines). Its sysfs `gamma_table` printed the finished
+  tables to the log (`gamma-aid-dmesg.txt`): a mainline driver can carry them as fixed data.
+- **Mainline has:** FIMD, DSIM (samsung-dsim), the MIPI video PHY, the clocks (CLK_SCLK_FIMD0,
+  CLK_FIMD0, CLK_DSIM0, CLK_SCLK_MIPI0), CMA (96 MB; the FIMD SysMMU can come later).
+- **To do:** the DT nodes (FIMD, DSI, PHY in the PMU node, sysreg; the LCD0 power domain later),
+  an EA8061V panel driver (init sequence, one fixed brightness first, then the gamma table as a
+  backlight), the handover from the simple framebuffer.
 
 ## Roadmap
 
@@ -156,8 +186,8 @@ Mainline, roughly in order (state 2026-11-29):
       devfreq; whether vdd_arm really follows the DVS table can't be measured yet (fuel gauge)
 - [ ] PMIC: panel LDO29/30 and touch LDO32/37 as consumers (with display/touch), the interrupt
       (EINT6 = GPX0(6)), RTC
-- [ ] Display: FIMD + MIPI-DSI (3250 compatibles in mainline), panel S6E8AA4 (S6E8AA0 driver as a
-      base) or EA8061 depending on the revision; brightness, screen off
+- [ ] Display: FIMD + MIPI-DSI (3250 compatibles in mainline), panel EA8061V (no mainline driver;
+      see "Display"); brightness, screen off
 - [ ] Touch: Cypress CYTTSP5 (in mainline), needs its supply from the PMIC
 - [ ] Battery/charger: RT5033 (mfd, charger, battery, regulators in mainline)
 - [ ] Audio: WM1811 (wm8994 driver), Exynos I2S, a machine driver after Midas (i9300)
