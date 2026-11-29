@@ -33,7 +33,8 @@ pmbootstrap's `init` loops on archived devices (as on the S III Neo), hence devi
 - **device-samsung-kminilte r103:** two kernel subpackages, `kernel-downstream` and
   `kernel-mainline` (pmbootstrap's `kernel` setting; `tools/kminilte-image.sh` sets it from
   `KERNEL`); for mainline the DTB is appended to the zImage (`deviceinfo_append_dtb_mainline`).
-- **linux-postmarketos-exynos3470 7.3.6-r1:** the mainline kernel, see below (r1: SMP, PMIC).
+- **linux-postmarketos-exynos3470 7.3.6-r2:** the mainline kernel, see below (r1: SMP, PMIC; r2: power off,
+  keys, eMMC vqmmc, TMU, cpufreq).
 - **firmware-samsung-kminilte r102:** its post-install no longer fails on a missing
   `/etc/conf.d/wpa_supplicant` (installed later; NetworkManager doesn't use it).
 - **The image's ext4** (in `tools/kminilte-image.sh`): without `metadata_csum`, `metadata_csum_seed`,
@@ -141,10 +142,20 @@ Mainline, roughly in order (state 2026-11-29):
       regulators S-Boot has on are registered read-only (always on, no voltage constraints), all 37
       visible in /sys/class/regulator with the expected voltages. Register dump and decoding:
       `out/kminilte/registers-s2mpu01-mainline.txt`.
-- [ ] PMIC, next: the consumers (eMMC vqmmc on LDO4, panel LDO29/30, touch LDO32/37), BUCK1-4
-      through the DVS registers (cpufreq), the interrupt (EINT6 = GPX0(6)), power off, RTC
-- [ ] Thermal: the TMU (exynos-tmu has 3250 support), before long full loads on four cores
-- [ ] cpufreq: APLL via the clock driver's CPU clock, vdd_arm (BUCK2) through DVS
+- [x] Power off (r2): PS_HOLD through syscon-poweroff (PMU + 0x330c), as the other Exynos boards
+- [x] Keys (r2): power (GPX0(7), the PMIC's ONOB), home GPX0(1), volume GPX1(4)/(5) as gpio-keys
+      (elogind ignores the power key, pmOS' default)
+- [x] eMMC I/O supply (r2): vqmmc = LDO4, really 1.8 V in DDR52 now (58.7 MB/s)
+- [x] Thermal (r2): the TMU as the 3250's with downstream's gain 5; 33 C idle, ~53 C at 1300 MHz
+      full load; four passive trips as downstream (95/100/105/110 C), critical 115 C
+- [x] cpufreq (r2): 500-1300 MHz, cpufreq-dt with this chip's ASV voltages (group 5, from the
+      downstream log), the 3470's APLL/divider tables in the clock driver, vdd_arm (BUCK2) through
+      the PMIC's DVS table (all eight entries written, entry 1 read, DVS_SEL 1 as downstream).
+      Throttling tested with emulated temperatures.
+- [ ] cpufreq: 400 and 1400 MHz (need ABB, adaptive body bias, PMU registers); the bus (MIF/INT)
+      devfreq; whether vdd_arm really follows the DVS table can't be measured yet (fuel gauge)
+- [ ] PMIC: panel LDO29/30 and touch LDO32/37 as consumers (with display/touch), the interrupt
+      (EINT6 = GPX0(6)), RTC
 - [ ] Display: FIMD + MIPI-DSI (3250 compatibles in mainline), panel S6E8AA4 (S6E8AA0 driver as a
       base) or EA8061 depending on the revision; brightness, screen off
 - [ ] Touch: Cypress CYTTSP5 (in mainline), needs its supply from the PMIC

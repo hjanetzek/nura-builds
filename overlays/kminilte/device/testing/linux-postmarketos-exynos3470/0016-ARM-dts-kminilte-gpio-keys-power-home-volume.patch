@@ -1,0 +1,99 @@
+From 62673afacfbe8ad2205330f176a351ad5cdc5d9d Mon Sep 17 00:00:00 2001
+From: Hannes Janetzek <hannes.janetzek@gmail.com>
+Date: Sun, 29 Nov 2026 22:39:27 +0100
+Subject: [PATCH 16/21] ARM: dts: kminilte: gpio-keys (power, home, volume)
+
+As downstream board-kmini-input.c: power on GPX0(7) (the PMIC's ONOB
+line), home GPX0(1) with pull-up, volume up/down GPX1(4)/(5), all
+active low, 10 ms debounce, power and home as wakeup sources. Tested:
+all four keys report press and release on /dev/input/event0.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01FXkgPtVwnAb7GhgWvGh7Jb
+---
+ .../boot/dts/samsung/exynos3470-kminilte.dts  | 58 +++++++++++++++++++
+ 1 file changed, 58 insertions(+)
+
+diff --git a/arch/arm/boot/dts/samsung/exynos3470-kminilte.dts b/arch/arm/boot/dts/samsung/exynos3470-kminilte.dts
+index 7bfb1452c5bc..5c370393af8f 100644
+--- a/arch/arm/boot/dts/samsung/exynos3470-kminilte.dts
++++ b/arch/arm/boot/dts/samsung/exynos3470-kminilte.dts
+@@ -10,6 +10,7 @@
+ /dts-v1/;
+ #include "exynos3470.dtsi"
+ #include <dt-bindings/gpio/gpio.h>
++#include <dt-bindings/input/input.h>
+ #include <dt-bindings/interrupt-controller/irq.h>
+ 
+ / {
+@@ -41,6 +42,43 @@ framebuffer0: framebuffer@9ec00000 {
+ 		};
+ 	};
+ 
++	/* the keys, as downstream board-kmini-input.c (power through the PMIC's ONOB line) */
++	gpio-keys {
++		compatible = "gpio-keys";
++		pinctrl-0 = <&key_power &key_home &key_volume>;
++		pinctrl-names = "default";
++
++		key-power {
++			label = "Power";
++			gpios = <&gpx0 7 GPIO_ACTIVE_LOW>;
++			linux,code = <KEY_POWER>;
++			debounce-interval = <10>;
++			wakeup-source;
++		};
++
++		key-home {
++			label = "Home";
++			gpios = <&gpx0 1 GPIO_ACTIVE_LOW>;
++			linux,code = <KEY_HOMEPAGE>;
++			debounce-interval = <10>;
++			wakeup-source;
++		};
++
++		key-volume-up {
++			label = "Volume Up";
++			gpios = <&gpx1 4 GPIO_ACTIVE_LOW>;
++			linux,code = <KEY_VOLUMEUP>;
++			debounce-interval = <10>;
++		};
++
++		key-volume-down {
++			label = "Volume Down";
++			gpios = <&gpx1 5 GPIO_ACTIVE_LOW>;
++			linux,code = <KEY_VOLUMEDOWN>;
++			debounce-interval = <10>;
++		};
++	};
++
+ 	/* the eMMC's power switch (downstream MMC_PWR_EN, GPK0(2)) */
+ 	vmmc_emmc: regulator-emmc {
+ 		compatible = "regulator-fixed";
+@@ -285,3 +323,23 @@ ldo40_reg: LDO40 {
+ 		};
+ 	};
+ };
++
++&pinctrl_1 {
++	key_power: key-power-pins {
++		samsung,pins = "gpx0-7";
++		samsung,pin-function = <EXYNOS_PIN_FUNC_EINT>;
++		samsung,pin-pud = <EXYNOS_PIN_PULL_NONE>;
++	};
++
++	key_home: key-home-pins {
++		samsung,pins = "gpx0-1";
++		samsung,pin-function = <EXYNOS_PIN_FUNC_EINT>;
++		samsung,pin-pud = <EXYNOS_PIN_PULL_UP>;
++	};
++
++	key_volume: key-volume-pins {
++		samsung,pins = "gpx1-4", "gpx1-5";
++		samsung,pin-function = <EXYNOS_PIN_FUNC_EINT>;
++		samsung,pin-pud = <EXYNOS_PIN_PULL_NONE>;
++	};
++};
+-- 
+2.56.1
+

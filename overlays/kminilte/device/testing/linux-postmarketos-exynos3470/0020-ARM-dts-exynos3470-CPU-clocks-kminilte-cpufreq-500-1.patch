@@ -1,0 +1,188 @@
+From b9d95feff00bfa808033351906e2ed432a9ba121 Mon Sep 17 00:00:00 2001
+From: Hannes Janetzek <hannes.janetzek@gmail.com>
+Date: Sun, 29 Nov 2026 22:56:23 +0100
+Subject: [PATCH 20/21] ARM: dts: exynos3470: CPU clocks; kminilte: cpufreq
+ 500-1300 MHz, thermal cooling
+
+CPU nodes with the CMU's armclk and cooling cells. kminilte: an OPP
+table with downstream's ASV voltages for this chip's fused group 5
+(its log: "VDD_ARM ASV group is 5"), 500-1300 MHz; 400 and 1400 MHz need
+ABB settings mainline doesn't do. vdd_arm (BUCK2) as cpu-supply, its
+range 850-1312.5 mV. The CPU thermal zone throttles through cpufreq
+from 95 C (passive polling 250 ms).
+
+Tested: 1300 MHz under full load on four cores for 75 s: 53 C, no
+errors, eMMC checksum correct; idle back at 500 MHz, 43 C.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01FXkgPtVwnAb7GhgWvGh7Jb
+---
+ .../boot/dts/samsung/exynos3470-kminilte.dts  | 87 ++++++++++++++++++-
+ arch/arm/boot/dts/samsung/exynos3470.dtsi     | 12 +++
+ 2 files changed, 97 insertions(+), 2 deletions(-)
+
+diff --git a/arch/arm/boot/dts/samsung/exynos3470-kminilte.dts b/arch/arm/boot/dts/samsung/exynos3470-kminilte.dts
+index 4fd4f1e0ebe1..ac0f88c7b422 100644
+--- a/arch/arm/boot/dts/samsung/exynos3470-kminilte.dts
++++ b/arch/arm/boot/dts/samsung/exynos3470-kminilte.dts
+@@ -43,11 +43,67 @@ framebuffer0: framebuffer@9ec00000 {
+ 		};
+ 	};
+ 
+-	/* downstream throttles from 95 C (board-kmini-power.c); cooling maps come with cpufreq */
++	/*
++	 * vdd_arm per frequency for this chip: downstream's ASV table for its fused group 5 (its log:
++	 * "VDD_ARM ASV group is 5", CPUFREQ L1-L11). 400 and 1400 MHz need adaptive body bias settings
++	 * there (ABB 10 / 0, else 255 = bypass), which mainline doesn't do: left out for now.
++	 */
++	cpu0_opp_table: opp-table-cpu {
++		compatible = "operating-points-v2";
++		opp-shared;
++
++		opp-500000000 {
++			opp-hz = /bits/ 64 <500000000>;
++			opp-microvolt = <862500>;
++			clock-latency-ns = <160000>;
++		};
++		opp-600000000 {
++			opp-hz = /bits/ 64 <600000000>;
++			opp-microvolt = <900000>;
++			clock-latency-ns = <160000>;
++		};
++		opp-700000000 {
++			opp-hz = /bits/ 64 <700000000>;
++			opp-microvolt = <937500>;
++			clock-latency-ns = <160000>;
++		};
++		opp-800000000 {
++			opp-hz = /bits/ 64 <800000000>;
++			opp-microvolt = <975000>;
++			clock-latency-ns = <160000>;
++		};
++		opp-900000000 {
++			opp-hz = /bits/ 64 <900000000>;
++			opp-microvolt = <1012500>;
++			clock-latency-ns = <160000>;
++		};
++		opp-1000000000 {
++			opp-hz = /bits/ 64 <1000000000>;
++			opp-microvolt = <1050000>;
++			clock-latency-ns = <160000>;
++		};
++		opp-1100000000 {
++			opp-hz = /bits/ 64 <1100000000>;
++			opp-microvolt = <1087500>;
++			clock-latency-ns = <160000>;
++		};
++		opp-1200000000 {
++			opp-hz = /bits/ 64 <1200000000>;
++			opp-microvolt = <1125000>;
++			clock-latency-ns = <160000>;
++		};
++		opp-1300000000 {
++			opp-hz = /bits/ 64 <1300000000>;
++			opp-microvolt = <1175000>;
++			clock-latency-ns = <160000>;
++		};
++	};
++
++	/* downstream throttles from 95 C (board-kmini-power.c) */
+ 	thermal-zones {
+ 		cpu_thermal: cpu-thermal {
+ 			thermal-sensors = <&tmu>;
+-			polling-delay-passive = <0>;
++			polling-delay-passive = <250>;
+ 			polling-delay = <0>;
+ 
+ 			trips {
+@@ -62,6 +118,13 @@ cpu_crit0: cpu-crit-0 {
+ 					type = "critical";
+ 				};
+ 			};
++
++			cooling-maps {
++				map0 {
++					trip = <&cpu_alert0>;
++					cooling-device = <&cpu0 THERMAL_NO_LIMIT THERMAL_NO_LIMIT>;
++				};
++			};
+ 		};
+ 	};
+ 
+@@ -241,8 +304,11 @@ buck1_reg: BUCK1 {
+ 				regulator-always-on;
+ 			};
+ 
++			/* the ASV table's range (group 5: 850 mV at 400 MHz .. 1312.5 mV at 1500 MHz) */
+ 			buck2_reg: BUCK2 {
+ 				regulator-name = "vdd_arm";
++				regulator-min-microvolt = <850000>;
++				regulator-max-microvolt = <1312500>;
+ 				regulator-always-on;
+ 			};
+ 
+@@ -371,3 +437,20 @@ &tmu {
+ 	/* its supply (vtmu) unknown: downstream doesn't name one, the rails are on anyway */
+ 	status = "okay";
+ };
++
++&cpu0 {
++	cpu-supply = <&buck2_reg>;
++	operating-points-v2 = <&cpu0_opp_table>;
++};
++
++&cpu1 {
++	operating-points-v2 = <&cpu0_opp_table>;
++};
++
++&cpu2 {
++	operating-points-v2 = <&cpu0_opp_table>;
++};
++
++&cpu3 {
++	operating-points-v2 = <&cpu0_opp_table>;
++};
+diff --git a/arch/arm/boot/dts/samsung/exynos3470.dtsi b/arch/arm/boot/dts/samsung/exynos3470.dtsi
+index c32f24701e00..c064ea1e6eaf 100644
+--- a/arch/arm/boot/dts/samsung/exynos3470.dtsi
++++ b/arch/arm/boot/dts/samsung/exynos3470.dtsi
+@@ -31,24 +31,36 @@ cpu0: cpu@0 {
+ 			device_type = "cpu";
+ 			compatible = "arm,cortex-a7";
+ 			reg = <0>;
++			clocks = <&cmu CLK_ARM_CLK>;
++			clock-names = "cpu";
++			#cooling-cells = <2>;
+ 		};
+ 
+ 		cpu1: cpu@1 {
+ 			device_type = "cpu";
+ 			compatible = "arm,cortex-a7";
+ 			reg = <1>;
++			clocks = <&cmu CLK_ARM_CLK>;
++			clock-names = "cpu";
++			#cooling-cells = <2>;
+ 		};
+ 
+ 		cpu2: cpu@2 {
+ 			device_type = "cpu";
+ 			compatible = "arm,cortex-a7";
+ 			reg = <2>;
++			clocks = <&cmu CLK_ARM_CLK>;
++			clock-names = "cpu";
++			#cooling-cells = <2>;
+ 		};
+ 
+ 		cpu3: cpu@3 {
+ 			device_type = "cpu";
+ 			compatible = "arm,cortex-a7";
+ 			reg = <3>;
++			clocks = <&cmu CLK_ARM_CLK>;
++			clock-names = "cpu";
++			#cooling-cells = <2>;
+ 		};
+ 	};
+ 
+-- 
+2.56.1
+
