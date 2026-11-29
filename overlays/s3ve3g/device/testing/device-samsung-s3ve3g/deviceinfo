@@ -18,6 +18,10 @@ deviceinfo_chassis="handset"
 deviceinfo_drm="true"
 deviceinfo_external_storage="true"
 deviceinfo_getty="ttyMSM0;115200"
+# nura-builds: the USB gadget's serial number (initramfs, configfs), so that a host's udev rule can give
+# the phone's USB network interface a fixed name (ATTRS{serial}=="s3ve3g"), whatever the USB port; the
+# default "postmarketOS" is the same on every pmOS device
+deviceinfo_usb_serialnumber="s3ve3g"
 deviceinfo_screen_width="720"
 deviceinfo_screen_height="1280"
 
