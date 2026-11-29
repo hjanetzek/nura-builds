@@ -1,5 +1,5 @@
 # nura-builds overlay (overlays/kminilte): pmaports' archived device package at 6b904fc480; changed
-# here: the rootfs partition (deviceinfo)
+# here: the rootfs partition and the initramfs compression (deviceinfo), DHCP on rndis0 (unudhcpd)
 # Archived: unmaintained
 # Reference: <https://postmarketos.org/devicepkg>
 maintainer=""
@@ -7,7 +7,7 @@ pkgname=device-samsung-kminilte
 pkgdesc="Samsung Galaxy S5 Mini"
 pkgver=5
 # nura-builds: pmaports' pkgrel + 100
-pkgrel=101
+pkgrel=102
 url="https://postmarketos.org"
 license="MIT"
 arch="armv7"
@@ -17,12 +17,15 @@ depends="
 	postmarketos-base-downstream-disable-udev-v4l
 	linux-samsung-kminilte
 	mkbootimg
+	unudhcpd-openrc
 "
 makedepends="devicepkg-dev"
 subpackages="$pkgname-nonfree-firmware:nonfree_firmware"
+install="$pkgname.post-install $pkgname.post-upgrade"
 source="
 	deviceinfo
 	fb.modes
+	unudhcpd.rndis0.confd
 	"
 
 build() {
@@ -32,6 +35,9 @@ build() {
 package() {
 	devicepkg_package $startdir $pkgname
 	install -Dm644 "$srcdir"/fb.modes "$pkgdir"/etc/fb.modes
+	install -Dm644 "$srcdir"/unudhcpd.rndis0.confd "$pkgdir"/etc/conf.d/unudhcpd.rndis0
+	mkdir -p "$pkgdir"/etc/init.d
+	ln -s unudhcpd "$pkgdir"/etc/init.d/unudhcpd.rndis0
 }
 
 nonfree_firmware() {
@@ -43,4 +49,5 @@ nonfree_firmware() {
 sha512sums="
 919de83d2c820f1d785ab284b2e4da983a3ee22c1b79ebdb152d5391b5d46361d7287fbb39b97d22870e7f22000a76f51e01959605538e7768e9d3f295d415d7  deviceinfo
 854d057ec3a4e01e0abff32c98db1c19acb1ef7f6027036954e3e80f67ae424383b74ed90dfb0db65149f6689badfdc0230ea67220cf5c316b3331985cbf1e97  fb.modes
+8b754637a0a4733c30d4a874ab4bd08a59fb58df4b66b339dd71cbb25912d0899cab73fc2f8b3c432f9b77f66d3824e161aef60710b8e703c94a1aaf3bc8a7c7  unudhcpd.rndis0.confd
 "
