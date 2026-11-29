@@ -374,6 +374,19 @@ CS42448 (step 4): i2c2 on the header pins, the codec, and dai-link-6 as its own 
    their Invert, `ADCn Single Ended Mode`, `ADC High-Pass Filter` (on), `DAC De-emphasis`, `DAC
    Auto Mute` (on), soft ramp/zero cross, `Mute ADC Serial Port` (off). Capture needs the mixer
    as in step 2 (`TDMIN_B SRC SEL` = IN 1, `TODDR_A SRC SEL` = IN 1).
+   Analog loopback (2026-11-29), a 3.5 mm stereo cable from OUT1/2 (J1) to IN1/2 (J5),
+   `tools/odroid-n2/cs42448-loopback.py 1` (8 channels S32_LE 48 kHz out: 3 s silence, 1 kHz
+   at -6 dBFS on output 1, 1.5 kHz at -6 dBFS on output 2, silence; 6 inputs recorded):
+   - output 1 arrives on input 2 and output 2 on input 1: left and right swapped within the
+     pair (not a slot shift); where (the board's jack wiring, its labels, or the codec's channel
+     order) is open: moving the cable (OUT1/2 to IN3/4, OUT3/4 to IN1/2) tells the side.
+   - level: -6 dBFS out gives -4.5 dBFS peak in (loop gain +1.5 dB at DAC/ADC 0 dB)
+   - THD+N about -73 dB (1 kHz and 1.5 kHz, 20 Hz-20 kHz)
+   - crosstalk: -77/-80 dB into the pair's other input, -92 to -98 dB into inputs 3-6
+   - noise after settling, 20 Hz-20 kHz RMS: inputs 2-6 about -91 to -93 dBFS, input 1 -78.5
+     dBFS (hum or slower settling: open)
+   - after the capture starts, a low-frequency transient on all inputs (up to -10 dBFS) decays
+     over 2-2.5 s: the ADC's high-pass filter and the board's coupling capacitors settling
 
 Steps 1-2 can run with a dtb edited on the N2 (dtc there, booted under its own name) or with a
 patch in the kernel recipe; step 3 needs the kernel rebuild.
