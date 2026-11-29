@@ -178,9 +178,12 @@ Then, with the N2 off, solder the wires; power on and continue with step 4.
 
 - The board's MCLK source, VLS/VLC (CN1 3V3), AD0/AD1: the checks above. CN3 (SDA pin 5, SCL
   pin 7, RST pin 6) is confirmed.
-- 2026-11-29, first power-up with the wires: I2C bus 2 showed no device at 0x48-0x4B (with and
-  without MCLK, RST tied high); in read-probe mode a phantom at 0x30 reading 0x00, gone in
-  quick-write mode: the control port without its VLC supply (CN1 3V3 unconnected).
+- 2026-11-29, first power-up with the wires: the scans on `/dev/i2c-2` found nothing at
+  0x48-0x4B, but that bus is the HDMI DDC (its 0x30 the E-DDC segment pointer), not I2C2: with
+  r2 the header's I2C2 (`ffd1d000.i2c`) is `/dev/i2c-1`. Fixed meanwhile on the board: RST tied
+  high (it floated: reset), CN1 3V3 to the N2's 3.3 V (VLC/VLS), AD0/AD1 to GND (AD0 floated:
+  SPI mode possible). Then on `/dev/i2c-1`: the CS42448 answers at 0x48, register 0x01 (chip
+  ID / revision) = 0x04 (chip ID bits 0000, as cs42xx8 checks).
 
 ## HDMI audio: off
 
@@ -342,7 +345,8 @@ CS42448 (step 4): i2c2 on the header pins, the codec, and dai-link-6 as its own 
    2b's dtb in dts form: &tdmif_b pins and pad clocks; dai-link-6 dsp_a, 8 x 32-bit slots, lane 0
    out, lane 1 in, mclk-fs 512, with the stand-in codecs (linux,spdif-dit/-dir nodes
    `tdmb_out_codec`, `tdmb_in_codec`); the route TDMIN_B IN 1 <- TDM_B Capture; dai-link-7 (TDM-C)
-   with the internal DAC only (no HDMI); &i2c2 on GPIOX_17/18 (J2 pins 3/5, `/dev/i2c-2`) with
+   with the internal DAC only (no HDMI); &i2c2 on GPIOX_17/18 (J2 pins 3/5; `/dev/i2c-1` since r2, not
+   i2c-2: that is the HDMI DDC, check `/sys/bus/i2c/devices/i2c-*/name`) with
    `cs42448: audio-codec@48` (cirrus,cs42448, MCLK from MST_B_MCLK), `status = "disabled"`: the
    cs42xx8 probe reads the chip ID over I2C, and a codec that doesn't answer would keep the whole
    card away. Mainline's cs42xx8 takes `dsp_a` as TDM for DAC and ADC, only as clock consumer,
