@@ -363,6 +363,17 @@ CS42448 (step 4): i2c2 on the header pins, the codec, and dai-link-6 as its own 
 4. The CS42448: probe over I2C (i2cdetect on i2c2, the driver binding), the 8-slot link, playback
    per channel, capture per channel, then latency (period sizes; whether the axg FIFOs take 64-128
    frames is untested).
+   Started 2026-11-29 on the device: `tools/odroid-n2/dtb-cs42448-enable.py` on the dts of r2's
+   dtb (the cs42448 node "okay" with a phandle, dai-link-6's only codec), booted as
+   `/boot/meson-g12b-odroid-n2-cs42448.dtb` (extlinux.conf's fdt; the package dtb untouched,
+   extlinux.conf.r2 the previous config). The driver binds: "cs42xx8 1-0048: found device,
+   revision 4" (dummy regulators for VA/VD/VLS/VLC: the board supplies them); the card comes up
+   with it. Device 0 (playback to the CS42448): 1-8 channels, device 3 (capture): 1-6 channels,
+   8-192 kHz, S16/S24/S32; an 8-channel playback runs. Mixer controls from the codec: DAC1-4 (the
+   output pairs, 0-255, default 255 = 0 dB), ADC1-3 (the input pairs, 0-176, default 128 = 0 dB),
+   their Invert, `ADCn Single Ended Mode`, `ADC High-Pass Filter` (on), `DAC De-emphasis`, `DAC
+   Auto Mute` (on), soft ramp/zero cross, `Mute ADC Serial Port` (off). Capture needs the mixer
+   as in step 2 (`TDMIN_B SRC SEL` = IN 1, `TODDR_A SRC SEL` = IN 1).
 
 Steps 1-2 can run with a dtb edited on the N2 (dtc there, booted under its own name) or with a
 patch in the kernel recipe; step 3 needs the kernel rebuild.
