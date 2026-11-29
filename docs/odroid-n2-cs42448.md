@@ -409,6 +409,14 @@ CS42448 (step 4): i2c2 on the header pins, the codec, and dai-link-6 as its own 
      -73 dB, crosstalk -76/-79 dB within the pair, -92 to -98 dB to the others): a systematic
      swap, either the inputs (the board putting the jacks' tip on the even AIN) or the outputs
      (the headphone check was by ear only). Open: OUT1/2 into the Scarlett tells.
+   - **Full duplex, all channels at once** (2026-11-29, r3): three cables OUT1/2 to IN1/2,
+     OUT3/4 to IN3/4, OUT5/6 to IN5/6 (OUT7/8 open), `tools/odroid-n2/cs42448-duplex.py`: all 8
+     outputs play at once (each its own tone, 500-2900 Hz, -12 dBFS) while the 6 inputs record,
+     streamed through pipes, analysed per second. 10 min at 256-frame periods (5.3 ms, buffer
+     4 periods), 2 min each at 128 (2.7 ms) and 64 (1.3 ms): no xrun, no bad second; per input
+     the level -10.5/-10.6 dBFS stable within 0.02 dB, THD+N median -72.5 to -76.7 dB (worst
+     -72.2), crosstalk from the other seven tones -74.5 to -85.7 dB. Each pair swapped as above
+     (input 1 gets output 2, ...).
    - **The codec keeps its registers across N2 reboots** (RST tied to 3V3, the board stays
      powered), while the driver's regmap cache starts from the defaults: after the
      single-ended test, the chip stayed at 0x05 = 0x1c (single-ended ADCs, the inputs clipped:
