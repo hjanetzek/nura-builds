@@ -419,6 +419,16 @@ CS42448 (step 4): i2c2 on the header pins, the codec, and dai-link-6 as its own 
      otherwise; both instruments agree. Fix options: `TDMOUT_SWAP` (axg-tdmout.c writes it
      fixed as 0x76543210; whether it reorders channels within a frame or only lanes is still to
      check) set to 0x67452301 through a kernel patch, or a channel map in ALSA/JACK.
+   - **`TDMOUT_SWAP` reorders the channels within the frame** (one nibble per slot of a group
+     of 8: its source): written live with `/dev/mem` (TDMOUT_B at 0xff642540, the register at
+     +0x08) during a stream, the internal loopback's order changes from [1..6] to [2, 1, 4, 3,
+     6, 5] at that moment, without a dropout; through the UCA222, output 1 then arrives on its
+     left. r4's patch 0103: an optional `amlogic,tdm-swap` on a formatter node (written after
+     the driver's identity), in 0100 `&tdmout_b { amlogic,tdm-swap = <0x67452301>; }`. Tested
+     from the patch files (dtb as `/boot/meson-g12b-odroid-n2-r4test.dtb`, the meson modules in
+     `/lib/modules/7.2.14/updates/`): output 1 on the UCA's left, output 2 on its right; the
+     internal loopback (which taps TDMOUT after the swap) 30 of 30 starts in [2, 1, 4, 3, 6,
+     5].
    - **Full duplex, all channels at once** (2026-11-29, r3): three cables OUT1/2 to IN1/2,
      OUT3/4 to IN3/4, OUT5/6 to IN5/6 (OUT7/8 open), `tools/odroid-n2/cs42448-duplex.py`: all 8
      outputs play at once (each its own tone, 500-2900 Hz, -12 dBFS) while the 6 inputs record,

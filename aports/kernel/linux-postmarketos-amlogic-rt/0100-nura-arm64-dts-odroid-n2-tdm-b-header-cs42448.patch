@@ -1,5 +1,5 @@
 --- a/arch/arm64/boot/dts/amlogic/meson-g12b-odroid-n2.dtsi	2026-11-29 03:59:10.700321607 +0100
-+++ b/arch/arm64/boot/dts/amlogic/meson-g12b-odroid-n2.dtsi	2026-11-29 03:59:33.868844919 +0100
++++ c/arch/arm64/boot/dts/amlogic/meson-g12b-odroid-n2.dtsi	2026-11-29 12:31:24.903033589 +0100
 @@ -78,6 +78,7 @@
  				"TDMIN_B IN 5", "TDM_C Loopback",
  				"TDMIN_C IN 5", "TDM_C Loopback",
@@ -56,7 +56,7 @@
  				sound-dai = <&toacodec TOACODEC_IN_C>;
  			};
  		};
-@@ -315,3 +314,39 @@
+@@ -315,3 +314,48 @@
  	/* Enable the hub which is connected to this port */
  	phy-supply = <&hub_5v>;
  };
@@ -74,6 +74,15 @@
 +				 <&clkc_audio AUD_CLKID_MST_B_SCLK>,
 +				 <&clkc_audio AUD_CLKID_MST_B_LRCLK>;
 +	assigned-clock-rates = <0>, <0>, <0>;
++};
++
++/*
++ * nura-builds: the CS42448 board's output jacks carry output 1 on the ring (right) and output 2
++ * on the tip (left; measured with a Scarlett and a UCA222): swap each pair of slots back
++ * (0103, the formatter's channel swap register)
++ */
++&tdmout_b {
++	amlogic,tdm-swap = <0x67452301>;
 +};
 +
 +/* nura-builds: I2C2 on the header (J2 pins 3/5) for the CS42448's control port */
