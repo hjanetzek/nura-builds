@@ -86,8 +86,29 @@ BCLK_O2, LRCK_O2, SD_O1, BCLK_O1, LRCK_O1, SD_OUT0, BCLK_O0, LRCK_O0, MCLK_OUT, 
 The names are the host's view (SD_OUT0: host to the DAC; SD_IN0: the ADC to the host); lane 0
 of each direction is the TDM line. CN3 "Master Control" (from the arduino-audio-tools wiki,
 "External TDM DACs", with the board turned so that CN3 is at the top): top row NC, SCL, SDA, NC,
-NC; bottom row GND, NC, NC, 5V, NC. Neither is documented by the seller: check with a
-multimeter before connecting (below).
+NC; bottom row GND, NC, NC, 5V, NC. Neither is documented by the seller, and no schematic of
+this board (or of comparable CS42448 boards) is published (searched 2026-11-29; the maker of a
+similar CS42448 TDM board on hackaday.io says he drew none): check with a multimeter before
+connecting (below).
+
+CN3 in box-header numbering (pin 1 = the square pad, odd pins in its row, even pins in the
+other), derived from the wiki with the board turned so that the "Master Control" label reads
+upright (in the photo it is upside down, CN3 at the bottom edge): the square pad's row is then
+the top row, the square pad on its right, so the wiki's top row NC, SCL, SDA, NC, NC (left to
+right) is pins 9, 7, 5, 3, 1:
+
+| CN3 pin | Signal | CN3 pin | Signal |
+|---|---|---|---|
+| 1 (square) | NC | 2 | NC |
+| 3 | NC | 4 | 5V |
+| 5 | SDA | 6 | NC |
+| 7 | SCL | 8 | NC |
+| 9 | NC | 10 | GND |
+
+Probable, not certain: check 5 against codec pin 64 (SDA/CDOUT) and 7 against pin 63
+(SCL/CCLK). On the LQFP-64, pin 1 is the corner with the dot; 1-16 run down that side, 17-32,
+33-48 and 49-64 continue counterclockwise, so 64 and 63 are the first two pins on the
+neighbouring side next to the pin-1 corner.
 
 ### Connections (wires)
 
@@ -98,10 +119,10 @@ multimeter before connecting (below).
 | LRCK 48 kHz | J7 pin 5 (GPIOA_2) | CN1 LRCK_O0 and LRCK_IN0 | 19 DAC_LRCK, 5 ADC_LRCK |
 | DAC data (8 outs) | J7 pin 7 (GPIOA_3, lane 0 out) | CN1 SD_OUT0 | 17 DAC_SDIN1 |
 | ADC data (6 ins) | J2 pin 26 (GPIOA_4, lane 1 in) | CN1 SD_IN0 | 13 ADC_SDOUT1 |
-| I2C SDA | J2 pin 3 (GPIOX_17) | CN3 SDA | 64 SDA/CDOUT |
-| I2C SCL | J2 pin 5 (GPIOX_18) | CN3 SCL | 63 SCL/CCLK |
+| I2C SDA | J2 pin 3 (GPIOX_17) | CN3 pin 5 (SDA, probable) | 64 SDA/CDOUT |
+| I2C SCL | J2 pin 5 (GPIOX_18) | CN3 pin 7 (SCL, probable) | 63 SCL/CCLK |
 | 5 V | J2 pin 2 or 4 | CN1 +5V | (U1 makes 3.3 V) |
-| GND | J2 pin 14 (and 20, 25, 30, 34, 39), J7 GND | CN1 GND (both), CN3 GND | DGND |
+| GND | J2 pin 14 (and 20, 25, 30, 34, 39), J7 GND | CN1 GND (both), CN3 pin 10 | DGND |
 
 Not connected: CN1 3V3 (the board's own regulator output: two 3.3 V sources would fight),
 lanes 1-3 (SD_O1-3, SD_IN1-3 and their BCLK/LRCK), NC, CN2 (AUX IN), the micro-USB/VBUSIN power
@@ -131,7 +152,8 @@ With the board unpowered, continuity (multimeter beep) between:
 5. CN1 MCLK_OUT and codec pin 10; SD_OUT0 and pin 17; BCLK_O0 and pin 18; LRCK_O0 and pin 19;
    SD_IN0 and pin 13; BCLK_IN0 and pin 9; LRCK_IN0 and pin 5 (directly or through a small series
    resistor: a few tens of ohms).
-6. CN3 SCL and pin 63, SDA and pin 64 (this also finds CN3's pin 1 and orientation).
+6. CN3 pin 7 and codec pin 63 (SCL), CN3 pin 5 and pin 64 (SDA): confirms the probable CN3
+   mapping above (if not, beep CN3's pins against 63/64 to find them).
 7. AD0 (pin 1) and AD1 (pin 2): to GND or to 3.3 V, which gives the I2C address (0x48 with both
    at GND; the device tree has 0x48).
 8. RST (pin 3): where it goes (a pull-up, an RC, CN3, IC1?). With only a pull-up, the codec comes
