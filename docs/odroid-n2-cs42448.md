@@ -387,6 +387,9 @@ CS42448 (step 4): i2c2 on the header pins, the codec, and dai-link-6 as its own 
      the codec's AIN pins: AIN1 +/- 46/45, AIN2 48/47, AIN3 50/49, AIN4 52/51, AIN5 58/57, AIN6
      60/59 (datasheet pin list; the outputs: AOUT1 +/- 26/25, AOUT2 27/28, AOUT3 30/29, AOUT4
      31/32, AOUT5 34/33, AOUT6 36/37, AOUT7 39/38, AOUT8 40/41).
+   - headphones on OUT1/2 (J1), 440 Hz on output 1 only, then 660 Hz on output 2 only, at
+     -20 dBFS: the lower tone on the left (by ear; the user's hearing isn't reliable for this): the
+     output side is in order, so the swap is on the input side.
    - level: -6 dBFS out gives -4.5 dBFS peak in (loop gain +1.5 dB at DAC/ADC 0 dB)
    - THD+N about -73 dB (1 kHz and 1.5 kHz, 20 Hz-20 kHz)
    - crosstalk: -77/-80 dB into the pair's other input, -92 to -98 dB into inputs 3-6
