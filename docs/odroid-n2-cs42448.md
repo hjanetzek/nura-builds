@@ -404,8 +404,11 @@ CS42448 (step 4): i2c2 on the header pins, the codec, and dai-link-6 as its own 
      `/lib/modules/7.2.14/updates/` (depmod prefers it; unsigned modules only taint, lockdown
      none). Analog check with it (OUT1/2 to IN5/6, J7): 10 of 10 runs alike, -4.5 dBFS (+1.5
      dB), THD+N -72 dB; output 1 arrives on input 6 and output 2 on input 5, every time: left and
-     right swapped on this input pair (the board's jack wiring or the AIN5/AIN6 order; IN1/2 and
-     IN3/4 not checked yet). Open: the patch for the package (r3).
+     right swapped on this input pair. With r3 the same on IN1/2 (J5: output 1 on input 2) and
+     IN3/4 (J6: output 1 on input 4), each 3 of 3 runs alike (-4.4/-4.5 dBFS, THD+N -69 to
+     -73 dB, crosstalk -76/-79 dB within the pair, -92 to -98 dB to the others): a systematic
+     swap, either the inputs (the board putting the jacks' tip on the even AIN) or the outputs
+     (the headphone check was by ear only). Open: OUT1/2 into the Scarlett tells.
    - **The codec keeps its registers across N2 reboots** (RST tied to 3V3, the board stays
      powered), while the driver's regmap cache starts from the defaults: after the
      single-ended test, the chip stayed at 0x05 = 0x1c (single-ended ADCs, the inputs clipped:
@@ -441,8 +444,10 @@ CS42448 (step 4): i2c2 on the header pins, the codec, and dai-link-6 as its own 
    - level: -6 dBFS out gives -4.5 dBFS peak in (loop gain +1.5 dB at DAC/ADC 0 dB)
    - THD+N about -73 dB (1 kHz and 1.5 kHz, 20 Hz-20 kHz)
    - crosstalk: -77/-80 dB into the pair's other input, -92 to -98 dB into inputs 3-6
-   - noise after settling, 20 Hz-20 kHz RMS: inputs 2-6 about -91 to -93 dBFS, input 1 -78.5
-     dBFS (hum or slower settling: open)
+   - noise, 20 Hz-20 kHz RMS: about -91 to -93 dBFS on all inputs, no hum (the largest lines
+     about -113 dB; 8 s of silence played, the last 4 s analysed). The "noise after settling" of
+     `cs42448-loopback.py` reads about -78 dBFS on the input that gets output 2: its window
+     starts right after the 1.5 kHz tone and catches its tail, not noise.
    - after the capture starts, a low-frequency transient on all inputs (up to -10 dBFS) decays
      over 2-2.5 s: the ADC's high-pass filter and the board's coupling capacitors settling
 
