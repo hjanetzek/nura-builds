@@ -1,7 +1,7 @@
 From f7064fa71f54562ac013e716ad3d96bb0087041c Mon Sep 17 00:00:00 2001
 From: Hannes Janetzek <hannes.janetzek@gmail.com>
 Date: Sun, 29 Nov 2026 20:43:41 +0100
-Subject: [PATCH 10/28] ARM: dts: exynos3470: CMU; kminilte: eMMC in DDR52 with
+Subject: [PATCH 10/31] ARM: dts: exynos3470: CMU; kminilte: eMMC in DDR52 with
  downstream's timing
 
 The clock tree from the CMU (3470 variant of the 3250 driver) instead of

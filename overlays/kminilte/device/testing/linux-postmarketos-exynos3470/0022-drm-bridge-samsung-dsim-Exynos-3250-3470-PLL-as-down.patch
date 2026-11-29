@@ -1,7 +1,7 @@
 From 8822574914bc444fc8b26b21739857eb44521101 Mon Sep 17 00:00:00 2001
 From: Hannes Janetzek <hannes.janetzek@gmail.com>
 Date: Sun, 29 Nov 2026 23:54:09 +0100
-Subject: [PATCH 22/28] drm/bridge: samsung-dsim: Exynos 3250/3470 PLL as
+Subject: [PATCH 22/31] drm/bridge: samsung-dsim: Exynos 3250/3470 PLL as
  downstream (order, AFC, timer)
 
 On the Galaxy S5 mini (Exynos 3470) the DSI PLL never locked ("PLL

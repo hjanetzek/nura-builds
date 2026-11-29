@@ -1,7 +1,7 @@
 From 2a28614ede5e6f0ee451e3d05634b4308ccf50fd Mon Sep 17 00:00:00 2001
 From: Hannes Janetzek <hannes.janetzek@gmail.com>
 Date: Sun, 29 Nov 2026 18:06:36 +0100
-Subject: [PATCH 05/28] ARM: kminilte: USB networking (dwc2, the USB2 PHY, the
+Subject: [PATCH 05/31] ARM: kminilte: USB networking (dwc2, the USB2 PHY, the
  MUIC switched to USB), seclog, reset
 
 - exynos3470.dtsi: the PMU as a plain syscon (+ simple-mfd), dwc2 at

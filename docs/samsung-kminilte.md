@@ -34,7 +34,7 @@ pmbootstrap's `init` loops on archived devices (as on the S III Neo), hence devi
   `kernel-mainline` (pmbootstrap's `kernel` setting; `tools/kminilte-image.sh` sets it from
   `KERNEL`); for mainline the DTB is appended to the zImage (`deviceinfo_append_dtb_mainline`).
 - **linux-postmarketos-exynos3470 7.3.6-r4:** the mainline kernel, see below (r1: SMP, PMIC; r2: power off,
-  keys, eMMC vqmmc, TMU, cpufreq; r3: the display through DRM; r4: brightness, GPU; r5: touch).
+  keys, eMMC vqmmc, TMU, cpufreq; r3: the display through DRM; r4: brightness, GPU; r5: touch; r6: audio playback).
 - **firmware-samsung-kminilte r102:** its post-install no longer fails on a missing
   `/etc/conf.d/wpa_supplicant` (installed later; NetworkManager doesn't use it).
 - **The image's ext4** (in `tools/kminilte-image.sh`): without `metadata_csum`, `metadata_csum_seed`,
@@ -201,7 +201,15 @@ Mainline, roughly in order (state 2026-11-29):
       LDO37 1.8 V; the mainline driver needed reinit_completion() before each command (the power-on
       and launch-app reset sentinels completed the wrong commands). Corners map correctly.
 - [ ] Battery/charger: RT5033 (mfd, charger, battery, regulators in mainline)
-- [ ] Audio: WM1811 (wm8994 driver), Exynos I2S, a machine driver after Midas (i9300)
+- [x] Audio playback (r6): WM1811 on I2C1 (0x1a, IRQ GPX1(6), LDO1 GPM0(7)), I2S0 in the Exynos 4
+      style AUDSS (0x03830000, PDMA0 12/11/10, pins gpz in a third pin controller at 0x03860000),
+      MCLK1 = CLKOUT from XUSBXTI (parent set explicitly), the midas-audio card with downstream's
+      routing. Speaker = SPKOUT, earpiece = HPOUT2, headphones = HPOUT1; LINEOUT2 unused.
+      Mixer for the speaker: DAC1L/R Mixer AIF1.1, DAC1, SPKL/SPKR DAC1, Speaker Mixer Volume 3;
+      headphones: Left/Right Headphone Mux DAC. No alsa-utils on the image: `tools/kminilte-debug/
+      alsa.py` (list/set controls, sine through hw:0,0 via libasound and ctypes)
+- [ ] Audio, next: capture (I2S0's RX DMA request fails), UCM/default mixer settings, the AUDSS
+      root from the EPLL (now fin_pll; fine while the codec is clock master), jack detection test
 - [ ] Wi-Fi: BCM4334/4335 over SDIO (brcmfmac), dw_mmc channel 1, its reset/power GPIOs
 - [ ] eMMC HS200 (needs the switchable 1.8 V I/O supply: PMIC)
 - [x] GPU (r4): Mali-400 MP4 with lima (the 3250's node, G3D power domain), fixed 266 MHz; kmscube
