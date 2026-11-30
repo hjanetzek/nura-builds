@@ -8,6 +8,12 @@
 # since 2026-11-2x (6.12.0 everywhere; our recipes were Alpine's MR !107047, the same patches): ours
 # would shadow Alpine's or mix with it. Qt bug-fix releases (6.12.1, ...) come with Alpine's.
 QT_ALPINE="qt6-qtbase qt6-qtshadertools qt6-qtsvg qt6-qtlanguageserver qt6-qtdeclarative qt6-qtwayland qt6-qttools pyside6"
-DROPPED_aarch64="$QT_ALPINE"
-DROPPED_x86_64="$QT_ALPINE"
+# Zrythm (targets/zrythm.sh): no more builds or packages from nura-builds, the user's decision on
+# 2026-11-30: Zrythm's author doesn't want modified builds published under its name. Its packages
+# and the libraries only it used (the deps stage; nlohmann-json is Alpine's again, which ours
+# shadowed as 3.12.0_git20250510) leave the releases (aarch64, x86_64; never built for armv7).
+ZRYTHM="zrythm postmarketos-ui-zrythm zrythm-quirks-google-kukui debug-assert type-safe"
+ZRYTHM="$ZRYTHM nlohmann-json nlohmann-json-schema-validator au gsl-lite magic-enum mpmcqueue scnlib"
+DROPPED_aarch64="$QT_ALPINE $ZRYTHM"
+DROPPED_x86_64="$QT_ALPINE $ZRYTHM"
 DROPPED_armv7="$QT_ALPINE"

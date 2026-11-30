@@ -99,6 +99,6 @@ jobs:
           { echo "Published packages on $ARCH whose shared libraries Alpine/postmarketOS no longer provide ($run):"
             echo; sed 's/^ */- /' details.txt; echo
             echo "sets.yml was started for them (packages of sets only); packages of targets need their"
-            echo "target's workflow (zynthian.yml, zrythm.yml) on $ARCH."; } > body.md
+            echo "target's workflow (zynthian.yml) on $ARCH."; } > body.md
           if [ -n "$num" ]; then gh issue comment "$num" --body-file body.md
           else gh issue create --title "$title" --body-file body.md; fi

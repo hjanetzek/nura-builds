@@ -1,7 +1,9 @@
 # Zrythm for Nura: its libraries, Zrythm from the checkout of hjanetzek/zrythm (branch nura)
 # and the kiosk UI (targets/zrythm.sh), on top of the published package repository (Qt 6.12 with
-# Qt Tools, Canvas Painter, TaskTree: workflow sets.yml), and images. docs/ci-plan.md. By hand
-# and weekly (aarch64, x86_64).
+# Qt Tools, Canvas Painter, TaskTree: workflow sets.yml), and images. docs/ci-plan.md.
+# DISABLED since 2026-11-30 (the user's decision): Zrythm's author doesn't want modified builds
+# published under its name. No schedule or push trigger any more, and the workflow is disabled on
+# GitHub; its packages are dropped from the releases (sets/dropped.sh).
 name: zrythm
 
 on:
@@ -10,12 +12,6 @@ on:
       arch: { description: "architecture", type: choice, options: [aarch64, x86_64], default: aarch64 }
       zrythm-ref: { description: "zrythm branch", default: nura }
       images: { description: "build the device images", type: boolean, default: false }
-  schedule:
-    - cron: "0 3 * * 0"   # Sunday 03:00 UTC: aarch64
-    - cron: "0 7 * * 0"   # Sunday 07:00 UTC: x86_64
-  push:
-    branches: [main]
-    paths: ["targets/zrythm.sh", ".github/workflows/zrythm.yml"]
 
 concurrency:
   group: zrythm-${{ github.ref }}-${{ inputs.arch || (github.event.schedule == '0 7 * * 0' && 'x86_64') || 'aarch64' }}
