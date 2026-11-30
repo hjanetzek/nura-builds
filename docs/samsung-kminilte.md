@@ -313,6 +313,10 @@ Mainline, roughly in order (state 2026-11-29):
         timing every 64th block): K=15 B/Q 0.74 -> 0.67 at 960, 0.82 (+1) -> 0.74 (0) at 480; the
         clock_gettime path ~6.5 -> ~3.3 % (r13: ~2.2 %); MDT's kernel share ~17 -> ~12.5 %. 480
         frames now run clean with 15 instruments: below the S3's numbers.
+      - MicroDexed-touch r111 (the serial tail overlapped with the next block's parallel phase, a
+        CAS fix in the scheduler): K=15 B/Q at 960 frames 0.68 (2 threads, overlap off) -> 0.53
+        (overlap on) -> 0.39 (3 threads); at 480 frames 0.79 (+1) -> 0.58 -> 0.42, all clean. The
+        session's defaults since device package r109: JACK_PERIOD 480 (10 ms), MDT_THREADS 3.
 - [ ] RTC (S2MPU01A): the clock starts at 1970 on every boot; files installed by hand then carry
       1970 and OpenRC's deptree (dated from the image build) ignores new init scripts: touch them
 - [ ] eMMC HS200 (needs the switchable 1.8 V I/O supply: PMIC)

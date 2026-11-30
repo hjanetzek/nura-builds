@@ -9,11 +9,11 @@
 #   MDT_ARGS replaces the options ("--headless --audio": no display). The screen goes off after
 #   kminilte-powerkey's timeout as always (burn-in): the power key brings it back.
 # - audio: PipeWire + WirePlumber (the card's Pro Audio profile, device package), a fixed quantum
-#   of JACK_PERIOD frames (default 960, 20 ms), MDT through pw-jack; kminilte-audio chooses the
+#   of JACK_PERIOD frames (default 480, 10 ms), MDT through pw-jack; kminilte-audio chooses the
 #   output (speaker or headphones, following the jack)
-# - MDT's audio threads (MDT_THREADS, default 2; not persistent in MDT) set over its control port
-#   (UDP 127.0.0.1:5000) once it answers: 2 measured as the sweet spot on the 4 A7 cores, 3 for
-#   heavy performances
+# - MDT's audio threads (MDT_THREADS, default 3; not persistent in MDT) set over its control port
+#   (UDP 127.0.0.1:5000) once it answers: with MDT's overlapped tail (r111 on) 3 threads take 15
+#   instruments to B/Q 0.42 at 480 frames (2 threads: 0.58)
 # - the phone's keys to the control port: kminilte-mdt-keys
 # - its SD card image in the user's data directory, made on the first start (microdexed-touch)
 # Logs: /tmp/mdt.log, /tmp/pipewire.log, /tmp/wireplumber.log, /tmp/mdt-keys.log
@@ -41,7 +41,7 @@ i=0
 until timeout 3 wpctl inspect @DEFAULT_AUDIO_SINK@ </dev/null >/dev/null 2>&1 || [ $i -ge 20 ]; do
 	sleep 0.5; i=$((i + 1))
 done
-timeout 3 pw-metadata -n settings 0 clock.force-quantum "${JACK_PERIOD:-960}" </dev/null >/dev/null 2>&1
+timeout 3 pw-metadata -n settings 0 clock.force-quantum "${JACK_PERIOD:-480}" </dev/null >/dev/null 2>&1
 
 # the phone's keys to MDT's control port (stopped by the service's stop, or the next start)
 if command -v python3 >/dev/null; then
@@ -50,7 +50,7 @@ fi
 
 # MDT's audio threads once its control port answers (up to 60 s: the SD image, the performance)
 (
-	python3 - "${MDT_THREADS:-2}" <<'PY'
+	python3 - "${MDT_THREADS:-3}" <<'PY'
 import socket, sys, time
 s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM); s.settimeout(1)
 for _ in range(60):
