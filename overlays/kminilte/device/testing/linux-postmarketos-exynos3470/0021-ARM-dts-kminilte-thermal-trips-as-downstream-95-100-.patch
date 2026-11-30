@@ -1,7 +1,7 @@
 From 32a4ef9aa6e63ab653bcabfd8ecad073ac1e9424 Mon Sep 17 00:00:00 2001
 From: Hannes Janetzek <hannes.janetzek@gmail.com>
 Date: Sun, 29 Nov 2026 22:57:48 +0100
-Subject: [PATCH 21/40] ARM: dts: kminilte: thermal trips as downstream
+Subject: [PATCH 21/41] ARM: dts: kminilte: thermal trips as downstream
  (95/100/105/110 C)
 
 Four passive trips with cooling ranges after downstream's throttling

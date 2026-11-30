@@ -34,7 +34,7 @@ pmbootstrap's `init` loops on archived devices (as on the S III Neo), hence devi
   `kernel-mainline` (pmbootstrap's `kernel` setting; `tools/kminilte-image.sh` sets it from
   `KERNEL`); for mainline the DTB is appended to the zImage (`deviceinfo_append_dtb_mainline`).
 - **linux-postmarketos-exynos3470 7.3.6-r4:** the mainline kernel, see below (r1: SMP, PMIC; r2: power off,
-  keys, eMMC vqmmc, TMU, cpufreq; r3: the display through DRM; r4: brightness, GPU; r5: touch; r6: audio playback; r7: capture, jack detection, 16 bit only, UCM; r8: charger, fuel gauge, burn-in protection; r9: Wi-Fi; r10: 1400 MHz with ABB, schedutil; r11: panel DCS fix).
+  keys, eMMC vqmmc, TMU, cpufreq; r3: the display through DRM; r4: brightness, GPU; r5: touch; r6: audio playback; r7: capture, jack detection, 16 bit only, UCM; r8: charger, fuel gauge, burn-in protection; r9: Wi-Fi; r10: 1400 MHz with ABB, schedutil; r11: panel DCS fix; r12: PMU, no debug options).
 - **firmware-samsung-kminilte r102:** its post-install no longer fails on a missing
   `/etc/conf.d/wpa_supplicant` (installed later; NetworkManager doesn't use it).
 - **The image's ext4** (in `tools/kminilte-image.sh`): without `metadata_csum`, `metadata_csum_seed`,
@@ -289,6 +289,24 @@ Mainline, roughly in order (state 2026-11-29):
 - Test kernels: built with CONFIG_LOCALVERSION_AUTO off and LOCALVERSION=-test (release
   7.3.6-test), so their modules (brcmfmac) are installed once instead of after every commit
   (a new git suffix left Wi-Fi without its module)
+- [x] Performance analysis (r12, 2026-11-30), MicroDexed-touch r104 with the user's performance:
+      - The bring-up config had lockdep and friends (PROVE_LOCKING, DEBUG_LOCK_ALLOC,
+        DEBUG_SPINLOCK, DEBUG_MUTEXES, PROVE_RCU, DEBUG_ATOMIC_SLEEP): ~30 % of MDT's perf samples
+        were in the kernel. Without them (r12), B/Q at 960 frames: idle 0.18, K=1 0.32, K=4 0.40,
+        K=8 0.58, K=15 0.74 (ERR 0; was 0.81); at 480: 0.29/0.36/0.41/0.54, K=15 0.82 (ERR +1; was
+        0.88, ERR +47): the S3's level (0.69/0.81 at K=15). The boot takes 20 s instead of 36.
+      - PMU: the A7 PMU node (SPI 18-21): only the cycle counter counts, the event counters stay
+        at 0 (the secure firmware). perf record -e cycles works: MDT's top symbols are its synthesis
+        (neon_fm_kernel, applyGainThenAdd, the plate reverb, the multiband compressor, Dexed).
+      - Memory (tools/kminilte-debug/membench.c, one core): L1 read 4.0 GB/s, L2 3.6 GB/s, DRAM read
+        1.43 GB/s, write 3.0 GB/s, copy 1.1-1.25 GB/s, latency 160-187 ns; the L2 is 512 KB. The S3
+        Neo (same binary, MDT running): DRAM read 1.68, write 2.54, copy 0.58 GB/s, latency
+        152-175 ns, but a 1 MB L2 (19 ns at 512 KB): the remaining gap at K=15.
+      - Time: the clocksource is the MCT (mct-frc, MMIO, ~900 ns per clock_gettime, no vDSO). The
+        architected counter runs at 24 MHz in sync, but S-Boot leaves CNTFRQ 0 and CNTVOFF random
+        per core (tools/kminilte-debug/archtimer_probe.c): the virtual counter (and so the ARM vDSO)
+        is unusable, switching to it made the time jump. The physical counter in the kernel only
+        would save ~450 ns per call (~2 % of MDT's samples): not done.
 - [ ] RTC (S2MPU01A): the clock starts at 1970 on every boot; files installed by hand then carry
       1970 and OpenRC's deptree (dated from the image build) ignores new init scripts: touch them
 - [ ] eMMC HS200 (needs the switchable 1.8 V I/O supply: PMIC)

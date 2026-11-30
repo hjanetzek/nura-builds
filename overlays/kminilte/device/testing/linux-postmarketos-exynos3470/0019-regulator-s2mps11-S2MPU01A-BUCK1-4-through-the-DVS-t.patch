@@ -1,7 +1,7 @@
 From eaf1be818f35bfc3c68969170eb3241397996709 Mon Sep 17 00:00:00 2001
 From: Hannes Janetzek <hannes.janetzek@gmail.com>
 Date: Sun, 29 Nov 2026 22:56:23 +0100
-Subject: [PATCH 19/40] regulator: s2mps11: S2MPU01A BUCK1-4 through the DVS
+Subject: [PATCH 19/41] regulator: s2mps11: S2MPU01A BUCK1-4 through the DVS
  table
 
 As downstream: DVS_PTR (bits 4:3 the buck, 2:0 the entry) and DVS_DATA,
