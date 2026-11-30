@@ -34,7 +34,7 @@ pmbootstrap's `init` loops on archived devices (as on the S III Neo), hence devi
   `kernel-mainline` (pmbootstrap's `kernel` setting; `tools/kminilte-image.sh` sets it from
   `KERNEL`); for mainline the DTB is appended to the zImage (`deviceinfo_append_dtb_mainline`).
 - **linux-postmarketos-exynos3470 7.3.6-r4:** the mainline kernel, see below (r1: SMP, PMIC; r2: power off,
-  keys, eMMC vqmmc, TMU, cpufreq; r3: the display through DRM; r4: brightness, GPU; r5: touch; r6: audio playback; r7: capture, jack detection, 16 bit only, UCM; r8: charger, fuel gauge, burn-in protection).
+  keys, eMMC vqmmc, TMU, cpufreq; r3: the display through DRM; r4: brightness, GPU; r5: touch; r6: audio playback; r7: capture, jack detection, 16 bit only, UCM; r8: charger, fuel gauge, burn-in protection; r9: Wi-Fi).
 - **firmware-samsung-kminilte r102:** its post-install no longer fails on a missing
   `/etc/conf.d/wpa_supplicant` (installed later; NetworkManager doesn't use it).
 - **The image's ext4** (in `tools/kminilte-image.sh`): without `metadata_csum`, `metadata_csum_seed`,
@@ -254,7 +254,16 @@ Mainline, roughly in order (state 2026-11-29):
         `thd.py` (host: f0, THD+N, spurs per tone segment of a recording)
 - [ ] Audio, next: headset mic and buttons with a working headset, the AUDSS root from the EPLL (now
       fin_pll; fine while the codec is clock master), 24 bit (DMA/FIFO path), voice call routing
-- [ ] Wi-Fi: BCM4334/4335 over SDIO (brcmfmac), dw_mmc channel 1, its reset/power GPIOs
+- [x] Wi-Fi (r9, firmware package r103, device package r106): BCM4334/3 on SDIO, dw_mmc channel 1
+      (0x12520000), 4 bit, 50 MHz (sdr_timing <0 4>, ciu-div 3), pins GPK1 pulled up at drive
+      strength 2, WLAN_EN GPF2(4) as mmc-pwrseq-simple reset; brcmfmac (module) with linux-firmware's
+      brcmfmac4334-sdio.bin (6.10, 2012) and the board's NVRAM as
+      brcmfmac4334-sdio.samsung,kminilte.txt. Samsung's bcmdhd_sta.bin_b2 (6.10.58.116.5) loads and
+      scans, but every association ends in status 16 (authentication timeout), on 2.4 and 5 GHz.
+      Tested: NetworkManager to a WPA2 AP on 5 GHz, 0 % loss, ~7 ms to the router; over SSH
+      3.8 MB/s to the phone, 2.0 MB/s from it (CPU-bound encryption). Open: the MAC address is
+      random per boot (the NVRAM has Broadcom's placeholder, downstream reads /efs/wifi/.mac.info),
+      no clm_blob, the out-of-band host wake (header GPX0(0) vs. resource EINT16), Bluetooth (UART)
 - [ ] eMMC HS200 (needs the switchable 1.8 V I/O supply: PMIC)
 - [x] GPU (r4): Mali-400 MP4 with lima (the 3250's node, G3D power domain), fixed 266 MHz; kmscube
       (Mesa 26.3.1 GLES 2.0) at 60 frames/s. Test service: `tools/kminilte-debug/kmscube.initd`

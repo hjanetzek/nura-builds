@@ -10,7 +10,7 @@ pkgname=device-samsung-kminilte
 pkgdesc="Samsung Galaxy S5 Mini"
 pkgver=5
 # nura-builds: pmaports' pkgrel + 100
-pkgrel=105
+pkgrel=106
 url="https://postmarketos.org"
 license="MIT"
 arch="armv7"
@@ -58,7 +58,7 @@ kernel_downstream() {
 }
 
 kernel_mainline() {
-	pkgdesc="Mainline kernel (7.3, bring-up: eMMC, SMP, cpufreq, display, GPU, touch, audio)"
+	pkgdesc="Mainline kernel (7.3, bring-up: eMMC, SMP, cpufreq, display, GPU, touch, audio, charger, Wi-Fi)"
 	depends="linux-postmarketos-exynos3470 alsa-ucm-conf"
 	devicepkg_subpackage_kernel $startdir $pkgname $subpkgname
 	# nura-builds: the ALSA UCM profile of the mainline sound card (WM1811, midas-audio machine
@@ -80,7 +80,8 @@ kernel_mainline() {
 
 nonfree_firmware() {
 	pkgdesc="Non-free firmware for Samsung Galaxy S5 Mini"
-	depends="firmware-samsung-kminilte"
+	# nura-builds: linux-firmware-brcm for brcmfmac4334-sdio.bin (mainline kernel's Wi-Fi)
+	depends="firmware-samsung-kminilte linux-firmware-brcm"
 	mkdir "$subpkgdir"
 }
 

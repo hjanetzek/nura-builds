@@ -1,7 +1,7 @@
 From 8f5afa2a8beb7e26f7263163403a5619a570eead Mon Sep 17 00:00:00 2001
 From: Hannes Janetzek <hannes.janetzek@gmail.com>
 Date: Mon, 30 Nov 2026 00:46:54 +0100
-Subject: [PATCH 29/36] pinctrl: samsung: exynos3470: the audio block's gpz
+Subject: [PATCH 29/37] pinctrl: samsung: exynos3470: the audio block's gpz
  (pin-controller 2)
 
 The 3470 has the 4x12's audio pin block (downstream: EXYNOS4_PA_GPIO3,

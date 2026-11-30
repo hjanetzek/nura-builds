@@ -1,7 +1,7 @@
 From 62673afacfbe8ad2205330f176a351ad5cdc5d9d Mon Sep 17 00:00:00 2001
 From: Hannes Janetzek <hannes.janetzek@gmail.com>
 Date: Sun, 29 Nov 2026 22:39:27 +0100
-Subject: [PATCH 16/36] ARM: dts: kminilte: gpio-keys (power, home, volume)
+Subject: [PATCH 16/37] ARM: dts: kminilte: gpio-keys (power, home, volume)
 
 As downstream board-kmini-input.c: power on GPX0(7) (the PMIC's ONOB
 line), home GPX0(1) with pull-up, volume up/down GPX1(4)/(5), all

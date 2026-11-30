@@ -1,11 +1,12 @@
 # nura-builds overlay (overlays/kminilte): pmaports' archived firmware package at 6b904fc480; changed
-# here: the openrc post-install (a missing /etc/conf.d/wpa_supplicant)
+# here: the openrc post-install (a missing /etc/conf.d/wpa_supplicant); the NVRAM under brcmfmac's
+# name for the mainline kernel
 # Archived: unmaintained
 maintainer=""
 pkgname=firmware-samsung-kminilte
 pkgver=1
 # nura-builds: pmaports' pkgrel + 100
-pkgrel=102
+pkgrel=103
 pkgdesc="Samsung Galaxy S5 Mini firmware"
 url="https://github.com/Spookcity/android_vendor_samsung_kminilte"
 arch="armv7"
@@ -36,6 +37,11 @@ package() {
 		_filename=$(basename $_f)
 		install -Dm644 $_f "$pkgdir"/lib/firmware/postmarketos/$_filename
 	done
+	# nura-builds: the board's NVRAM for brcmfmac (mainline kernel; board name from the DT's
+	# compatible). Its firmware is linux-firmware's brcmfmac4334-sdio.bin: with Samsung's
+	# bcmdhd_sta.bin_b2 brcmfmac scans, but every association times out (status 16)
+	install -Dm644 proprietary/etc/wifi/nvram_net.txt \
+		"$pkgdir/lib/firmware/brcm/brcmfmac4334-sdio.samsung,kminilte.txt"
 }
 
 openrc() {
