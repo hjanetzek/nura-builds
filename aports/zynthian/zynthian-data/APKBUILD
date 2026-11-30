@@ -5,7 +5,7 @@
 # install/upgrade and, by the trigger, whenever a plugin package changes its bundle.
 pkgname=zynthian-data
 pkgver=2610_git20261030
-pkgrel=4
+pkgrel=5
 pkgdesc="zynthian factory data: presets, soundfonts, snapshots, sample files"
 url="https://github.com/zynthian/zynthian-data"
 arch="noarch"
@@ -17,7 +17,7 @@ subpackages="zynthian-help:_help"
 install="$pkgname.post-install $pkgname.post-upgrade"
 triggers="$pkgname.trigger=/usr/lib/lv2/*:/usr/local/lib/lv2/*"
 _data_commit=271e9188cc6bcbd5ff89ba27d1b312a8c68a3417
-_help_commit=510e768852648f1ea11d5f2d3a94a3c818f6368d
+_help_commit=e6f0305b2a4707db46c4618580ad045d53f6a58f
 # zynthian-sys (config templates): its own recipe, zynthian-sys-config (c2eea576)
 source="
 	zynthian-data-$_data_commit.tar.gz::https://github.com/zynthian/zynthian-data/archive/$_data_commit.tar.gz
@@ -59,6 +59,6 @@ _help() {
 
 sha512sums="
 1fdc591c80244485954a0d826667a268240d3ab5aa01203e6f81455d1ca3a2f394fe1b231439e6c8b0f50ef829a02591dbbe6d68cccbe8e05c586e280b46852a  zynthian-data-271e9188cc6bcbd5ff89ba27d1b312a8c68a3417.tar.gz
-d6d8ad9dbac17d3db09aac14e9d62bfbc0a0a300b80aca878b6f576406e5cf317bf322ee28d5f595c30a55ddf0c2eb5547b0c9afd0a8255f9f45d49141f3edd8  zynthian-help-510e768852648f1ea11d5f2d3a94a3c818f6368d.tar.gz
+73217c4f9ac1c464d927f711f0361614246f76d31c8ee4044cfd916be0c816856f3a2eeac1f681d074a2a0e5da7478440976aaf98d81f1b703a9d7565628d122  zynthian-help-e6f0305b2a4707db46c4618580ad045d53f6a58f.tar.gz
 7a73440c1f4ca21d22f9d1444facd89f8232800fa8eb3983a7bdb2fd80928a084694a01b2be928d2144029f20617a85b1518e8e1de363c29188740aa8168854f  zynthian-lv2-custom
 "
