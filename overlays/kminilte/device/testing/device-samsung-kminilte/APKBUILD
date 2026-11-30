@@ -1,7 +1,8 @@
 # nura-builds overlay (overlays/kminilte): pmaports' archived device package at 6b904fc480; changed
 # here: the rootfs partition and the initramfs compression (deviceinfo), DHCP on rndis0 (unudhcpd),
 # two kernels: downstream (3.4, pmaports) and mainline (linux-postmarketos-exynos3470, bring-up);
-# pmbootstrap's "kernel" setting picks one; the mainline sound card's ALSA UCM profile
+# pmbootstrap's "kernel" setting picks one; with the mainline kernel: the sound card's ALSA UCM
+# profile, the AMOLED's burn-in protection (kminilte-powerkey)
 # Archived: unmaintained
 # Reference: <https://postmarketos.org/devicepkg>
 maintainer=""
@@ -9,7 +10,7 @@ pkgname=device-samsung-kminilte
 pkgdesc="Samsung Galaxy S5 Mini"
 pkgver=5
 # nura-builds: pmaports' pkgrel + 100
-pkgrel=104
+pkgrel=105
 url="https://postmarketos.org"
 license="MIT"
 arch="armv7"
@@ -26,13 +27,16 @@ subpackages="
 	$pkgname-kernel-mainline:kernel_mainline
 	$pkgname-nonfree-firmware:nonfree_firmware
 "
-install="$pkgname.post-install $pkgname.post-upgrade"
+install="$pkgname.post-install $pkgname.post-upgrade $pkgname-kernel-mainline.post-install"
 source="
 	deviceinfo
 	fb.modes
 	unudhcpd.rndis0.confd
 	ucm-kminilte.conf
 	ucm-HiFi.conf
+	kminilte-powerkey.sh
+	kminilte-powerkey.initd
+	kminilte-powerkey-logind.conf
 	"
 
 build() {
@@ -63,6 +67,15 @@ kernel_mainline() {
 	install -Dm644 "$srcdir"/ucm-kminilte.conf \
 		"$subpkgdir/usr/share/alsa/ucm2/conf.d/Galaxy_S5_mini/Galaxy S5 mini.conf"
 	install -Dm644 "$srcdir"/ucm-HiFi.conf "$subpkgdir"/usr/share/alsa/ucm2/Samsung/kminilte/HiFi.conf
+	# nura-builds: AMOLED burn-in protection: the power key switches the screen off and on, the
+	# screen goes off 5 minutes after it was switched on, a 3 s press powers off (OpenRC service,
+	# enabled by the post-install script); logind ignores the key
+	install -Dm755 "$srcdir"/kminilte-powerkey.sh "$subpkgdir"/usr/bin/kminilte-powerkey
+	install -Dm755 "$srcdir"/kminilte-powerkey.initd "$subpkgdir"/etc/init.d/kminilte-powerkey
+	install -Dm644 "$srcdir"/kminilte-powerkey-logind.conf \
+		"$subpkgdir"/etc/elogind/logind.conf.d/50-kminilte-powerkey.conf
+	install -Dm644 "$srcdir"/kminilte-powerkey-logind.conf \
+		"$subpkgdir"/etc/systemd/logind.conf.d/50-kminilte-powerkey.conf
 }
 
 nonfree_firmware() {
@@ -77,4 +90,7 @@ f91cb5dcba1a16fb877a0d2c6435b3de58c13ad59d50b6c1802f5c2300a6ca6457ac730865dd5d00
 8b754637a0a4733c30d4a874ab4bd08a59fb58df4b66b339dd71cbb25912d0899cab73fc2f8b3c432f9b77f66d3824e161aef60710b8e703c94a1aaf3bc8a7c7  unudhcpd.rndis0.confd
 c1b78cc9914bb104359954c6a2eeec709e2a7f441f39f6b16e5234c0f56a7477e54b6f06b3ed055179f720e826a9010d06697d26e41678c595911ad3e43e2ad6  ucm-kminilte.conf
 ddece00c818b350310b4f39f0d7df15587eff0eed6b901ef0558e1c353f15040aa73768f604103a51d4c089b82900e427d4ef28331406106975d35684cbea5b9  ucm-HiFi.conf
+8743a0c7de57f897353f927b73afcb62489464f8a66f56b6eb9a4861763e6ebd500906e60cfee5642f68499e95972a5d4ce73a028aa16f97127b10b36f45564f  kminilte-powerkey.sh
+9b62532646ae0789bc68106df8161df0e1e5544edeb377469fa3445f734dafbecfbbb6357b04338017775874f6b7804a94dc2707fd6d3e92a7358166f351ea84  kminilte-powerkey.initd
+a2d75fa1a072a00d953b095d40a8f5985ae1a6510a865bea10ba4699b65e88a3bd991376ddeef2b8905f32c10a9d1e6f9d90ebdd08eedaae76d410e77225209f  kminilte-powerkey-logind.conf
 "

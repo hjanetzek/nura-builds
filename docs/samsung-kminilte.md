@@ -34,7 +34,7 @@ pmbootstrap's `init` loops on archived devices (as on the S III Neo), hence devi
   `kernel-mainline` (pmbootstrap's `kernel` setting; `tools/kminilte-image.sh` sets it from
   `KERNEL`); for mainline the DTB is appended to the zImage (`deviceinfo_append_dtb_mainline`).
 - **linux-postmarketos-exynos3470 7.3.6-r4:** the mainline kernel, see below (r1: SMP, PMIC; r2: power off,
-  keys, eMMC vqmmc, TMU, cpufreq; r3: the display through DRM; r4: brightness, GPU; r5: touch; r6: audio playback; r7: capture, jack detection, 16 bit only, UCM).
+  keys, eMMC vqmmc, TMU, cpufreq; r3: the display through DRM; r4: brightness, GPU; r5: touch; r6: audio playback; r7: capture, jack detection, 16 bit only, UCM; r8: charger, fuel gauge, burn-in protection).
 - **firmware-samsung-kminilte r102:** its post-install no longer fails on a missing
   `/etc/conf.d/wpa_supplicant` (installed later; NetworkManager doesn't use it).
 - **The image's ext4** (in `tools/kminilte-image.sh`): without `metadata_csum`, `metadata_csum_seed`,
@@ -200,7 +200,22 @@ Mainline, roughly in order (state 2026-11-29):
 - [x] Touch (r5): CYTTSP5 at 0x24 on I2C3 (GPA1(2)/(3)), interrupt GPX3(5), supplies LDO32 3.3 V /
       LDO37 1.8 V; the mainline driver needed reinit_completion() before each command (the power-on
       and launch-app reset sentinels completed the wrong commands). Corners map correctly.
-- [ ] Battery/charger: RT5033 (mfd, charger, battery, regulators in mainline)
+- [x] Battery/charger (r8): the RT5033 at 0x34 on I2C6 (gpc1-3/4, interrupt GPX0(3)): charger with
+      extcon from the SM5502's micro-USB connector, regulators (SAFE_LDO left as set, the camera's
+      LDO/BUCK unused); its fuel gauge at 0x35 on bit-banged I2C (SDA GPF0(7), SCL GPF1(5)), alert
+      GPX2(3). Battery EB-BG800BBE 2100 mAh: 1500 mA, 150 mA termination, 4.375 V (downstream 4.39 V;
+      the RT5033 has 25 mV steps). Tested on the host's USB port: USB mode, fast charge, CV 4.375 V,
+      the gauge reads 4.37 V / 100 %. Not yet tested: a wall charger (DCP: 1.5 A), discharging, the
+      fuel gauge's capacity over a cycle (mainline's rt5033-battery reads the chip's SOC directly,
+      without downstream's compensation tables), the flash LED (rt5033-led wants a DT node)
+- [x] Burn-in protection (device package r105, kernel-mainline subpackage): `kminilte-powerkey`
+      (OpenRC, default runlevel): the power key switches the screen off and on, the screen goes off
+      5 minutes after it was switched on (TIMEOUT), a 3 s press powers off; touch inhibited while
+      dark; logind ignores the key. The EA8061V driver switches the display off (DCS 0x28) while
+      the backlight is blanked (bl_power 4): level 0 alone still glows. Works with a DRM master too.
+- [x] Touch at boot: S-Boot leaves the TT21000 powered with its application running, so the
+      driver's "launch application" timed out (-110) on some boots; without a reset line the driver
+      now power cycles the supplies (100 ms) before starting
 - [x] Audio playback (r6): WM1811 on I2C1 (0x1a, IRQ GPX1(6), LDO1 GPM0(7)), I2S0 in the Exynos 4
       style AUDSS (0x03830000, PDMA0 12/11/10, pins gpz in a third pin controller at 0x03860000),
       MCLK1 = CLKOUT from XUSBXTI (parent set explicitly), the midas-audio card with downstream's

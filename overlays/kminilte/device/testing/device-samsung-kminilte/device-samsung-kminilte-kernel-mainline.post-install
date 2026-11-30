@@ -1,0 +1,4 @@
+#!/bin/sh
+# the AMOLED's burn-in protection (power key, screen timeout) in the default runlevel
+rc-update -q add kminilte-powerkey default
+exit 0

@@ -1,7 +1,7 @@
 From e672866b2812ad8a0cacc02cbaae3bcff321201d Mon Sep 17 00:00:00 2001
 From: Hannes Janetzek <hannes.janetzek@gmail.com>
 Date: Mon, 30 Nov 2026 00:00:03 +0100
-Subject: [PATCH 25/33] drm/panel: ea8061v: brightness as a backlight (65
+Subject: [PATCH 25/36] drm/panel: ea8061v: brightness as a backlight (65
  levels); kminilte: panel supplies switchable
 
 The 65 levels of the downstream driver (2-350 cd/m2, no HBM) as fixed

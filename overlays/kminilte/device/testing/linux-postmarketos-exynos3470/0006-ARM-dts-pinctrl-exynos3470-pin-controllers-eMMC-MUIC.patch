@@ -1,7 +1,7 @@
 From 58e587bd6fb76837a54bf0227f3a9678e50db703 Mon Sep 17 00:00:00 2001
 From: Hannes Janetzek <hannes.janetzek@gmail.com>
 Date: Sun, 29 Nov 2026 20:01:57 +0100
-Subject: [PATCH 06/33] ARM: dts/pinctrl: exynos3470: pin controllers, eMMC,
+Subject: [PATCH 06/36] ARM: dts/pinctrl: exynos3470: pin controllers, eMMC,
  MUIC on kminilte
 
 Exynos 3470 pin banks (the 3250's layout plus the 3470's extra banks:

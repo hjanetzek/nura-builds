@@ -1,0 +1,192 @@
+From 17eb89acb81b73dc614b807bc77b4971f0e28fd9 Mon Sep 17 00:00:00 2001
+From: Hannes Janetzek <hannes.janetzek@gmail.com>
+Date: Mon, 30 Nov 2026 01:37:31 +0100
+Subject: [PATCH 36/36] ARM: dts: exynos3470: I2C6; kminilte: RT5033 charger
+ and fuel gauge, battery
+
+exynos3470: I2C6 as the 3250's (0x138c0000, SPI 119, gpc1-3/4
+function 4).
+
+kminilte, after downstream's board files (and the Galaxy A3/A5 with the
+same parts):
+- the RT5033 at 0x34 on I2C6, interrupt GPX0(3): charger (extcon from
+  the SM5502 MUIC's micro-USB connector), regulators (SAFE_LDO left on
+  as the bootloader sets it, the camera's LDO and BUCK unused)
+- its fuel gauge at 0x35 on bit-banged I2C (SDA GPF0(7), SCL GPF1(5)),
+  alert GPX2(3)
+- the battery (EB-BG800BBE, 2100 mAh): 1500 mA, 150 mA termination,
+  4.375 V (the 25 mV step below downstream's 4.39 V)
+
+Tested: charger online from the host's USB port (USB mode), fast
+charge, CV 4.375 V; the fuel gauge reads 4.37 V, 100 %, charging.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01FXkgPtVwnAb7GhgWvGh7Jb
+---
+ .../boot/dts/samsung/exynos3470-kminilte.dts  | 88 +++++++++++++++++++
+ .../boot/dts/samsung/exynos3470-pinctrl.dtsi  |  8 ++
+ arch/arm/boot/dts/samsung/exynos3470.dtsi     | 13 +++
+ 3 files changed, 109 insertions(+)
+
+diff --git a/arch/arm/boot/dts/samsung/exynos3470-kminilte.dts b/arch/arm/boot/dts/samsung/exynos3470-kminilte.dts
+index 2acc1dcd921a..85689feb9097 100644
+--- a/arch/arm/boot/dts/samsung/exynos3470-kminilte.dts
++++ b/arch/arm/boot/dts/samsung/exynos3470-kminilte.dts
+@@ -304,9 +304,49 @@ muic: usb-switch@25 {
+ 			reg = <0x25>;
+ 			interrupt-parent = <&gpx3>;
+ 			interrupts = <3 IRQ_TYPE_EDGE_FALLING>;
++
++			usb_con: connector {
++				compatible = "usb-b-connector";
++				label = "micro-USB";
++				type = "micro";
++			};
++		};
++	};
++
++	/* the RT5033's fuel gauge on bit-banged I2C, as downstream (i2c-gpio 15, FG_SDA/FG_SCL) */
++	i2c-fuel-gauge {
++		compatible = "i2c-gpio";
++		sda-gpios = <&gpf0 7 (GPIO_ACTIVE_HIGH | GPIO_OPEN_DRAIN)>;
++		scl-gpios = <&gpf1 5 (GPIO_ACTIVE_HIGH | GPIO_OPEN_DRAIN)>;
++		i2c-gpio,delay-us = <10>;
++		#address-cells = <1>;
++		#size-cells = <0>;
++
++		fuel-gauge@35 {
++			compatible = "richtek,rt5033-battery";
++			reg = <0x35>;
++			interrupt-parent = <&gpx2>;
++			interrupts = <3 IRQ_TYPE_EDGE_FALLING>;
++			pinctrl-0 = <&fuel_alert>;
++			pinctrl-names = "default";
++			power-supplies = <&charger>;
+ 		};
+ 	};
+ 
++	/*
++	 * EB-BG800BBE, 2100 mAh. Downstream: 1500 mA from a charger (500 mA from USB), 150 mA
++	 * termination, 4.39 V float voltage: here the RT5033's 25 mV step below (4.375 V)
++	 */
++	battery: battery {
++		compatible = "simple-battery";
++		charge-full-design-microamp-hours = <2100000>;
++		constant-charge-current-max-microamp = <1500000>;
++		charge-term-current-microamp = <150000>;
++		constant-charge-voltage-max-microvolt = <4375000>;
++		precharge-current-microamp = <450000>;
++		precharge-upper-limit-microvolt = <3500000>;
++	};
++
+ 	/* the secure monitor (TrustZone, MobiCore): secondary cores boot through SYSRAM_NS */
+ 	firmware@206f000 {
+ 		compatible = "samsung,secure-firmware";
+@@ -613,6 +653,42 @@ &gpu {
+ 	status = "okay";
+ };
+ 
++/*
++ * The RT5033 (charger, the camera's regulators, flash LED) at 0x34 on I2C6, interrupt GPX0(3)
++ * (downstream IF_PMIC_IRQ, pulled up)
++ */
++&i2c_6 {
++	samsung,i2c-sda-delay = <100>;
++	samsung,i2c-max-bus-freq = <400000>;
++	status = "okay";
++
++	pmic@34 {
++		compatible = "richtek,rt5033";
++		reg = <0x34>;
++		interrupt-parent = <&gpx0>;
++		interrupts = <3 IRQ_TYPE_EDGE_FALLING>;
++		pinctrl-0 = <&if_pmic_int>;
++		pinctrl-names = "default";
++
++		regulators {
++			/* always on in downstream (3.3-4.95 V), left as the bootloader sets it */
++			SAFE_LDO {
++				regulator-always-on;
++			};
++
++			/* the camera's (2.8 V, 1.2 V core), not used yet */
++			LDO {};
++			BUCK {};
++		};
++
++		charger: charger {
++			compatible = "richtek,rt5033-charger";
++			monitored-battery = <&battery>;
++			richtek,usb-connector = <&usb_con>;
++		};
++	};
++};
++
+ /* the touch controller: Cypress CYTTSP5 (TT21000 family) at 0x24, interrupt GPX3(5); no reset pin */
+ &i2c_3 {
+ 	samsung,i2c-sda-delay = <100>;
+@@ -632,6 +708,18 @@ touchscreen@24 {
+ };
+ 
+ &pinctrl_1 {
++	if_pmic_int: if-pmic-int-pins {
++		samsung,pins = "gpx0-3";
++		samsung,pin-function = <EXYNOS_PIN_FUNC_EINT>;
++		samsung,pin-pud = <EXYNOS_PIN_PULL_UP>;
++	};
++
++	fuel_alert: fuel-alert-pins {
++		samsung,pins = "gpx2-3";
++		samsung,pin-function = <EXYNOS_PIN_FUNC_EINT>;
++		samsung,pin-pud = <EXYNOS_PIN_PULL_UP>;
++	};
++
+ 	/* pull-up from board revision 1 on (downstream cyttsp5_hw_power); S-Boot: hw_rev=6 */
+ 	tsp_int: tsp-int-pins {
+ 		samsung,pins = "gpx3-5";
+diff --git a/arch/arm/boot/dts/samsung/exynos3470-pinctrl.dtsi b/arch/arm/boot/dts/samsung/exynos3470-pinctrl.dtsi
+index 84aad0756aa8..ab6c2f4fad8a 100644
+--- a/arch/arm/boot/dts/samsung/exynos3470-pinctrl.dtsi
++++ b/arch/arm/boot/dts/samsung/exynos3470-pinctrl.dtsi
+@@ -138,6 +138,14 @@ i2c1_bus: i2c1-bus-pins {
+ 		samsung,pin-pud = <EXYNOS_PIN_PULL_NONE>;
+ 		samsung,pin-drv = <EXYNOS4_PIN_DRV_LV1>;
+ 	};
++
++	/* the charger PMIC's I2C (downstream IF_PMIC_SDA/SCL, i2c6), as the 3250 */
++	i2c6_bus: i2c6-bus-pins {
++		samsung,pins = "gpc1-3", "gpc1-4";
++		samsung,pin-function = <EXYNOS_PIN_FUNC_4>;
++		samsung,pin-pud = <EXYNOS_PIN_PULL_UP>;
++		samsung,pin-drv = <EXYNOS4_PIN_DRV_LV1>;
++	};
+ };
+ 
+ &pinctrl_1 {
+diff --git a/arch/arm/boot/dts/samsung/exynos3470.dtsi b/arch/arm/boot/dts/samsung/exynos3470.dtsi
+index 75d41069f2e9..ca2df9776cf6 100644
+--- a/arch/arm/boot/dts/samsung/exynos3470.dtsi
++++ b/arch/arm/boot/dts/samsung/exynos3470.dtsi
+@@ -321,6 +321,19 @@ i2c_1: i2c@13870000 {
+ 			status = "disabled";
+ 		};
+ 
++		i2c_6: i2c@138c0000 {
++			compatible = "samsung,s3c2440-i2c";
++			reg = <0x138c0000 0x100>;
++			interrupts = <GIC_SPI 119 IRQ_TYPE_LEVEL_HIGH>;
++			clocks = <&cmu CLK_I2C6>;
++			clock-names = "i2c";
++			pinctrl-names = "default";
++			pinctrl-0 = <&i2c6_bus>;
++			#address-cells = <1>;
++			#size-cells = <0>;
++			status = "disabled";
++		};
++
+ 		/* the audio block's pins: gpz (downstream EXYNOS4_PA_GPIO3), as the 4x12's pinctrl_2 */
+ 		pinctrl_2: pinctrl@3860000 {
+ 			compatible = "samsung,exynos3470-pinctrl";
+-- 
+2.56.1
+

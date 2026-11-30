@@ -1,0 +1,71 @@
+From 3f626ec40455dc4f309e6d254c6df772d71f9cc4 Mon Sep 17 00:00:00 2001
+From: Hannes Janetzek <hannes.janetzek@gmail.com>
+Date: Mon, 30 Nov 2026 01:37:30 +0100
+Subject: [PATCH 34/36] drm/panel: samsung-ea8061v: display off while the
+ backlight is blanked
+
+An AMOLED has no backlight: the "backlight" sets the brightness level,
+and its lowest level still glows (2 cd/m2). Blanking it (bl_power, fb
+blank) now switches the display off (DCS display off) while the panel
+stays powered, and unblanking switches it on again. This works while
+an application owns the display (DRM master) as well: the Galaxy S5
+mini's power key and screen timeout use it against burn-in.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01FXkgPtVwnAb7GhgWvGh7Jb
+---
+ drivers/gpu/drm/panel/panel-samsung-ea8061v.c | 23 ++++++++++++++++++-
+ 1 file changed, 22 insertions(+), 1 deletion(-)
+
+diff --git a/drivers/gpu/drm/panel/panel-samsung-ea8061v.c b/drivers/gpu/drm/panel/panel-samsung-ea8061v.c
+index ec621e320376..6ee845712edb 100644
+--- a/drivers/gpu/drm/panel/panel-samsung-ea8061v.c
++++ b/drivers/gpu/drm/panel/panel-samsung-ea8061v.c
+@@ -30,6 +30,7 @@ struct ea8061v {
+ 	struct gpio_desc *reset_gpio;
+ 	struct backlight_device *bl;
+ 	bool prepared;
++	bool display_off;	/* blanked through the backlight (bl_power) while prepared */
+ };
+ 
+ static inline struct ea8061v *to_ea8061v(struct drm_panel *panel)
+@@ -253,7 +254,10 @@ static int ea8061v_enable(struct drm_panel *panel)
+ 	struct ea8061v *ea = to_ea8061v(panel);
+ 	struct mipi_dsi_multi_context ctx = { .dsi = ea->dsi };
+ 
+-	ea8061v_write(&ctx, seq_display_on);
++	/* blanked through the backlight: the display stays off until unblanked */
++	ea->display_off = backlight_is_blank(ea->bl);
++	if (!ea->display_off)
++		ea8061v_write(&ctx, seq_display_on);
+ 
+ 	return ctx.accum_err;
+ }
+@@ -293,7 +297,24 @@ static int ea8061v_bl_update_status(struct backlight_device *bl)
+ 	if (!ea->prepared)
+ 		return 0;
+ 
++	/*
++	 * Blanked (bl_power, fb blank): an AMOLED has no backlight, level 0 still
++	 * glows: switch the display off, as long as nothing powers the panel down
++	 */
++	if (backlight_is_blank(bl)) {
++		if (!ea->display_off) {
++			ea8061v_write(&ctx, seq_display_off);
++			mipi_dsi_msleep(&ctx, 35);
++			ea->display_off = true;
++		}
++		return ctx.accum_err;
++	}
++
+ 	ea8061v_brightness(&ctx, ea8061v_level(ea));
++	if (ea->display_off) {
++		ea8061v_write(&ctx, seq_display_on);
++		ea->display_off = false;
++	}
+ 	dev_dbg(&ea->dsi->dev, "level %u: %u cd/m2\n", ea8061v_level(ea),
+ 		ea8061v_nits[ea8061v_level(ea)]);
+ 
+-- 
+2.56.1
+
