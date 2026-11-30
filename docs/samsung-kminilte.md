@@ -34,7 +34,7 @@ pmbootstrap's `init` loops on archived devices (as on the S III Neo), hence devi
   `kernel-mainline` (pmbootstrap's `kernel` setting; `tools/kminilte-image.sh` sets it from
   `KERNEL`); for mainline the DTB is appended to the zImage (`deviceinfo_append_dtb_mainline`).
 - **linux-postmarketos-exynos3470 7.3.6-r4:** the mainline kernel, see below (r1: SMP, PMIC; r2: power off,
-  keys, eMMC vqmmc, TMU, cpufreq; r3: the display through DRM; r4: brightness, GPU; r5: touch; r6: audio playback; r7: capture, jack detection, 16 bit only, UCM; r8: charger, fuel gauge, burn-in protection; r9: Wi-Fi).
+  keys, eMMC vqmmc, TMU, cpufreq; r3: the display through DRM; r4: brightness, GPU; r5: touch; r6: audio playback; r7: capture, jack detection, 16 bit only, UCM; r8: charger, fuel gauge, burn-in protection; r9: Wi-Fi; r10: 1400 MHz with ABB, schedutil; r11: panel DCS fix).
 - **firmware-samsung-kminilte r102:** its post-install no longer fails on a missing
   `/etc/conf.d/wpa_supplicant` (installed later; NetworkManager doesn't use it).
 - **The image's ext4** (in `tools/kminilte-image.sh`): without `metadata_csum`, `metadata_csum_seed`,
@@ -264,6 +264,22 @@ Mainline, roughly in order (state 2026-11-29):
       3.8 MB/s to the phone, 2.0 MB/s from it (CPU-bound encryption). Open: the MAC address is
       random per boot (the NVRAM has Broadcom's placeholder, downstream reads /efs/wifi/.mac.info),
       no clm_blob, the out-of-band host wake (header GPX0(0) vs. resource EINT16), Bluetooth (UART)
+- [x] CPU scaling (r10): 1400 MHz at 1.25 V with the ARM body bias (exynos3470-abb: PMU ABB_ARM
+      0x788, X060 from 1400 MHz on, bypass below; downstream's rev2 ASV table, group 5); schedutil
+      as the default governor (ondemand switched ~70000 times, each switch ~0.2 ms, and gave MDT
+      xruns). Two minutes of all cores at 1400 MHz: 62 C. The memory runs at 400 MHz, the 3470's
+      top MIF level (downstream bus_mif LV_0): nothing to gain; the DREX is secure (TrustZone): a
+      read of 0x10600000 hangs the phone.
+- [x] MicroDexed-touch (r104) measured as on the S3 (zynthian-stuff results/2026-11-27-s3-mdt-
+      performance.md, the user's performance, sequencer stopped, play_k.py), 2 audio threads,
+      1400 MHz, schedutil, B/Q: quantum 960: idle 0.21, K=1 0.39, K=4 0.47, K=8 0.60, K=15 0.81
+      (ERR +1); quantum 480: 0.38/0.41/0.50/0.56, K=15 0.88 (ERR +47), with 3 threads 0.64 (ERR +3).
+      About 15 % behind the S3 (1.19 GHz). Default: 960 frames, 2 threads (3 for heavy ones).
+- [x] Panel at boot (r11): the DRM core's backlight enable right after the panel's sent the
+      brightness sequence again in video mode; a timed-out DCS write left the DSI stuck (the
+      AMOLED fading). DCS from the backlight now only for a change.
+- [ ] RTC (S2MPU01A): the clock starts at 1970 on every boot; files installed by hand then carry
+      1970 and OpenRC's deptree (dated from the image build) ignores new init scripts: touch them
 - [ ] eMMC HS200 (needs the switchable 1.8 V I/O supply: PMIC)
 - [x] GPU (r4): Mali-400 MP4 with lima (the 3250's node, G3D power domain), fixed 266 MHz; kmscube
       (Mesa 26.3.1 GLES 2.0) at 60 frames/s. Test service: `tools/kminilte-debug/kmscube.initd`

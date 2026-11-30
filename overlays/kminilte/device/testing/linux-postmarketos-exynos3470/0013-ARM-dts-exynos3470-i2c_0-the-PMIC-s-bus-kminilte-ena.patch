@@ -1,7 +1,7 @@
 From 717886a1637fe00fed1724cfd79faa9cce161df5 Mon Sep 17 00:00:00 2001
 From: Hannes Janetzek <hannes.janetzek@gmail.com>
 Date: Sun, 29 Nov 2026 21:51:14 +0100
-Subject: [PATCH 13/39] ARM: dts: exynos3470: i2c_0 (the PMIC's bus); kminilte:
+Subject: [PATCH 13/40] ARM: dts: exynos3470: i2c_0 (the PMIC's bus); kminilte:
  enabled, no PMIC node yet
 
 The 3250's I2C0 (0x13860000, SPI 113, GPD1(0)/(1)), downstream's

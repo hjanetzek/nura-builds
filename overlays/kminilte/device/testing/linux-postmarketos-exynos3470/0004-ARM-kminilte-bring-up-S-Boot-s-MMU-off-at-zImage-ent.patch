@@ -1,7 +1,7 @@
 From b9a71a3b2c7b4c2c1fe4c3c8cae93507d9740a5d Mon Sep 17 00:00:00 2001
 From: Hannes Janetzek <hannes.janetzek@gmail.com>
 Date: Sun, 29 Nov 2026 17:13:23 +0100
-Subject: [PATCH 04/39] ARM: kminilte bring-up: S-Boot's MMU off at zImage
+Subject: [PATCH 04/40] ARM: kminilte bring-up: S-Boot's MMU off at zImage
  entry; watchdog and phase stripes (debug)
 
 Samsung's S-Boot on the Galaxy S5 mini (Exynos 3470) jumps to the kernel
