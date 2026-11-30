@@ -278,6 +278,17 @@ Mainline, roughly in order (state 2026-11-29):
 - [x] Panel at boot (r11): the DRM core's backlight enable right after the panel's sent the
       brightness sequence again in video mode; a timed-out DCS write left the DSI stuck (the
       AMOLED fading). DCS from the backlight now only for a change.
+- [x] MicroDexed-touch session (device package r108): `kminilte-mdt` (OpenRC, not enabled by
+      default): MDT on the display (kmsdrm, rotated 90), PipeWire/WirePlumber (Pro Audio profile,
+      fixed quantum JACK_PERIOD, default 960) and pw-jack, MDT's audio threads (MDT_THREADS,
+      default 2) over its control port once it answers, the screen and touch on at start; keys
+      through `kminilte-mdt-keys` (volume = encoder, home = enter / held: back, volume up + down =
+      sequencer). The output (speaker/headphones) follows the jack: `kminilte-audio`. Settings:
+      /etc/conf.d/kminilte-mdt. Tested: headphones, 960 frames, 2 threads, mlockall, pattern
+      playing at -21 dBFS.
+- Test kernels: built with CONFIG_LOCALVERSION_AUTO off and LOCALVERSION=-test (release
+  7.3.6-test), so their modules (brcmfmac) are installed once instead of after every commit
+  (a new git suffix left Wi-Fi without its module)
 - [ ] RTC (S2MPU01A): the clock starts at 1970 on every boot; files installed by hand then carry
       1970 and OpenRC's deptree (dated from the image build) ignores new init scripts: touch them
 - [ ] eMMC HS200 (needs the switchable 1.8 V I/O supply: PMIC)

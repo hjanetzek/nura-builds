@@ -1,0 +1,73 @@
+#!/bin/sh
+# MicroDexed-touch (package microdexed-touch) as the Samsung Galaxy S5 mini's session (mainline
+# kernel), with PipeWire's JACK on the phone's sound card, as the logged-in user. Installed as
+# /usr/bin/kminilte-mdt by device-samsung-kminilte (kernel-mainline subpackage), started by its
+# service kminilte-mdt (OpenRC); adapted from the S III Neo's s3ve3g-mdt.
+#
+# - on the display: SDL's kmsdrm driver straight on the DRM device (no compositor), the landscape
+#   UI rotated onto the portrait panel (MDT_ROTATE, default 90), MDT's on-screen controls (touch).
+#   MDT_ARGS replaces the options ("--headless --audio": no display). The screen goes off after
+#   kminilte-powerkey's timeout as always (burn-in): the power key brings it back.
+# - audio: PipeWire + WirePlumber (the card's Pro Audio profile, device package), a fixed quantum
+#   of JACK_PERIOD frames (default 960, 20 ms), MDT through pw-jack; kminilte-audio chooses the
+#   output (speaker or headphones, following the jack)
+# - MDT's audio threads (MDT_THREADS, default 2; not persistent in MDT) set over its control port
+#   (UDP 127.0.0.1:5000) once it answers: 2 measured as the sweet spot on the 4 A7 cores, 3 for
+#   heavy performances
+# - the phone's keys to the control port: kminilte-mdt-keys
+# - its SD card image in the user's data directory, made on the first start (microdexed-touch)
+# Logs: /tmp/mdt.log, /tmp/pipewire.log, /tmp/wireplumber.log, /tmp/mdt-keys.log
+
+# The boot splash first (it holds DRM master), if there is one
+if pgrep -x plymouthd >/dev/null; then
+	sudo -n plymouth quit --retain-splash >/dev/null 2>&1 || true
+fi
+
+# Another MDT and its key relay (a session started before): stopped (MDT ignores SIGTERM)
+for p in $(pgrep -x mdt) $(pgrep -f '^/usr/bin/python3 /usr/bin/kminilte-mdt-keys'); do kill -9 "$p"; done
+
+# PipeWire and WirePlumber for this session (an earlier one stopped)
+command -v pw-jack >/dev/null || { echo "pw-jack missing (apk add pipewire-jack)" >&2; exit 1; }
+for p in $(pgrep -x wireplumber) $(pgrep -x pipewire-pulse) $(pgrep -x pipewire); do kill "$p"; done
+sleep 1
+rm -f "$XDG_RUNTIME_DIR"/pipewire-0 "$XDG_RUNTIME_DIR"/pipewire-0.lock \
+	"$XDG_RUNTIME_DIR"/pipewire-0-manager "$XDG_RUNTIME_DIR"/pipewire-0-manager.lock
+pipewire </dev/null >/tmp/pipewire.log 2>&1 &
+i=0
+while [ ! -S "$XDG_RUNTIME_DIR/pipewire-0" ] && [ $i -lt 50 ]; do sleep 0.1; i=$((i + 1)); done
+wireplumber </dev/null >/tmp/wireplumber.log 2>&1 &
+# until WirePlumber has made the card's sink (at most 10 s)
+i=0
+until timeout 3 wpctl inspect @DEFAULT_AUDIO_SINK@ </dev/null >/dev/null 2>&1 || [ $i -ge 20 ]; do
+	sleep 0.5; i=$((i + 1))
+done
+timeout 3 pw-metadata -n settings 0 clock.force-quantum "${JACK_PERIOD:-960}" </dev/null >/dev/null 2>&1
+
+# the phone's keys to MDT's control port (stopped by the service's stop, or the next start)
+if command -v python3 >/dev/null; then
+	kminilte-mdt-keys > /tmp/mdt-keys.log 2>&1 &
+fi
+
+# MDT's audio threads once its control port answers (up to 60 s: the SD image, the performance)
+(
+	python3 - "${MDT_THREADS:-2}" <<'PY'
+import socket, sys, time
+s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM); s.settimeout(1)
+for _ in range(60):
+    s.sendto(b"page", ("127.0.0.1", 5000))
+    try:
+        s.recv(4096); break
+    except OSError:
+        time.sleep(1)
+time.sleep(5)	# the performance's samples (multicore-plugins' advice)
+s.sendto(("audiothreads " + sys.argv[1]).encode(), ("127.0.0.1", 5000))
+PY
+) </dev/null >/dev/null 2>&1 &
+
+args=${MDT_ARGS:---audio --rotate ${MDT_ROTATE:-90}}
+case " $args " in
+*" --headless "*) ;;
+*) export SDL_VIDEODRIVER=${SDL_VIDEODRIVER:-kmsdrm} ;;
+esac
+# shellcheck disable=SC2086 # several options
+exec pw-jack microdexed-touch $args > /tmp/mdt.log 2>&1

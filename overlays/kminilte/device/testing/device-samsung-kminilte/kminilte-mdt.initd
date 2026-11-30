@@ -1,0 +1,77 @@
+#!/sbin/openrc-run
+# Samsung Galaxy S5 mini: MicroDexed-touch as the session (/usr/bin/kminilte-mdt, on the display
+# with kmsdrm, rotated, through PipeWire's JACK; settings in /etc/conf.d/kminilte-mdt). Not started
+# by default: "rc-update add kminilte-mdt default" makes it the phone's session.
+
+description="MicroDexed-touch session (kmsdrm, PipeWire/JACK)"
+supervisor=supervise-daemon
+command=/usr/bin/kminilte-mdt
+respawn_delay=5
+respawn_max=5
+
+# the phone's user (postmarketOS: uid 10000), with its groups (audio, video, input)
+: "${MDT_USER:=$(getent passwd 10000 | cut -d: -f1)}"
+command_user="$MDT_USER"
+
+depend() {
+	need kminilte-audio
+	after kminilte-powerkey udev-settle
+}
+
+start_pre() {
+	if ! command -v microdexed-touch >/dev/null; then
+		eerror "microdexed-touch isn't installed"
+		return 1
+	fi
+	if [ -z "$MDT_USER" ]; then
+		eerror "no user for MicroDexed-touch (MDT_USER in /etc/conf.d/kminilte-mdt)"
+		return 1
+	fi
+	local home
+	home=$(getent passwd "$MDT_USER" | cut -d: -f6)
+	export HOME="$home" USER="$MDT_USER" LOGNAME="$MDT_USER"
+	export XDG_RUNTIME_DIR="/tmp/runtime-$MDT_USER"
+	checkpath -d -m 0700 -o "$MDT_USER" "$XDG_RUNTIME_DIR"
+	# with the display: the screen and the touchscreen on (as the power key does)
+	case " ${MDT_ARGS:-} " in
+	*" --headless "*) ;;
+	*) _mdt_screen on ;;
+	esac
+}
+
+# the screen through the backlight (bl_power; fb0 unblanked too, see kminilte-powerkey) and the
+# touchscreen (inhibited) together
+_mdt_screen() {
+	local b i v
+	[ "$1" = on ] && echo 0 > /sys/class/graphics/fb0/blank 2>/dev/null
+	v=0; [ "$1" = on ] || v=4
+	for b in /sys/class/backlight/*/bl_power; do
+		[ -e "$b" ] && echo "$v" > "$b"
+	done
+	for i in /sys/class/input/input*; do
+		[ "$(cat "$i/name" 2>/dev/null)" = cyttsp5 ] || continue
+		echo $(( v != 0 )) > "$i/inhibited"
+	done
+	return 0
+}
+
+stop_post() {
+	# what the launcher started besides MDT: the key relay, PipeWire and WirePlumber (waited for up
+	# to 10 s, then killed; MDT itself ignores SIGTERM)
+	local i=0 p
+	_mdt_pids() { pgrep -x mdt; pgrep -x wireplumber; pgrep -x pipewire; }
+	for p in $(pgrep -f '^/usr/bin/python3 /usr/bin/kminilte-mdt-keys') $(pgrep -x mdt); do
+		kill -9 "$p" 2>/dev/null
+	done
+	for p in $(_mdt_pids); do kill "$p" 2>/dev/null; done
+	while [ -n "$(_mdt_pids)" ] && [ $i -lt 20 ]; do
+		sleep 0.5; i=$((i + 1))
+	done
+	for p in $(_mdt_pids); do kill -9 "$p" 2>/dev/null; done
+	# the screen off again (burn-in)
+	case " ${MDT_ARGS:-} " in
+	*" --headless "*) ;;
+	*) _mdt_screen off ;;
+	esac
+	return 0
+}

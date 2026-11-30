@@ -10,7 +10,7 @@ pkgname=device-samsung-kminilte
 pkgdesc="Samsung Galaxy S5 Mini"
 pkgver=5
 # nura-builds: pmaports' pkgrel + 100
-pkgrel=107
+pkgrel=108
 url="https://postmarketos.org"
 license="MIT"
 arch="armv7"
@@ -42,6 +42,10 @@ source="
 	kminilte-audio-rt.conf
 	kminilte-pipewire.conf
 	kminilte-wireplumber.conf
+	kminilte-mdt.sh
+	kminilte-mdt.initd
+	kminilte-mdt.confd
+	kminilte-mdt-keys.py
 	"
 
 build() {
@@ -93,6 +97,13 @@ kernel_mainline() {
 		"$subpkgdir"/usr/share/pipewire/pipewire.conf.d/50-kminilte.conf
 	install -Dm644 "$srcdir"/kminilte-wireplumber.conf \
 		"$subpkgdir"/usr/share/wireplumber/wireplumber.conf.d/50-kminilte.conf
+	# nura-builds: MicroDexed-touch as the phone's session (kminilte-mdt, OpenRC, not enabled by
+	# default: "rc-update add kminilte-mdt default"; microdexed-touch isn't a dependency), with
+	# the keys relayed to its control port (kminilte-mdt-keys, python3)
+	install -Dm755 "$srcdir"/kminilte-mdt.sh "$subpkgdir"/usr/bin/kminilte-mdt
+	install -Dm755 "$srcdir"/kminilte-mdt-keys.py "$subpkgdir"/usr/bin/kminilte-mdt-keys
+	install -Dm755 "$srcdir"/kminilte-mdt.initd "$subpkgdir"/etc/init.d/kminilte-mdt
+	install -Dm644 "$srcdir"/kminilte-mdt.confd "$subpkgdir"/etc/conf.d/kminilte-mdt
 }
 
 nonfree_firmware() {
@@ -116,4 +127,8 @@ a2d75fa1a072a00d953b095d40a8f5985ae1a6510a865bea10ba4699b65e88a3bd991376ddeef2b8
 b13e9be74ec7257c7e4fb5477b818f43f4e0d14401731ef29bfc94648807da9617cbc037a240db17b82670cacfdfa6c7ed1f9420e82df28cd75b578466309246  kminilte-audio-rt.conf
 505de5aa605cac1a5dbb2b14fa1643b8dcb9ff61455f2b71b9a2770cfc1fc7214618f77a047bfa05989f951a3ae3b822d1e749f05000bd731aa7a221e36df968  kminilte-pipewire.conf
 92d732f016f6bc6f7c4e32a22335a6fbe19ec712286e5124162e6efcd9db97a60cc1d992c3724a4ece0a5a531256f52683e03f49314ef02a75e1aa87f0c0efcb  kminilte-wireplumber.conf
+17492ea8a6bb4649e88964319ca19b35e83130d65dff0848513cb408580dc67c9dfd4cbe14ce37e4438a2d46bd96fab3a57ab237daad9dd9470b2c42a1c49197  kminilte-mdt.sh
+4e6e0322b5a9bd9dfbfe55a94e761cfe50fccc173282b152c874496481afa285b6f280319bdf7df72d5a9c7d30267300debd3ec9916bd35be9276b26def45f64  kminilte-mdt.initd
+1a2d203bc16420186b1674443e883a517fb9854f477b107890e26f8111ddcbfa6715dc8fed97171a30d27134f145f819ce38ad97ee551b72c6347a3528f9d08d  kminilte-mdt.confd
+55392962dd1ef8a0d2998b300416ee58ec9e8cd030e20e689faae03201842e0649b3e387f3697c3c2ec401d583b291634b38e6be59bd0f0e6397c8352d86702e  kminilte-mdt-keys.py
 "
