@@ -1,7 +1,7 @@
 From 7d5951703c3931725de935f7e0dcfcb600e72d40 Mon Sep 17 00:00:00 2001
 From: Hannes Janetzek <hannes.janetzek@gmail.com>
 Date: Sun, 29 Nov 2026 21:21:20 +0100
-Subject: [PATCH 12/37] ARM: exynos: Exynos 3470 secondary CPU boot (as the
+Subject: [PATCH 12/39] ARM: exynos: Exynos 3470 secondary CPU boot (as the
  3250); kminilte: all 4 cores
 
 The 3470 boots its secondary cores as the 3250 (downstream platsmp.c):

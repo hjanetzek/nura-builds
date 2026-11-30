@@ -1,7 +1,7 @@
 From 7eab7b01a367c08dcd18b9b066707c144b958a09 Mon Sep 17 00:00:00 2001
 From: Hannes Janetzek <hannes.janetzek@gmail.com>
 Date: Mon, 30 Nov 2026 00:46:54 +0100
-Subject: [PATCH 30/37] soc/clk: samsung: Exynos 3470 PMU (clkout), 3250 CMU's
+Subject: [PATCH 30/39] soc/clk: samsung: Exynos 3470 PMU (clkout), 3250 CMU's
  sclk_i2s/sclk_pcm renamed
 
 - exynos-pmu: "samsung,exynos3470-pmu" without PMU configuration data:

@@ -15,8 +15,13 @@ find_input() {	# input device directory by name
 	done
 	return 1
 }
-key=$(find_input gpio-keys) || { echo "no gpio-keys"; exit 1; }
-ev=/dev/input/$(basename "$key"/event*)
+# at boot the service may start before udev made the event device: wait for it (30 s)
+i=0
+until key=$(find_input gpio-keys) && ev=/dev/input/$(basename "$key"/event*) && [ -c "$ev" ]; do
+	i=$((i + 1))
+	[ $i -le 60 ] || { echo "no gpio-keys event device"; exit 1; }
+	sleep 0.5
+done
 bl=$(ls -d /sys/class/backlight/* | head -n 1)
 timeout=${TIMEOUT:-300}
 long=${LONG_PRESS:-3}
@@ -29,6 +34,9 @@ screen() {	# on|off
 		[ -n "$touch" ] && echo 1 > "$touch/inhibited"
 		echo 4 > "$bl/bl_power"
 	else
+		# the framebuffer unblanked too: a console blank leaves the backlight blanked (the
+		# backlight core's fb blank state), which bl_power doesn't clear
+		echo 0 > /sys/class/graphics/fb0/blank 2>/dev/null
 		echo 0 > "$bl/bl_power"
 		[ -n "$touch" ] && echo 0 > "$touch/inhibited"
 	fi
@@ -47,6 +55,10 @@ timer_start() {	# the screen off after $timeout seconds
 }
 
 trap 'timer_stop; exit 0' TERM INT
+
+# the console's own blanking off (300 s here): this service does it, and a console
+# blank would keep the panel dark against bl_power (see screen())
+printf '\033[9;0]' > /dev/tty1 2>/dev/null
 
 screen on
 timer_start

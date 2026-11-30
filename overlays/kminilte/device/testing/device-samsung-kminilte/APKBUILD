@@ -10,7 +10,7 @@ pkgname=device-samsung-kminilte
 pkgdesc="Samsung Galaxy S5 Mini"
 pkgver=5
 # nura-builds: pmaports' pkgrel + 100
-pkgrel=106
+pkgrel=107
 url="https://postmarketos.org"
 license="MIT"
 arch="armv7"
@@ -37,6 +37,11 @@ source="
 	kminilte-powerkey.sh
 	kminilte-powerkey.initd
 	kminilte-powerkey-logind.conf
+	kminilte-audio.sh
+	kminilte-audio.initd
+	kminilte-audio-rt.conf
+	kminilte-pipewire.conf
+	kminilte-wireplumber.conf
 	"
 
 build() {
@@ -59,7 +64,7 @@ kernel_downstream() {
 
 kernel_mainline() {
 	pkgdesc="Mainline kernel (7.3, bring-up: eMMC, SMP, cpufreq, display, GPU, touch, audio, charger, Wi-Fi)"
-	depends="linux-postmarketos-exynos3470 alsa-ucm-conf"
+	depends="linux-postmarketos-exynos3470 alsa-ucm-conf alsa-utils pipewire-jack"
 	devicepkg_subpackage_kernel $startdir $pkgname $subpkgname
 	# nura-builds: the ALSA UCM profile of the mainline sound card (WM1811, midas-audio machine
 	# driver; card driver "Galaxy_S5_mini", long name "Galaxy S5 mini"): speaker, earpiece,
@@ -76,6 +81,18 @@ kernel_mainline() {
 		"$subpkgdir"/etc/elogind/logind.conf.d/50-kminilte-powerkey.conf
 	install -Dm644 "$srcdir"/kminilte-powerkey-logind.conf \
 		"$subpkgdir"/etc/systemd/logind.conf.d/50-kminilte-powerkey.conf
+	# nura-builds: audio for the JACK sessions (MicroDexed-touch): PipeWire at 48 kHz with a fixed
+	# quantum, WirePlumber on the card's Pro Audio profile (no ACP probing), the output following
+	# the jack through the UCM profile (kminilte-audio, OpenRC service), RT limits for the audio
+	# group; needs alsa-utils (alsaucm, amixer) and pipewire-jack
+	install -Dm755 "$srcdir"/kminilte-audio.sh "$subpkgdir"/usr/bin/kminilte-audio
+	install -Dm755 "$srcdir"/kminilte-audio.initd "$subpkgdir"/etc/init.d/kminilte-audio
+	install -Dm644 "$srcdir"/kminilte-audio-rt.conf \
+		"$subpkgdir"/etc/security/limits.d/95-kminilte-audio-rt.conf
+	install -Dm644 "$srcdir"/kminilte-pipewire.conf \
+		"$subpkgdir"/usr/share/pipewire/pipewire.conf.d/50-kminilte.conf
+	install -Dm644 "$srcdir"/kminilte-wireplumber.conf \
+		"$subpkgdir"/usr/share/wireplumber/wireplumber.conf.d/50-kminilte.conf
 }
 
 nonfree_firmware() {
@@ -91,7 +108,12 @@ f91cb5dcba1a16fb877a0d2c6435b3de58c13ad59d50b6c1802f5c2300a6ca6457ac730865dd5d00
 8b754637a0a4733c30d4a874ab4bd08a59fb58df4b66b339dd71cbb25912d0899cab73fc2f8b3c432f9b77f66d3824e161aef60710b8e703c94a1aaf3bc8a7c7  unudhcpd.rndis0.confd
 c1b78cc9914bb104359954c6a2eeec709e2a7f441f39f6b16e5234c0f56a7477e54b6f06b3ed055179f720e826a9010d06697d26e41678c595911ad3e43e2ad6  ucm-kminilte.conf
 ddece00c818b350310b4f39f0d7df15587eff0eed6b901ef0558e1c353f15040aa73768f604103a51d4c089b82900e427d4ef28331406106975d35684cbea5b9  ucm-HiFi.conf
-8743a0c7de57f897353f927b73afcb62489464f8a66f56b6eb9a4861763e6ebd500906e60cfee5642f68499e95972a5d4ce73a028aa16f97127b10b36f45564f  kminilte-powerkey.sh
 9b62532646ae0789bc68106df8161df0e1e5544edeb377469fa3445f734dafbecfbbb6357b04338017775874f6b7804a94dc2707fd6d3e92a7358166f351ea84  kminilte-powerkey.initd
 a2d75fa1a072a00d953b095d40a8f5985ae1a6510a865bea10ba4699b65e88a3bd991376ddeef2b8905f32c10a9d1e6f9d90ebdd08eedaae76d410e77225209f  kminilte-powerkey-logind.conf
+9afc95b20d736a71f71276ad6347e1323800f4bada47809d3a21db2c34f747572aed7d98f3c4b781921b937bfced11ada50755a160ce7d660c143282b9648f8d  kminilte-powerkey.sh
+2035e5177bb1919969fa7aa42bb47ac263d25f16d2e1ebfa4617e44f574af85ed409abd5d379f5c91462912ceac57737463340e02d4e73acf80dcf77fd58cff9  kminilte-audio.sh
+6a377eedca8c0bb6648d90271303d0d488086a264bab5b7e0f9f7e0be43a05a9b5dee7bca3c9607d618602262c27afe6f4ee7fd0ca85da8c3d8a1a03b67fdedd  kminilte-audio.initd
+b13e9be74ec7257c7e4fb5477b818f43f4e0d14401731ef29bfc94648807da9617cbc037a240db17b82670cacfdfa6c7ed1f9420e82df28cd75b578466309246  kminilte-audio-rt.conf
+505de5aa605cac1a5dbb2b14fa1643b8dcb9ff61455f2b71b9a2770cfc1fc7214618f77a047bfa05989f951a3ae3b822d1e749f05000bd731aa7a221e36df968  kminilte-pipewire.conf
+92d732f016f6bc6f7c4e32a22335a6fbe19ec712286e5124162e6efcd9db97a60cc1d992c3724a4ece0a5a531256f52683e03f49314ef02a75e1aa87f0c0efcb  kminilte-wireplumber.conf
 "
