@@ -1,7 +1,7 @@
 From f79086b945a3eb1d51312397aa3fc932be111646 Mon Sep 17 00:00:00 2001
 From: nura-builds <nura-builds@localhost>
 Date: Sun, 29 Nov 2026 15:37:27 +0100
-Subject: [PATCH 01/41] serial: earlycon: ramcon, an early console into a RAM
+Subject: [PATCH 01/43] serial: earlycon: ramcon, an early console into a RAM
  buffer
 
 From the S III Neo's overlay (patch 0002, linux-postmarketos-qcom-msm8226): the kernel log

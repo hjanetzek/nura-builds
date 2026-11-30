@@ -34,7 +34,7 @@ pmbootstrap's `init` loops on archived devices (as on the S III Neo), hence devi
   `kernel-mainline` (pmbootstrap's `kernel` setting; `tools/kminilte-image.sh` sets it from
   `KERNEL`); for mainline the DTB is appended to the zImage (`deviceinfo_append_dtb_mainline`).
 - **linux-postmarketos-exynos3470 7.3.6-r4:** the mainline kernel, see below (r1: SMP, PMIC; r2: power off,
-  keys, eMMC vqmmc, TMU, cpufreq; r3: the display through DRM; r4: brightness, GPU; r5: touch; r6: audio playback; r7: capture, jack detection, 16 bit only, UCM; r8: charger, fuel gauge, burn-in protection; r9: Wi-Fi; r10: 1400 MHz with ABB, schedutil; r11: panel DCS fix; r12: PMU, no debug options).
+  keys, eMMC vqmmc, TMU, cpufreq; r3: the display through DRM; r4: brightness, GPU; r5: touch; r6: audio playback; r7: capture, jack detection, 16 bit only, UCM; r8: charger, fuel gauge, burn-in protection; r9: Wi-Fi; r10: 1400 MHz with ABB, schedutil; r11: panel DCS fix; r12: PMU, no debug options; r13: arch counter as clocksource).
 - **firmware-samsung-kminilte r102:** its post-install no longer fails on a missing
   `/etc/conf.d/wpa_supplicant` (installed later; NetworkManager doesn't use it).
 - **The image's ext4** (in `tools/kminilte-image.sh`): without `metadata_csum`, `metadata_csum_seed`,
@@ -302,11 +302,17 @@ Mainline, roughly in order (state 2026-11-29):
         1.43 GB/s, write 3.0 GB/s, copy 1.1-1.25 GB/s, latency 160-187 ns; the L2 is 512 KB. The S3
         Neo (same binary, MDT running): DRAM read 1.68, write 2.54, copy 0.58 GB/s, latency
         152-175 ns, but a 1 MB L2 (19 ns at 512 KB): the remaining gap at K=15.
-      - Time: the clocksource is the MCT (mct-frc, MMIO, ~900 ns per clock_gettime, no vDSO). The
-        architected counter runs at 24 MHz in sync, but S-Boot leaves CNTFRQ 0 and CNTVOFF random
-        per core (tools/kminilte-debug/archtimer_probe.c): the virtual counter (and so the ARM vDSO)
-        is unusable, switching to it made the time jump. The physical counter in the kernel only
-        would save ~450 ns per call (~2 % of MDT's samples): not done.
+      - Time (r13): the architected counter runs at 24 MHz in sync, but S-Boot leaves CNTFRQ 0 and
+        CNTVOFF random per core (tools/kminilte-debug/archtimer_probe.c): the virtual counter (and
+        so the ARM vDSO, which always reads it) is unusable; a first try with it made the time jump
+        (RCU stall reports). r13: the timer node with arm,cpu-registers-not-fw-configured (the
+        physical counter), the driver disabling the vDSO in that case, clocksource=arch_sys_counter
+        on the command line (the MCT keeps the clock events): clock_gettime ~900 -> ~550 ns,
+        monotonic across the cores; in MDT's profile exynos4_frc_read is gone.
+      - MicroDexed-touch r110 (multicore-plugins: clock reads every 256th spin pass, per-object
+        timing every 64th block): K=15 B/Q 0.74 -> 0.67 at 960, 0.82 (+1) -> 0.74 (0) at 480; the
+        clock_gettime path ~6.5 -> ~3.3 % (r13: ~2.2 %); MDT's kernel share ~17 -> ~12.5 %. 480
+        frames now run clean with 15 instruments: below the S3's numbers.
 - [ ] RTC (S2MPU01A): the clock starts at 1970 on every boot; files installed by hand then carry
       1970 and OpenRC's deptree (dated from the image build) ignores new init scripts: touch them
 - [ ] eMMC HS200 (needs the switchable 1.8 V I/O supply: PMIC)

@@ -1,7 +1,7 @@
 From af83297ad1f64ee84623c8f026b5084bdafa833f Mon Sep 17 00:00:00 2001
 From: Hannes Janetzek <hannes.janetzek@gmail.com>
 Date: Sun, 29 Nov 2026 23:54:10 +0100
-Subject: [PATCH 24/41] ARM: dts: exynos3470: FIMD, DSIM, MIPI PHY, sysreg;
+Subject: [PATCH 24/43] ARM: dts: exynos3470: FIMD, DSIM, MIPI PHY, sysreg;
  kminilte: the EA8061V panel
 
 The 3250's display path (same addresses/interrupts on the 3470): FIMD0,

@@ -1,0 +1,47 @@
+From 09dd43d70fd09de1d4991d25825c8acac15dd078 Mon Sep 17 00:00:00 2001
+From: Hannes Janetzek <hannes.janetzek@gmail.com>
+Date: Mon, 30 Nov 2026 12:21:18 +0100
+Subject: [PATCH 42/43] clocksource/drivers/arm_arch_timer: no vDSO with
+ arm,cpu-registers-not-fw-configured
+
+With arm,cpu-registers-not-fw-configured the driver uses the physical
+counter, because the firmware didn't initialize the timer registers.
+The ARM vDSO still read the virtual counter, whose offset (CNTVOFF) is
+one of those registers: on the Galaxy S5 mini (Exynos 3470) S-Boot leaves
+it random per core (differences up to 1e17 ticks), so userspace time
+from the vDSO would be wrong and jump between CPUs. Disable the vDSO
+fast path in that case: clock_gettime() goes through the kernel, which
+reads the physical counter.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01FXkgPtVwnAb7GhgWvGh7Jb
+---
+ drivers/clocksource/arm_arch_timer.c | 11 +++++++++--
+ 1 file changed, 9 insertions(+), 2 deletions(-)
+
+diff --git a/drivers/clocksource/arm_arch_timer.c b/drivers/clocksource/arm_arch_timer.c
+index cc9a8b399004..db0b98a64367 100644
+--- a/drivers/clocksource/arm_arch_timer.c
++++ b/drivers/clocksource/arm_arch_timer.c
+@@ -1193,9 +1193,16 @@ static int __init arch_timer_of_init(struct device_node *np)
+ 	 * we should use the physical timers instead.
+ 	 */
+ 	if (IS_ENABLED(CONFIG_ARM) &&
+-	    of_property_read_bool(np, "arm,cpu-registers-not-fw-configured"))
++	    of_property_read_bool(np, "arm,cpu-registers-not-fw-configured")) {
+ 		arch_timer_uses_ppi = ARCH_TIMER_PHYS_SECURE_PPI;
+-	else
++		/*
++		 * The ARM vDSO reads the virtual counter, whose offset (CNTVOFF)
++		 * the firmware didn't set either: it may differ between CPUs
++		 * (the Exynos 3470's S-Boot leaves it random per core), so no
++		 * vDSO fast path, the kernel reads the physical counter.
++		 */
++		vdso_default = VDSO_CLOCKMODE_NONE;
++	} else
+ 		arch_timer_uses_ppi = arch_timer_select_ppi();
+ 
+ 	if (!arch_timer_ppi[arch_timer_uses_ppi]) {
+-- 
+2.56.1
+

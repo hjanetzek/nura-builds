@@ -1,7 +1,7 @@
 From 171dd4eb265b6ae1300c092b87e84d5292032820 Mon Sep 17 00:00:00 2001
 From: Hannes Janetzek <hannes.janetzek@gmail.com>
 Date: Mon, 30 Nov 2026 03:57:06 +0100
-Subject: [PATCH 40/41] drm/panel: samsung-ea8061v: DCS commands from the
+Subject: [PATCH 40/43] drm/panel: samsung-ea8061v: DCS commands from the
  backlight only for a change
 
 The DRM core enables and disables the backlight around every panel

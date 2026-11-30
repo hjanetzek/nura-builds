@@ -1,0 +1,70 @@
+From 66619596f8c7032414c65e80b2976ba1f4c4aacd Mon Sep 17 00:00:00 2001
+From: Hannes Janetzek <hannes.janetzek@gmail.com>
+Date: Mon, 30 Nov 2026 12:21:19 +0100
+Subject: [PATCH 43/43] ARM: dts: exynos3470: the architected timer's physical
+ counter; kminilte: as the clocksource
+
+exynos3470: the architected timer with clock-frequency (S-Boot leaves
+CNTFRQ at 0) and arm,cpu-registers-not-fw-configured (CNTVOFF random
+per core: the physical counter, which runs at 24 MHz in sync on all
+cores). The MCT keeps the clock events (its rating is higher on ARM).
+
+kminilte: clocksource=arch_sys_counter on the command line: the
+kernel's time reads from cp15 instead of the MCT's MMIO counter.
+clock_gettime() ~900 -> ~550 ns; monotonic across all cores (200000
+reads hopping between them: no backward step); in MicroDexed-touch's
+profile exynos4_frc_read (1.5 %) is gone, the clock_gettime path ~3.3 ->
+~2.2 %.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01FXkgPtVwnAb7GhgWvGh7Jb
+---
+ .../boot/dts/samsung/exynos3470-kminilte.dts   |  2 +-
+ arch/arm/boot/dts/samsung/exynos3470.dtsi      | 18 ++++++++++++++++++
+ 2 files changed, 19 insertions(+), 1 deletion(-)
+
+diff --git a/arch/arm/boot/dts/samsung/exynos3470-kminilte.dts b/arch/arm/boot/dts/samsung/exynos3470-kminilte.dts
+index 7849ad19c889..3ce3c4f0ba53 100644
+--- a/arch/arm/boot/dts/samsung/exynos3470-kminilte.dts
++++ b/arch/arm/boot/dts/samsung/exynos3470-kminilte.dts
+@@ -30,7 +30,7 @@ chosen {
+ 		#address-cells = <1>;
+ 		#size-cells = <1>;
+ 		ranges;
+-		bootargs = "earlycon=ramcon,0xb0000000 ignore_loglevel panic=10 deferred_probe_timeout=5 clk_ignore_unused pd_ignore_unused regulator_ignore_unused console=seclog console=tty0 fbcon=font:TER16x32";
++		bootargs = "earlycon=ramcon,0xb0000000 ignore_loglevel panic=10 deferred_probe_timeout=5 clk_ignore_unused pd_ignore_unused regulator_ignore_unused console=seclog console=tty0 fbcon=font:TER16x32 clocksource=arch_sys_counter";
+ 
+ 		/* the bootloader's splash (downstream s3cfb.bootloaderfb=0x9ec00000: 720x1280, 32 bpp) */
+ 		/* S-Boot's splash; off since exynos-drm drives the panel (it doesn't take simplefb over) */
+diff --git a/arch/arm/boot/dts/samsung/exynos3470.dtsi b/arch/arm/boot/dts/samsung/exynos3470.dtsi
+index 045badad38c7..8c6a3baf1a6f 100644
+--- a/arch/arm/boot/dts/samsung/exynos3470.dtsi
++++ b/arch/arm/boot/dts/samsung/exynos3470.dtsi
+@@ -82,6 +82,24 @@ xxti: clock-xxti {
+ 		clock-output-names = "xxti";
+ 	};
+ 
++	/*
++	 * The cores' architected timer, its physical counter only: it runs at 24 MHz in sync on all
++	 * cores, but S-Boot leaves CNTFRQ at 0 (the frequency from here) and CNTVOFF random per core
++	 * (so not the virtual counter, nor the vDSO: arm,cpu-registers-not-fw-configured). The MCT
++	 * keeps the clock events (its rating is higher on ARM); boards pick the counter as the
++	 * clocksource on the command line (clocksource=arch_sys_counter): cp15 reads instead of the
++	 * MCT's MMIO counter.
++	 */
++	timer {
++		compatible = "arm,armv7-timer";
++		interrupts = <GIC_PPI 13 (GIC_CPU_MASK_SIMPLE(4) | IRQ_TYPE_LEVEL_LOW)>,
++			     <GIC_PPI 14 (GIC_CPU_MASK_SIMPLE(4) | IRQ_TYPE_LEVEL_LOW)>,
++			     <GIC_PPI 11 (GIC_CPU_MASK_SIMPLE(4) | IRQ_TYPE_LEVEL_LOW)>,
++			     <GIC_PPI 10 (GIC_CPU_MASK_SIMPLE(4) | IRQ_TYPE_LEVEL_LOW)>;
++		clock-frequency = <24000000>;
++		arm,cpu-registers-not-fw-configured;
++	};
++
+ 	/* the cores' performance monitors: one interrupt each (downstream EXYNOS3_IRQ_KFC_PMU0..3) */
+ 	pmu {
+ 		compatible = "arm,cortex-a7-pmu";
+-- 
+2.56.1
+
