@@ -205,7 +205,9 @@ Mainline, roughly in order (state 2026-11-29):
       LDO/BUCK unused); its fuel gauge at 0x35 on bit-banged I2C (SDA GPF0(7), SCL GPF1(5)), alert
       GPX2(3). Battery EB-BG800BBE 2100 mAh: 1500 mA, 150 mA termination, 4.375 V (downstream 4.39 V;
       the RT5033 has 25 mV steps). Tested on the host's USB port: USB mode, fast charge, CV 4.375 V,
-      the gauge reads 4.37 V / 100 %. Not yet tested: a wall charger (DCP: 1.5 A), discharging, the
+      the gauge reads 4.37 V / 100 %. A wall charger: detected as DCP (connector type 6), the
+      charger in charging mode (up to 1.5 A); back on the PC: SDP (type 5), USB mode. The charge
+      current isn't readable (mainline's rt5033-battery has no current). Not yet tested: discharging, the
       fuel gauge's capacity over a cycle (mainline's rt5033-battery reads the chip's SOC directly,
       without downstream's compensation tables), the flash LED (rt5033-led wants a DT node)
 - [x] Burn-in protection (device package r105, kernel-mainline subpackage): `kminilte-powerkey`
