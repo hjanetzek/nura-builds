@@ -1,7 +1,7 @@
 From 893deef54e6b09d0e5c4c4ad4ccca20c7b735ecb Mon Sep 17 00:00:00 2001
 From: Hannes Janetzek <hannes.janetzek@gmail.com>
 Date: Sun, 29 Nov 2026 20:43:40 +0100
-Subject: [PATCH 08/31] clk: samsung: exynos3250: Exynos 3470 variant
+Subject: [PATCH 08/33] clk: samsung: exynos3250: Exynos 3470 variant
 
 The Exynos 3470's CMU has the 3250's register layout (BUS_TOP at
 0x10030000, CPU block at 0x10044000; the downstream kernel's

@@ -34,7 +34,7 @@ pmbootstrap's `init` loops on archived devices (as on the S III Neo), hence devi
   `kernel-mainline` (pmbootstrap's `kernel` setting; `tools/kminilte-image.sh` sets it from
   `KERNEL`); for mainline the DTB is appended to the zImage (`deviceinfo_append_dtb_mainline`).
 - **linux-postmarketos-exynos3470 7.3.6-r4:** the mainline kernel, see below (r1: SMP, PMIC; r2: power off,
-  keys, eMMC vqmmc, TMU, cpufreq; r3: the display through DRM; r4: brightness, GPU; r5: touch; r6: audio playback).
+  keys, eMMC vqmmc, TMU, cpufreq; r3: the display through DRM; r4: brightness, GPU; r5: touch; r6: audio playback; r7: capture, jack detection, 16 bit only, UCM).
 - **firmware-samsung-kminilte r102:** its post-install no longer fails on a missing
   `/etc/conf.d/wpa_supplicant` (installed later; NetworkManager doesn't use it).
 - **The image's ext4** (in `tools/kminilte-image.sh`): without `metadata_csum`, `metadata_csum_seed`,
@@ -208,8 +208,35 @@ Mainline, roughly in order (state 2026-11-29):
       Mixer for the speaker: DAC1L/R Mixer AIF1.1, DAC1, SPKL/SPKR DAC1, Speaker Mixer Volume 3;
       headphones: Left/Right Headphone Mux DAC. No alsa-utils on the image: `tools/kminilte-debug/
       alsa.py` (list/set controls, sine through hw:0,0 via libasound and ctypes)
-- [ ] Audio, next: capture (I2S0's RX DMA request fails), UCM/default mixer settings, the AUDSS
-      root from the EPLL (now fin_pll; fine while the codec is clock master), jack detection test
+- [x] Audio, part 2 (r7, device package r104):
+      - Capture works (hw:0,0). Main mic (bottom): IN2LN against IN2LP, MIXINL +30 dB, left
+        channel; sub mic: IN1R, right channel; IN1L/IN2R open without a headset. The boot message
+        "dma-names has 'rx' but request failed (-19)" is the playback-only secondary DAI (i2s-sec)
+        asking for the primary's RX channel: harmless (Midas has it too).
+      - Jack detection: insertion/removal reported (JACKDET), headphones detected. The WM1811 needs
+        downstream's `jd_ext_cap` (MICBIAS2 on for mic detection) and `micd_lvl_sel = 0x87`: new DT
+        properties `wlf,jd-ext-cap`, `wlf,micd-lvl-sel` (wm8994-core). Headset mic and the 3 buttons
+        untested: the only headset at hand has a broken mic contact (open circuit, flat IN1L).
+        Downstream classifies 3/4-pole by the SoC ADC (channel 0, zones up to 3150), mainline by the
+        codec's mic detection; mainline's button levels: 0x04 media, 0x08 BTN_1 (volume up), 0x10
+        BTN_2 (volume down), downstream has 0x08/0x10 the other way round: check with a good headset.
+      - 24-bit samples come out garbled (loopback through the UCA222, `tools/kminilte-debug/thd.py`):
+        at 256 fs the codec (clock master) makes 51-BCLK frames; at 384 fs the frame is right (48
+        BCLKs, I2S BLC 24, BFS 48) but the samples arrive scrambled in a 10-sample pattern. The card
+        has its own compatible `samsung,kminilte-audio` and offers S16_LE only (PipeWire chose
+        S24_32 before: a ringing tone). 16 bit: THD+N -51 dB at -20 dBFS, the rest is the 1 kHz
+        USB ground-loop grid of the recording setup.
+      - UCM profile (device package, kernel-mainline subpackage, needs alsa-ucm-conf):
+        `conf.d/Galaxy_S5_mini/Galaxy S5 mini.conf` and `Samsung/kminilte/HiFi.conf`, devices
+        Speaker, Earpiece, Headphones (JackControl "Headphone Jack"), Mic, Headset (JackControl
+        "Headset Mic Jack"). Tested with PipeWire/WirePlumber: the profile follows the jack
+        (Headphones when plugged), S16LE, no xruns. For tests over SSH (no UI session):
+        the user in group `audio`, `tools/kminilte-debug/pwsession.sh`.
+      - Tools: `alsa.py` (list/set, `sine` with S16/S24, `record` with levels per 0.5 s),
+        `jackread.py` (EV_SW/EV_KEY of the headset input), `micsweep.sh` (which input carries a mic),
+        `thd.py` (host: f0, THD+N, spurs per tone segment of a recording)
+- [ ] Audio, next: headset mic and buttons with a working headset, the AUDSS root from the EPLL (now
+      fin_pll; fine while the codec is clock master), 24 bit (DMA/FIFO path), voice call routing
 - [ ] Wi-Fi: BCM4334/4335 over SDIO (brcmfmac), dw_mmc channel 1, its reset/power GPIOs
 - [ ] eMMC HS200 (needs the switchable 1.8 V I/O supply: PMIC)
 - [x] GPU (r4): Mali-400 MP4 with lima (the 3250's node, G3D power domain), fixed 266 MHz; kmscube

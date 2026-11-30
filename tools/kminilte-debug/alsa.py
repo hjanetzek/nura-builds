@@ -2,7 +2,10 @@
 # alsa.py: minimal amixer/aplay replacement through libasound (ctypes), for a phone without alsa-utils
 #   alsa.py list [FILTER]                 controls (name, type, values)
 #   alsa.py set NAME VALUE[,VALUE...]     set a control (int, bool on/off/1/0, enum by item name)
-#   alsa.py sine SECONDS [FREQ] [DEVICE]  play a sine on hw:0,0 (48 kHz, S16_LE, stereo)
+#   alsa.py sine SECONDS [FREQ] [DEVICE] [FORMAT]  play a sine on hw:0,0 (48 kHz, stereo; FORMAT
+#                                          S16_LE (default), S24_LE (24 bit in 32) or S32_LE)
+#   alsa.py record SECONDS [FILE] [DEVICE] capture from hw:0,0 (48 kHz, S16_LE, stereo): levels per
+#                                          0.5 s (peak, RMS in dBFS per channel), optionally a WAV
 import ctypes as C, math, struct, sys
 
 a = C.CDLL("libasound.so.2")
@@ -20,7 +23,7 @@ for fn, res in [("snd_ctl_open", C.c_int), ("snd_ctl_elem_list_malloc", C.c_int)
                 ("snd_ctl_elem_value_get_boolean", C.c_int), ("snd_ctl_elem_value_get_enumerated", C.c_uint),
                 ("snd_strerror", C.c_char_p), ("snd_pcm_open", C.c_int), ("snd_pcm_set_params", C.c_int),
                 ("snd_pcm_writei", C.c_long), ("snd_pcm_drain", C.c_int), ("snd_pcm_close", C.c_int),
-                ("snd_pcm_recover", C.c_int)]:
+                ("snd_pcm_recover", C.c_int), ("snd_pcm_readi", C.c_long)]:
     getattr(a, fn).restype = res
 a.snd_ctl_elem_list_get_name.argtypes = [P, C.c_uint]
 a.snd_ctl_elem_list_get_numid.argtypes = [P, C.c_uint]
@@ -28,6 +31,7 @@ a.snd_ctl_elem_info_get_item_name.argtypes = [P]
 a.snd_pcm_writei.argtypes = [P, C.c_char_p, C.c_ulong]
 a.snd_pcm_set_params.argtypes = [P, C.c_int, C.c_int, C.c_uint, C.c_uint, C.c_int, C.c_uint]
 a.snd_pcm_recover.argtypes = [P, C.c_int, C.c_int]
+a.snd_pcm_readi.argtypes = [P, C.c_char_p, C.c_ulong]
 for fn in ["snd_ctl_elem_list", "snd_ctl_elem_list_get_count", "snd_ctl_elem_info", "snd_ctl_elem_info_get_type",
            "snd_ctl_elem_info_get_count", "snd_ctl_elem_info_get_items", "snd_ctl_elem_info_get_min",
            "snd_ctl_elem_info_get_max", "snd_ctl_elem_read", "snd_ctl_elem_write", "snd_pcm_drain",
@@ -113,22 +117,56 @@ def set_ctl(h, name, values):
     print(f"{name}: {describe(h, found[0])}")
 
 
-def sine(seconds, freq=440.0, dev=b"hw:0,0"):
+# SND_PCM_FORMAT_*: ALSA's number, struct code, scale of full scale relative to 16 bit
+FORMATS = {"S16_LE": (2, "h", 1), "S24_LE": (6, "i", 256), "S32_LE": (10, "i", 65536)}
+
+
+def sine(seconds, freq=440.0, dev=b"hw:0,0", fmt="S16_LE"):
     pcm = P()
+    num, code, scale = FORMATS[fmt]
     check(a.snd_pcm_open(C.byref(pcm), dev, 0, 0), "snd_pcm_open")
-    # SND_PCM_FORMAT_S16_LE = 2, SND_PCM_ACCESS_RW_INTERLEAVED = 3
-    check(a.snd_pcm_set_params(pcm, 2, 3, 2, 48000, 1, 200000), "snd_pcm_set_params")
+    # SND_PCM_ACCESS_RW_INTERLEAVED = 3
+    check(a.snd_pcm_set_params(pcm, num, 3, 2, 48000, 1, 200000), "snd_pcm_set_params")
     rate, frames = 48000, 4800
     n = 0
     for _ in range(int(seconds * rate / frames)):
-        buf = b"".join(struct.pack("<hh", s, s) for s in
-                       (int(8000 * math.sin(2 * math.pi * freq * (n + i) / rate)) for i in range(frames)))
+        buf = b"".join(struct.pack("<" + code * 2, s, s) for s in
+                       (int(8000 * scale * math.sin(2 * math.pi * freq * (n + i) / rate)) for i in range(frames)))
         n += frames
         r = a.snd_pcm_writei(pcm, buf, frames)
         if r < 0:
             check(a.snd_pcm_recover(pcm, r, 0), "writei")
     a.snd_pcm_drain(pcm); a.snd_pcm_close(pcm)
-    print(f"played {seconds} s of {freq} Hz on {dev.decode()}")
+    print(f"played {seconds} s of {freq} Hz on {dev.decode()} as {fmt}")
+
+
+def record(seconds, path=None, dev=b"hw:0,0"):
+    pcm = P()
+    check(a.snd_pcm_open(C.byref(pcm), dev, 1, 0), "snd_pcm_open (capture)")   # SND_PCM_STREAM_CAPTURE
+    check(a.snd_pcm_set_params(pcm, 2, 3, 2, 48000, 1, 200000), "snd_pcm_set_params")
+    frames = 24000
+    buf = C.create_string_buffer(frames * 4)
+    data = []
+    for _ in range(int(seconds * 2)):
+        r = a.snd_pcm_readi(pcm, buf, frames)
+        if r < 0:
+            check(a.snd_pcm_recover(pcm, r, 0), "readi"); continue
+        raw = buf.raw[:r * 4]; data.append(raw)
+        smp = struct.unpack("<%dh" % (r * 2), raw)
+        out = []
+        for ch in (0, 1):
+            v = smp[ch::2]
+            peak = max(abs(x) for x in v) or 1
+            rms = math.sqrt(sum(x * x for x in v) / len(v)) or 1
+            out.append(f"ch{ch} peak {20 * math.log10(peak / 32768):6.1f} rms {20 * math.log10(rms / 32768):6.1f} dBFS")
+        print("  ".join(out), flush=True)
+    a.snd_pcm_close(pcm)
+    if path:
+        pcmdata = b"".join(data)
+        hdr = struct.pack("<4sI4s4sIHHIIHH4sI", b"RIFF", 36 + len(pcmdata), b"WAVE", b"fmt ", 16, 1, 2, 48000,
+                          48000 * 4, 4, 16, b"data", len(pcmdata))
+        open(path, "wb").write(hdr + pcmdata)
+        print(f"wrote {path}")
 
 
 if __name__ == "__main__":
@@ -140,6 +178,10 @@ if __name__ == "__main__":
                 print(f"{name}: {describe(h, numid)}")
     elif cmd == "set":
         set_ctl(ctl_open(), sys.argv[2], sys.argv[3])
+    elif cmd == "record":
+        record(float(sys.argv[2]), sys.argv[3] if len(sys.argv) > 3 else None,
+               (sys.argv[4] if len(sys.argv) > 4 else "hw:0,0").encode())
     elif cmd == "sine":
         sine(float(sys.argv[2]), float(sys.argv[3]) if len(sys.argv) > 3 else 440.0,
-             (sys.argv[4] if len(sys.argv) > 4 else "hw:0,0").encode())
+             (sys.argv[4] if len(sys.argv) > 4 else "hw:0,0").encode(),
+             sys.argv[5] if len(sys.argv) > 5 else "S16_LE")

@@ -1,7 +1,7 @@
 From 84ad58a4dec4dcd11564eeb39e46f6194aa21c8e Mon Sep 17 00:00:00 2001
 From: Hannes Janetzek <hannes.janetzek@gmail.com>
 Date: Sun, 29 Nov 2026 22:10:39 +0100
-Subject: [PATCH 14/31] mfd/regulator: samsung: S2MPU01A (Exynos 3470);
+Subject: [PATCH 14/33] mfd/regulator: samsung: S2MPU01A (Exynos 3470);
  kminilte: its regulators, read-only
 
 The Galaxy S5 mini's PMIC. Register map and voltage tables from the

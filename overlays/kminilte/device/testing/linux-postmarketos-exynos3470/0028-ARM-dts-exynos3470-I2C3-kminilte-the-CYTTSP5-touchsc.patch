@@ -1,7 +1,7 @@
 From 30b9eb70a9d5510cde57f0f38d0a26d4d774e7ed Mon Sep 17 00:00:00 2001
 From: Hannes Janetzek <hannes.janetzek@gmail.com>
 Date: Mon, 30 Nov 2026 00:18:15 +0100
-Subject: [PATCH 28/31] ARM: dts: exynos3470: I2C3; kminilte: the CYTTSP5
+Subject: [PATCH 28/33] ARM: dts: exynos3470: I2C3; kminilte: the CYTTSP5
  touchscreen
 
 I2C3 as the 3250's (0x13890000, SPI 116, GPA1(2)/(3) function 3:

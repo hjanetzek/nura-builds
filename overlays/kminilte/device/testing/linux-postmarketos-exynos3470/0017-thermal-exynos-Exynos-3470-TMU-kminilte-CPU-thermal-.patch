@@ -1,7 +1,7 @@
 From 9a1a33c7830853ee566babb92c86eb4a5942565a Mon Sep 17 00:00:00 2001
 From: Hannes Janetzek <hannes.janetzek@gmail.com>
 Date: Sun, 29 Nov 2026 22:46:06 +0100
-Subject: [PATCH 17/31] thermal: exynos: Exynos 3470 TMU; kminilte: CPU thermal
+Subject: [PATCH 17/33] thermal: exynos: Exynos 3470 TMU; kminilte: CPU thermal
  zone
 
 The 3470's TMU is the 3250's (0x100c0000, SPI 216, one-point trimming,

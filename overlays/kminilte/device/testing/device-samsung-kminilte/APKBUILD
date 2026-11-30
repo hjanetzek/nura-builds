@@ -1,7 +1,7 @@
 # nura-builds overlay (overlays/kminilte): pmaports' archived device package at 6b904fc480; changed
 # here: the rootfs partition and the initramfs compression (deviceinfo), DHCP on rndis0 (unudhcpd),
 # two kernels: downstream (3.4, pmaports) and mainline (linux-postmarketos-exynos3470, bring-up);
-# pmbootstrap's "kernel" setting picks one
+# pmbootstrap's "kernel" setting picks one; the mainline sound card's ALSA UCM profile
 # Archived: unmaintained
 # Reference: <https://postmarketos.org/devicepkg>
 maintainer=""
@@ -9,7 +9,7 @@ pkgname=device-samsung-kminilte
 pkgdesc="Samsung Galaxy S5 Mini"
 pkgver=5
 # nura-builds: pmaports' pkgrel + 100
-pkgrel=103
+pkgrel=104
 url="https://postmarketos.org"
 license="MIT"
 arch="armv7"
@@ -31,6 +31,8 @@ source="
 	deviceinfo
 	fb.modes
 	unudhcpd.rndis0.confd
+	ucm-kminilte.conf
+	ucm-HiFi.conf
 	"
 
 build() {
@@ -52,9 +54,15 @@ kernel_downstream() {
 }
 
 kernel_mainline() {
-	pkgdesc="Mainline kernel (7.3, bring-up: eMMC, USB networking, one CPU, no display driver)"
-	depends="linux-postmarketos-exynos3470"
+	pkgdesc="Mainline kernel (7.3, bring-up: eMMC, SMP, cpufreq, display, GPU, touch, audio)"
+	depends="linux-postmarketos-exynos3470 alsa-ucm-conf"
 	devicepkg_subpackage_kernel $startdir $pkgname $subpkgname
+	# nura-builds: the ALSA UCM profile of the mainline sound card (WM1811, midas-audio machine
+	# driver; card driver "Galaxy_S5_mini", long name "Galaxy S5 mini"): speaker, earpiece,
+	# headphones, main and headset mic
+	install -Dm644 "$srcdir"/ucm-kminilte.conf \
+		"$subpkgdir/usr/share/alsa/ucm2/conf.d/Galaxy_S5_mini/Galaxy S5 mini.conf"
+	install -Dm644 "$srcdir"/ucm-HiFi.conf "$subpkgdir"/usr/share/alsa/ucm2/Samsung/kminilte/HiFi.conf
 }
 
 nonfree_firmware() {
@@ -67,4 +75,6 @@ sha512sums="
 f91cb5dcba1a16fb877a0d2c6435b3de58c13ad59d50b6c1802f5c2300a6ca6457ac730865dd5d00a4ac7f7bf9f233ce595f94b1ec9dcfbee32a3399b14704ed  deviceinfo
 854d057ec3a4e01e0abff32c98db1c19acb1ef7f6027036954e3e80f67ae424383b74ed90dfb0db65149f6689badfdc0230ea67220cf5c316b3331985cbf1e97  fb.modes
 8b754637a0a4733c30d4a874ab4bd08a59fb58df4b66b339dd71cbb25912d0899cab73fc2f8b3c432f9b77f66d3824e161aef60710b8e703c94a1aaf3bc8a7c7  unudhcpd.rndis0.confd
+c1b78cc9914bb104359954c6a2eeec709e2a7f441f39f6b16e5234c0f56a7477e54b6f06b3ed055179f720e826a9010d06697d26e41678c595911ad3e43e2ad6  ucm-kminilte.conf
+ddece00c818b350310b4f39f0d7df15587eff0eed6b901ef0558e1c353f15040aa73768f604103a51d4c089b82900e427d4ef28331406106975d35684cbea5b9  ucm-HiFi.conf
 "
