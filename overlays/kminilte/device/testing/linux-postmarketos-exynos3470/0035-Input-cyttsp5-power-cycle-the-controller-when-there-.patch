@@ -1,7 +1,7 @@
 From 82315addcfa352cf657ed5fbc15403bc025257a0 Mon Sep 17 00:00:00 2001
 From: Hannes Janetzek <hannes.janetzek@gmail.com>
 Date: Mon, 30 Nov 2026 01:37:30 +0100
-Subject: [PATCH 35/45] Input: cyttsp5 - power cycle the controller when there
+Subject: [PATCH 35/46] Input: cyttsp5 - power cycle the controller when there
  is no reset line
 
 The Galaxy S5 mini's TT21000 has no reset line, and the bootloader

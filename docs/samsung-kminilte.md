@@ -34,7 +34,7 @@ pmbootstrap's `init` loops on archived devices (as on the S III Neo), hence devi
   `kernel-mainline` (pmbootstrap's `kernel` setting; `tools/kminilte-image.sh` sets it from
   `KERNEL`); for mainline the DTB is appended to the zImage (`deviceinfo_append_dtb_mainline`).
 - **linux-postmarketos-exynos3470 7.3.6-r4:** the mainline kernel, see below (r1: SMP, PMIC; r2: power off,
-  keys, eMMC vqmmc, TMU, cpufreq; r3: the display through DRM; r4: brightness, GPU; r5: touch; r6: audio playback; r7: capture, jack detection, 16 bit only, UCM; r8: charger, fuel gauge, burn-in protection; r9: Wi-Fi; r10: 1400 MHz with ABB, schedutil; r11: panel DCS fix; r12: PMU, no debug options; r13: arch counter as clocksource; r14: vibrator, touch keys; r15: sensors).
+  keys, eMMC vqmmc, TMU, cpufreq; r3: the display through DRM; r4: brightness, GPU; r5: touch; r6: audio playback; r7: capture, jack detection, 16 bit only, UCM; r8: charger, fuel gauge, burn-in protection; r9: Wi-Fi; r10: 1400 MHz with ABB, schedutil; r11: panel DCS fix; r12: PMU, no debug options; r13: arch counter as clocksource; r14: vibrator, touch keys; r15: sensors; r16: Hall sensor).
 - **firmware-samsung-kminilte r102:** its post-install no longer fails on a missing
   `/etc/conf.d/wpa_supplicant` (installed later; NetworkManager doesn't use it).
 - **The image's ext4** (in `tools/kminilte-image.sh`): without `metadata_csum`, `metadata_csum_seed`,
@@ -334,7 +334,9 @@ Mainline, roughly in order (state 2026-11-29):
       the left edge, y upright; proximity 3.6 -> ~300 covered. Not checked: the magnetometer's
       and gyroscope's signs (needs a rotation test). No driver: ADPD142 heart rate (0x64, same
       bus). Live view: tools/kminilte-debug/sensorwatch.py.
-- [ ] Hall sensor (flip cover): GPX0(2), gpio-keys SW_LID
+- [x] Hall sensor (r16, device package r111): GPX0(2), no pull, low with a magnet: gpio-keys SW_LID,
+      wakeup source; logind ignores the lid switch (no suspend). The spot is small: a loose magnet
+      has to be moved around until the line toggles.
 - [ ] RTC (S2MPU01A): the clock starts at 1970 on every boot; files installed by hand then carry
       1970 and OpenRC's deptree (dated from the image build) ignores new init scripts: touch them
 - [ ] eMMC HS200 (needs the switchable 1.8 V I/O supply: PMIC)

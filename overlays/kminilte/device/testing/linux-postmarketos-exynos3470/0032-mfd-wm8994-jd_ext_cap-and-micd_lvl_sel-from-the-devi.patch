@@ -1,7 +1,7 @@
 From 5df9027f018f9a488a49bd8455c5940c1f21c420 Mon Sep 17 00:00:00 2001
 From: Hannes Janetzek <hannes.janetzek@gmail.com>
 Date: Mon, 30 Nov 2026 01:25:01 +0100
-Subject: [PATCH 32/45] mfd: wm8994: jd_ext_cap and micd_lvl_sel from the
+Subject: [PATCH 32/46] mfd: wm8994: jd_ext_cap and micd_lvl_sel from the
  device tree
 
 Two platform data fields the WM1811 jack detection uses had no DT

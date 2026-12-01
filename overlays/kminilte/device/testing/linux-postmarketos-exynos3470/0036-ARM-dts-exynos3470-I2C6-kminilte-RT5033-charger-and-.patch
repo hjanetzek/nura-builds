@@ -1,7 +1,7 @@
 From 17eb89acb81b73dc614b807bc77b4971f0e28fd9 Mon Sep 17 00:00:00 2001
 From: Hannes Janetzek <hannes.janetzek@gmail.com>
 Date: Mon, 30 Nov 2026 01:37:31 +0100
-Subject: [PATCH 36/45] ARM: dts: exynos3470: I2C6; kminilte: RT5033 charger
+Subject: [PATCH 36/46] ARM: dts: exynos3470: I2C6; kminilte: RT5033 charger
  and fuel gauge, battery
 
 exynos3470: I2C6 as the 3250's (0x138c0000, SPI 119, gpc1-3/4

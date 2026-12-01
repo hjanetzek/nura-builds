@@ -1,7 +1,7 @@
 From 66619596f8c7032414c65e80b2976ba1f4c4aacd Mon Sep 17 00:00:00 2001
 From: Hannes Janetzek <hannes.janetzek@gmail.com>
 Date: Mon, 30 Nov 2026 12:21:19 +0100
-Subject: [PATCH 43/45] ARM: dts: exynos3470: the architected timer's physical
+Subject: [PATCH 43/46] ARM: dts: exynos3470: the architected timer's physical
  counter; kminilte: as the clocksource
 
 exynos3470: the architected timer with clock-frequency (S-Boot leaves
