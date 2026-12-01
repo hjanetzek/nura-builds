@@ -337,6 +337,18 @@ Mainline, roughly in order (state 2026-11-29):
 - [x] Hall sensor (r16, device package r111): GPX0(2), no pull, low with a magnet: gpio-keys SW_LID,
       wakeup source; logind ignores the lid switch (no suspend). The spot is small: a loose magnet
       has to be moved around until the line toggles.
+- [x] Standby (s2idle, device package r112): /sys/power/mem_sleep only offers s2idle (no Exynos 3470
+      entry in mach-exynos/suspend.c, no PMU sleep table). kminilte-powerkey: power held >= 3 s =
+      screen off and s2idle, a press wakes with the screen on (the wake press itself is ignored),
+      >= 8 s = power off. Tested: suspend/resume of all drivers (152 devices), Wi-Fi reconnects,
+      the display comes back by itself. USB networking (SSH) and audio stop while suspended.
+      Known: a display off/on (fb0 blank 1/0) after an s2idle resume leaves the panel dark until
+      the next boot (DRM's state is restored, FIMD scans out, the DCS commands go through; the
+      DSI data lanes never show stop state); pm_test=devices/platform plus a DPMS cycle doesn't
+      break it, so it needs the real sleep. Deep sleep (SoC sleep mode) would need the
+      suspend.c entry, a PMU sleep table from downstream's pmu-exynos3470.c, the secure
+      monitor's SMC_CMD_SLEEP, wakeup routing and the 3470 CMU save/restore. Test scripts:
+      tools/kminilte-debug/s2test.sh (pm_test), s2real.sh, dispregs.sh.
 - [ ] RTC (S2MPU01A): the clock starts at 1970 on every boot; files installed by hand then carry
       1970 and OpenRC's deptree (dated from the image build) ignores new init scripts: touch them
 - [ ] eMMC HS200 (needs the switchable 1.8 V I/O supply: PMIC)

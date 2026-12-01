@@ -3,8 +3,13 @@
 # mainline kernel). The power key switches the screen off and on; the screen goes off by itself
 # TIMEOUT seconds (default 300) after it was switched on (or the service started): a press
 # off and on again keeps it on for another TIMEOUT. Held for LONG_PRESS seconds (default 3) the
-# key powers the phone off (the screen switched on first as feedback). Key actions happen at
-# the release: the press's length comes from the events' times.
+# key suspends the phone (s2idle: the screen off, processes frozen, devices suspended; USB
+# networking and audio stop), a press wakes it with the screen on; held for POWEROFF_PRESS
+# seconds (default 8) it powers the phone off (the screen switched on first as feedback). Key
+# actions happen at the release: the press's length comes from the events' times.
+# The display comes back by itself after s2idle (DRM's resume); a display off/on (fb0 blank)
+# after an s2idle resume breaks it until the next boot (a kernel bug, not solved): the screen
+# goes off through the backlight only (bl_power), as for the power key.
 # The panel through its backlight device: bl_power 4 = DCS display off (the EA8061V driver;
 # brightness 0 alone still glows), also while an application owns the display (DRM master).
 # The touchscreen and the touch keys are inhibited while dark, the key LEDs off. Run as root (OpenRC service kminilte-powerkey);
@@ -25,6 +30,8 @@ done
 bl=$(ls -d /sys/class/backlight/* | head -n 1)
 timeout=${TIMEOUT:-300}
 long=${LONG_PRESS:-3}
+poweroff_press=${POWEROFF_PRESS:-8}
+resumed=0	# events from before this time (ms) were the wake press: ignored
 timer=
 
 screen() {	# on|off
@@ -60,6 +67,18 @@ timer_start() {	# the screen off after $timeout seconds
 	timer=$!
 }
 
+suspend() {	# s2idle until a wakeup source (the power key) fires, then the screen back on
+	timer_stop
+	screen off
+	logger -t kminilte-powerkey "suspend (s2idle)"
+	sync
+	echo freeze > /sys/power/state
+	logger -t kminilte-powerkey "resumed"
+	screen on
+	timer_start
+	resumed=$(( $(date +%s) * 1000 + 999 ))	# busybox date: seconds only
+}
+
 trap 'timer_stop; exit 0' TERM INT
 
 # the console's own blanking off (300 s here): this service does it, and a console
@@ -79,16 +98,22 @@ while :; do
 	# fields (u16): seconds 1-2, microseconds 3-4, type 5, code 6, value 7 (low half)
 	[ "$5" = 1 ] && [ "$6" = 116 ] || continue
 	t=$(( ($1 + $2 * 65536) * 1000 + ($3 + $4 * 65536) / 1000 ))	# ms
+	# the press that woke the phone (and anything queued before the resume finished)
+	[ "$t" -lt "$resumed" ] && { pressed=; continue; }
 	case $7 in
 	1) pressed=$t ;;
 	0)
 		[ -n "$pressed" ] || continue
 		held=$(( t - pressed )); pressed=
-		if [ $held -ge $(( long * 1000 )) ]; then
+		logger -t kminilte-powerkey "released after ${held} ms"
+		if [ $held -ge $(( poweroff_press * 1000 )) ]; then
 			timer_stop
 			screen on
 			logger -t kminilte-powerkey "held ${held} ms: power off"
 			poweroff
+		elif [ $held -ge $(( long * 1000 )) ]; then
+			logger -t kminilte-powerkey "held ${held} ms: suspend"
+			suspend
 		elif [ "$(cat "$bl/bl_power")" = 0 ]; then
 			timer_stop
 			screen off

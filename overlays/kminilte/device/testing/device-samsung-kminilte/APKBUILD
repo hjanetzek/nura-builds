@@ -10,7 +10,7 @@ pkgname=device-samsung-kminilte
 pkgdesc="Samsung Galaxy S5 Mini"
 pkgver=5
 # nura-builds: pmaports' pkgrel + 100
-pkgrel=111
+pkgrel=112
 url="https://postmarketos.org"
 license="MIT"
 arch="armv7"
@@ -77,7 +77,8 @@ kernel_mainline() {
 		"$subpkgdir/usr/share/alsa/ucm2/conf.d/Galaxy_S5_mini/Galaxy S5 mini.conf"
 	install -Dm644 "$srcdir"/ucm-HiFi.conf "$subpkgdir"/usr/share/alsa/ucm2/Samsung/kminilte/HiFi.conf
 	# nura-builds: AMOLED burn-in protection: the power key switches the screen off and on, the
-	# screen goes off 5 minutes after it was switched on, a 3 s press powers off (OpenRC service,
+	# screen goes off 5 minutes after it was switched on, a 3 s press suspends (s2idle), 8 s
+	# powers off (OpenRC service,
 	# enabled by the post-install script); logind ignores the key
 	install -Dm755 "$srcdir"/kminilte-powerkey.sh "$subpkgdir"/usr/bin/kminilte-powerkey
 	install -Dm755 "$srcdir"/kminilte-powerkey.initd "$subpkgdir"/etc/init.d/kminilte-powerkey
@@ -128,7 +129,7 @@ b13e9be74ec7257c7e4fb5477b818f43f4e0d14401731ef29bfc94648807da9617cbc037a240db17
 86b3cc63017499562994ced4c466cbf0b5bedd4cd91dffa296e999012e15418d764c4eb522a4096f32b411f37e4521e9812fd5cb1d15b4a347c72a0854448a40  kminilte-mdt.sh
 1b3239e9018bbd8ee81edbbd6af885a880e0783957ff724e69fdc57083ba4a140b3e7dfc064b8853510a0a30e54a489284f59603c9407224672eef788eecdfde  kminilte-mdt.confd
 0fc4ef56bcd2095e30feaeab4c412e4ea5bcb7654af61770086faaea60ab8c49bf82673523545fa8ceb687f8f241f4d6709c95a97b92c70802e06a5f219eb74c  kminilte-pipewire.conf
-7a3574bd3c3366efec3683e03d237283a2fcc5b65d01d63aec9eadc21f895017ff4383a3002648485b8b1ff1f47090ac7f6804be07182c3c5d666a9eff0c22e0  kminilte-powerkey.sh
 a7cb05a0bfb1dd796156157fadfbeb57134a5aeaa0728ea6d655ad63671967e0d89f69d480d645c2b6eb62ac188bee8010d5830002ec367f777442a2dcf8cd0b  kminilte-mdt-keys.py
 8fd43c6197210b08309c976e1d32e76c2a8ddc467d67e835dee173a000c92f1cba93b6a305c6adb57a670a167b485ecba06e9e7e78133f0227f5699f0abc532f  kminilte-powerkey-logind.conf
+b1c8a1d69d1c19057f17edad560375855d3c3619881f14cb056b1bf939dff7ffbc815a038043c1eb9025d447fe84de4969aaefab44b0406965ab06298d8998d6  kminilte-powerkey.sh
 "
