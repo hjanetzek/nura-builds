@@ -1,7 +1,7 @@
 From 77b80b24601059be7ce7da8b58d2ab7df25ca353 Mon Sep 17 00:00:00 2001
 From: Hannes Janetzek <hannes.janetzek@gmail.com>
 Date: Tue, 1 Dec 2026 21:56:32 +0100
-Subject: [PATCH 46/46] ARM: dts: exynos3470-kminilte: the flip cover's Hall
+Subject: [PATCH 46/47] ARM: dts: exynos3470-kminilte: the flip cover's Hall
  sensor as a lid switch
 
 GPX0(2) (downstream GPIO_HALL_SENSOR_INT, no pull, low with a magnet),

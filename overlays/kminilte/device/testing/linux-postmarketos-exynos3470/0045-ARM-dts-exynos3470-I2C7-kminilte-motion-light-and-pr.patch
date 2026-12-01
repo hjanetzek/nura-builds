@@ -1,7 +1,7 @@
 From a3e89f217e78b563251daf2cc5150dde21cc182e Mon Sep 17 00:00:00 2001
 From: Hannes Janetzek <hannes.janetzek@gmail.com>
 Date: Tue, 1 Dec 2026 21:48:49 +0100
-Subject: [PATCH 45/46] ARM: dts: exynos3470: I2C7; kminilte: motion, light and
+Subject: [PATCH 45/47] ARM: dts: exynos3470: I2C7; kminilte: motion, light and
  proximity sensors
 
 exynos3470: I2C7 as the 3250's (0x138d0000, SPI 120, gpd0-2/3

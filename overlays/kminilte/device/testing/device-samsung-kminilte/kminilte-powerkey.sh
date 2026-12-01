@@ -7,9 +7,9 @@
 # networking and audio stop), a press wakes it with the screen on; held for POWEROFF_PRESS
 # seconds (default 8) it powers the phone off (the screen switched on first as feedback). Key
 # actions happen at the release: the press's length comes from the events' times.
-# The display comes back by itself after s2idle (DRM's resume); a display off/on (fb0 blank)
-# after an s2idle resume breaks it until the next boot (a kernel bug, not solved): the screen
-# goes off through the backlight only (bl_power), as for the power key.
+# The kernel keeps the display pipeline over s2idle (kernel r17: restoring it after s2idle was
+# unreliable on this phone); the panel goes dark through the backlight (bl_power: DCS display
+# off) before, and back on after.
 # The panel through its backlight device: bl_power 4 = DCS display off (the EA8061V driver;
 # brightness 0 alone still glows), also while an application owns the display (DRM master).
 # The touchscreen and the touch keys are inhibited while dark, the key LEDs off. Run as root (OpenRC service kminilte-powerkey);

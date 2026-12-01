@@ -1,7 +1,7 @@
 From d4d3317bb6a5444d5d3b7428c88313b4f979fec7 Mon Sep 17 00:00:00 2001
 From: Hannes Janetzek <hannes.janetzek@gmail.com>
 Date: Mon, 30 Nov 2026 00:18:14 +0100
-Subject: [PATCH 27/46] Input: cyttsp5 - drop stale completions before each
+Subject: [PATCH 27/47] Input: cyttsp5 - drop stale completions before each
  command
 
 Every interrupt completes cmd_done. The reset sentinel the controller

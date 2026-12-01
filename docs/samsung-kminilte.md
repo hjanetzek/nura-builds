@@ -34,7 +34,7 @@ pmbootstrap's `init` loops on archived devices (as on the S III Neo), hence devi
   `kernel-mainline` (pmbootstrap's `kernel` setting; `tools/kminilte-image.sh` sets it from
   `KERNEL`); for mainline the DTB is appended to the zImage (`deviceinfo_append_dtb_mainline`).
 - **linux-postmarketos-exynos3470 7.3.6-r4:** the mainline kernel, see below (r1: SMP, PMIC; r2: power off,
-  keys, eMMC vqmmc, TMU, cpufreq; r3: the display through DRM; r4: brightness, GPU; r5: touch; r6: audio playback; r7: capture, jack detection, 16 bit only, UCM; r8: charger, fuel gauge, burn-in protection; r9: Wi-Fi; r10: 1400 MHz with ABB, schedutil; r11: panel DCS fix; r12: PMU, no debug options; r13: arch counter as clocksource; r14: vibrator, touch keys; r15: sensors; r16: Hall sensor).
+  keys, eMMC vqmmc, TMU, cpufreq; r3: the display through DRM; r4: brightness, GPU; r5: touch; r6: audio playback; r7: capture, jack detection, 16 bit only, UCM; r8: charger, fuel gauge, burn-in protection; r9: Wi-Fi; r10: 1400 MHz with ABB, schedutil; r11: panel DCS fix; r12: PMU, no debug options; r13: arch counter as clocksource; r14: vibrator, touch keys; r15: sensors; r16: Hall sensor; r17: display kept over s2idle).
 - **firmware-samsung-kminilte r102:** its post-install no longer fails on a missing
   `/etc/conf.d/wpa_supplicant` (installed later; NetworkManager doesn't use it).
 - **The image's ext4** (in `tools/kminilte-image.sh`): without `metadata_csum`, `metadata_csum_seed`,
@@ -342,10 +342,12 @@ Mainline, roughly in order (state 2026-11-29):
       screen off and s2idle, a press wakes with the screen on (the wake press itself is ignored),
       >= 8 s = power off. Tested: suspend/resume of all drivers (152 devices), Wi-Fi reconnects,
       the display comes back by itself. USB networking (SSH) and audio stop while suspended.
-      Known: a display off/on (fb0 blank 1/0) after an s2idle resume leaves the panel dark until
-      the next boot (DRM's state is restored, FIMD scans out, the DCS commands go through; the
-      DSI data lanes never show stop state); pm_test=devices/platform plus a DPMS cycle doesn't
-      break it, so it needs the real sleep. Deep sleep (SoC sleep mode) would need the
+      Display (r17): restoring the pipeline after s2idle (drm_mode_config_helper_resume) was
+      unreliable: intermittently dark although FIMD scanned out, the DSIM registers matched a
+      working state and the panel took its commands; a display off/on after such a resume left it
+      dark until the next boot (pm_test=devices/platform didn't break it, only the real sleep).
+      Since r17 exynos-drm and samsung-dsim keep the pipeline over s2idle (the panel goes dark
+      through the backlight before); tested: four cycles in a row, the screen back each time. Deep sleep (SoC sleep mode) would need the
       suspend.c entry, a PMU sleep table from downstream's pmu-exynos3470.c, the secure
       monitor's SMC_CMD_SLEEP, wakeup routing and the 3470 CMU save/restore. Test scripts:
       tools/kminilte-debug/s2test.sh (pm_test), s2real.sh, dispregs.sh.

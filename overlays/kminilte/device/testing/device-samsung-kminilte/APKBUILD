@@ -10,7 +10,7 @@ pkgname=device-samsung-kminilte
 pkgdesc="Samsung Galaxy S5 Mini"
 pkgver=5
 # nura-builds: pmaports' pkgrel + 100
-pkgrel=112
+pkgrel=113
 url="https://postmarketos.org"
 license="MIT"
 arch="armv7"
@@ -131,5 +131,5 @@ b13e9be74ec7257c7e4fb5477b818f43f4e0d14401731ef29bfc94648807da9617cbc037a240db17
 0fc4ef56bcd2095e30feaeab4c412e4ea5bcb7654af61770086faaea60ab8c49bf82673523545fa8ceb687f8f241f4d6709c95a97b92c70802e06a5f219eb74c  kminilte-pipewire.conf
 a7cb05a0bfb1dd796156157fadfbeb57134a5aeaa0728ea6d655ad63671967e0d89f69d480d645c2b6eb62ac188bee8010d5830002ec367f777442a2dcf8cd0b  kminilte-mdt-keys.py
 8fd43c6197210b08309c976e1d32e76c2a8ddc467d67e835dee173a000c92f1cba93b6a305c6adb57a670a167b485ecba06e9e7e78133f0227f5699f0abc532f  kminilte-powerkey-logind.conf
-b1c8a1d69d1c19057f17edad560375855d3c3619881f14cb056b1bf939dff7ffbc815a038043c1eb9025d447fe84de4969aaefab44b0406965ab06298d8998d6  kminilte-powerkey.sh
+3b906c8f6d2b297815b010fd74e0a202a77e8f1ec77f68a3028a4eecad49e61475c991817ab4b425367f67ef85da404b041f8321e2cae7e16991016927342290  kminilte-powerkey.sh
 "

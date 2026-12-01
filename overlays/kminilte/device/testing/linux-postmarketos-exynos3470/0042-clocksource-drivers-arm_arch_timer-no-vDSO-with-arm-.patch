@@ -1,7 +1,7 @@
 From 09dd43d70fd09de1d4991d25825c8acac15dd078 Mon Sep 17 00:00:00 2001
 From: Hannes Janetzek <hannes.janetzek@gmail.com>
 Date: Mon, 30 Nov 2026 12:21:18 +0100
-Subject: [PATCH 42/46] clocksource/drivers/arm_arch_timer: no vDSO with
+Subject: [PATCH 42/47] clocksource/drivers/arm_arch_timer: no vDSO with
  arm,cpu-registers-not-fw-configured
 
 With arm,cpu-registers-not-fw-configured the driver uses the physical

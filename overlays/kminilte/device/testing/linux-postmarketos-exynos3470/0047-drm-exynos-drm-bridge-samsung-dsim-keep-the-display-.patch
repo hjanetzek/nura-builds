@@ -1,0 +1,152 @@
+From fcac1f49350c70f7763a70f6d3254a7eba684b25 Mon Sep 17 00:00:00 2001
+From: Hannes Janetzek <hannes.janetzek@gmail.com>
+Date: Tue, 1 Dec 2026 23:28:41 +0100
+Subject: [PATCH 47/47] drm/exynos, drm/bridge: samsung-dsim: keep the display
+ pipeline over suspend to idle
+
+On the Galaxy S5 mini (Exynos 3470, FIMD + DSIM + EA8061V) the pipeline
+restored by drm_mode_config_helper_resume() after s2idle intermittently
+showed nothing: FIMD scanned out, the DSIM registers matched a working
+state, the panel took its DCS commands, but the screen stayed dark; and a
+display off/on (fb blank) after such a resume left it dark until the
+next boot. pm_test=devices/platform didn't break it: only the real sleep.
+
+For s2idle the pipeline now stays as it is: exynos-drm skips its
+prepare/complete (drm_mode_config_helper_suspend/resume) when the target
+state is suspend to idle, and samsung-dsim skips its forced runtime
+suspend then (Exynos only), so the DSI master doesn't stop under the
+running FIMD. Userspace switches the panel off through the backlight
+(DCS display off) before s2idle; the pipeline costs a little power while
+idle. Deeper sleep states keep the old path.
+
+Tested: four s2idle cycles, the screen back every time.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01FXkgPtVwnAb7GhgWvGh7Jb
+---
+ drivers/gpu/drm/bridge/samsung-dsim.c   | 34 +++++++++++++++++++++++--
+ drivers/gpu/drm/exynos/exynos_drm_drv.c | 21 +++++++++++++++
+ include/drm/bridge/samsung-dsim.h       |  3 +++
+ 3 files changed, 56 insertions(+), 2 deletions(-)
+
+diff --git a/drivers/gpu/drm/bridge/samsung-dsim.c b/drivers/gpu/drm/bridge/samsung-dsim.c
+index 0062d6cf826c..fdd8edb9668b 100644
+--- a/drivers/gpu/drm/bridge/samsung-dsim.c
++++ b/drivers/gpu/drm/bridge/samsung-dsim.c
+@@ -21,6 +21,7 @@
+ #include <linux/phy/phy.h>
+ #include <linux/platform_device.h>
+ #include <linux/units.h>
++#include <linux/suspend.h>
+ 
+ #include <video/mipi_display.h>
+ 
+@@ -2315,10 +2316,39 @@ static int samsung_dsim_resume(struct device *dev)
+ 	return ret;
+ }
+ 
++/*
++ * Exynos: suspend to idle keeps the display pipeline running (exynos-drm
++ * doesn't disable it then), so the DSI master stays powered as well; a forced
++ * runtime suspend would stop it under the running FIMD.
++ */
++static int samsung_dsim_sys_suspend(struct device *dev)
++{
++	struct samsung_dsim *dsi = dev_get_drvdata(dev);
++
++	if (samsung_dsim_hw_is_exynos(dsi->plat_data->hw_type) &&
++	    pm_suspend_target_state == PM_SUSPEND_TO_IDLE) {
++		dsi->s2idle_kept = true;
++		return 0;
++	}
++
++	return pm_runtime_force_suspend(dev);
++}
++
++static int samsung_dsim_sys_resume(struct device *dev)
++{
++	struct samsung_dsim *dsi = dev_get_drvdata(dev);
++
++	if (dsi->s2idle_kept) {
++		dsi->s2idle_kept = false;
++		return 0;
++	}
++
++	return pm_runtime_force_resume(dev);
++}
++
+ const struct dev_pm_ops samsung_dsim_pm_ops = {
+ 	RUNTIME_PM_OPS(samsung_dsim_suspend, samsung_dsim_resume, NULL)
+-	SET_SYSTEM_SLEEP_PM_OPS(pm_runtime_force_suspend,
+-				pm_runtime_force_resume)
++	SYSTEM_SLEEP_PM_OPS(samsung_dsim_sys_suspend, samsung_dsim_sys_resume)
+ };
+ EXPORT_SYMBOL_GPL(samsung_dsim_pm_ops);
+ 
+diff --git a/drivers/gpu/drm/exynos/exynos_drm_drv.c b/drivers/gpu/drm/exynos/exynos_drm_drv.c
+index 9ee30086879f..ae5dcbb90d32 100644
+--- a/drivers/gpu/drm/exynos/exynos_drm_drv.c
++++ b/drivers/gpu/drm/exynos/exynos_drm_drv.c
+@@ -11,6 +11,7 @@
+ #include <linux/dma-mapping.h>
+ #include <linux/platform_device.h>
+ #include <linux/pm_runtime.h>
++#include <linux/suspend.h>
+ #include <linux/uaccess.h>
+ 
+ #include <drm/clients/drm_client_setup.h>
+@@ -120,10 +121,25 @@ static const struct drm_driver exynos_drm_driver = {
+ 	.minor	= DRIVER_MINOR,
+ };
+ 
++/*
++ * Suspend to idle leaves the display pipeline running: on the Exynos 3470
++ * (Galaxy S5 mini) the pipeline restored by drm_mode_config_helper_resume()
++ * after s2idle intermittently shows nothing (FIMD scans out, the DSIM
++ * registers match a working state, the panel takes its commands), and a
++ * display off/on after such a resume leaves it dark until the next boot.
++ * Userspace switches the panel off (backlight blank: DCS display off) before
++ * s2idle; the pipeline costs a little power while idle instead.
++ */
++static bool exynos_drm_s2idle_kept;
++
+ static int exynos_drm_suspend(struct device *dev)
+ {
+ 	struct drm_device *drm_dev = dev_get_drvdata(dev);
+ 
++	exynos_drm_s2idle_kept = pm_suspend_target_state == PM_SUSPEND_TO_IDLE;
++	if (exynos_drm_s2idle_kept)
++		return 0;
++
+ 	return  drm_mode_config_helper_suspend(drm_dev);
+ }
+ 
+@@ -131,6 +147,11 @@ static void exynos_drm_resume(struct device *dev)
+ {
+ 	struct drm_device *drm_dev = dev_get_drvdata(dev);
+ 
++	if (exynos_drm_s2idle_kept) {
++		exynos_drm_s2idle_kept = false;
++		return;
++	}
++
+ 	drm_mode_config_helper_resume(drm_dev);
+ }
+ 
+diff --git a/include/drm/bridge/samsung-dsim.h b/include/drm/bridge/samsung-dsim.h
+index 03005e474704..1d0f8d153f03 100644
+--- a/include/drm/bridge/samsung-dsim.h
++++ b/include/drm/bridge/samsung-dsim.h
+@@ -131,6 +131,9 @@ struct samsung_dsim {
+ 	const struct samsung_dsim_plat_data *plat_data;
+ 
+ 	void *priv;
++
++	/* suspend to idle kept the DSI master running (Exynos) */
++	bool s2idle_kept;
+ };
+ 
+ extern int samsung_dsim_probe(struct platform_device *pdev);
+-- 
+2.56.1
+
