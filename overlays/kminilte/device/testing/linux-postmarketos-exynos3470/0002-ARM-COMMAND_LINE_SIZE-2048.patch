@@ -1,7 +1,7 @@
 From 0681019ef0fb9440bc565cec5490936562f75d2d Mon Sep 17 00:00:00 2001
 From: nura-builds <nura-builds@localhost>
 Date: Sun, 29 Nov 2026 15:38:49 +0100
-Subject: [PATCH 02/44] ARM: COMMAND_LINE_SIZE 2048
+Subject: [PATCH 02/45] ARM: COMMAND_LINE_SIZE 2048
 
 From the S III Neo's overlay (patch 0004): Samsung's bootloader passes about 880 characters of
 its own; with ours they don't fit into 1024.

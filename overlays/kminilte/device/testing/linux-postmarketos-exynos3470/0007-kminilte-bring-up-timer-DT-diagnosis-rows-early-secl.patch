@@ -1,7 +1,7 @@
 From c9a9d6550a36ae456181e9764d412fad79c7109a Mon Sep 17 00:00:00 2001
 From: Hannes Janetzek <hannes.janetzek@gmail.com>
 Date: Sun, 29 Nov 2026 20:01:57 +0100
-Subject: [PATCH 07/44] kminilte bring-up: timer/DT diagnosis rows, early
+Subject: [PATCH 07/45] kminilte bring-up: timer/DT diagnosis rows, early
  seclog, marker fix
 
 - head.S: marker 10 (after restart:) without a stack. sp lies in the

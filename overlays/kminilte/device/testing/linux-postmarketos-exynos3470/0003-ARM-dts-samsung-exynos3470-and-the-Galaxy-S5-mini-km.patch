@@ -1,7 +1,7 @@
 From 1f2515d10c932f5d6a9fd34ae3f77ef6eedc5274 Mon Sep 17 00:00:00 2001
 From: Hannes Janetzek <hannes.janetzek@gmail.com>
 Date: Sun, 29 Nov 2026 15:38:49 +0100
-Subject: [PATCH 03/44] ARM: dts: samsung: exynos3470 and the Galaxy S5 mini
+Subject: [PATCH 03/45] ARM: dts: samsung: exynos3470 and the Galaxy S5 mini
  (kminilte), minimal for bring-up
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>

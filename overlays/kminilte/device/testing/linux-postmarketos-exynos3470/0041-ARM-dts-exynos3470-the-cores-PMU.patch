@@ -1,7 +1,7 @@
 From 4e7729b3e3ea466dcc0b7ea74da53c5325b05ad8 Mon Sep 17 00:00:00 2001
 From: Hannes Janetzek <hannes.janetzek@gmail.com>
 Date: Mon, 30 Nov 2026 04:35:02 +0100
-Subject: [PATCH 41/44] ARM: dts: exynos3470: the cores' PMU
+Subject: [PATCH 41/45] ARM: dts: exynos3470: the cores' PMU
 
 The Cortex-A7 PMU with one interrupt per core (SPI 18-21, downstream's
 EXYNOS3_IRQ_KFC_PMU0..3). On the Galaxy S5 mini only the cycle counter

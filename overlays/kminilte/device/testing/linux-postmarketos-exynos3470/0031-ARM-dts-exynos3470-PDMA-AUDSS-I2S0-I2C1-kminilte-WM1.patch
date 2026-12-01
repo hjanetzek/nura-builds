@@ -1,7 +1,7 @@
 From ab2b08a40892c1c2e0ff8b51b5c6ac735e8b1e06 Mon Sep 17 00:00:00 2001
 From: Hannes Janetzek <hannes.janetzek@gmail.com>
 Date: Mon, 30 Nov 2026 00:46:54 +0100
-Subject: [PATCH 31/44] ARM: dts: exynos3470: PDMA, AUDSS, I2S0, I2C1;
+Subject: [PATCH 31/45] ARM: dts: exynos3470: PDMA, AUDSS, I2S0, I2C1;
  kminilte: WM1811 sound card
 
 exynos3470: PDMA0/1 (as the 3250), the Exynos 4 style audio subsystem

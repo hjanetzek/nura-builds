@@ -1,7 +1,7 @@
 From 6a3388a3cc35fc327097acf16d024c492fed4de0 Mon Sep 17 00:00:00 2001
 From: Hannes Janetzek <hannes.janetzek@gmail.com>
 Date: Tue, 1 Dec 2026 21:11:16 +0100
-Subject: [PATCH 44/44] ARM: dts: exynos3470-kminilte: vibrator and touch keys
+Subject: [PATCH 44/45] ARM: dts: exynos3470-kminilte: vibrator and touch keys
 
 After downstream's board files (board-kmini-input.c, gpio-shannon222ap.h,
 board-kmini-power.c, dc_motor.c):

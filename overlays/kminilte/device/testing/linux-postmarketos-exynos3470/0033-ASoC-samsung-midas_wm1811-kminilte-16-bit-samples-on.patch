@@ -1,7 +1,7 @@
 From 0a03141b1fc8eca2ac55a871318840096b17ae7d Mon Sep 17 00:00:00 2001
 From: Hannes Janetzek <hannes.janetzek@gmail.com>
 Date: Mon, 30 Nov 2026 01:25:01 +0100
-Subject: [PATCH 33/44] ASoC: samsung: midas_wm1811: kminilte: 16-bit samples
+Subject: [PATCH 33/45] ASoC: samsung: midas_wm1811: kminilte: 16-bit samples
  only; kminilte DT jack options
 
 On the Galaxy S5 mini (Exynos 3470) 24-bit playback comes out garbled.
