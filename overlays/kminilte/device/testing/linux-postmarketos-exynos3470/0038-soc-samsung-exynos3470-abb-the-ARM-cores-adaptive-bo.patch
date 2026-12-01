@@ -1,7 +1,7 @@
 From ef4ad61b059acd0bd3e1e9fc937ad729ea51d599 Mon Sep 17 00:00:00 2001
 From: Hannes Janetzek <hannes.janetzek@gmail.com>
 Date: Mon, 30 Nov 2026 03:18:10 +0100
-Subject: [PATCH 38/43] soc: samsung: exynos3470-abb: the ARM cores' adaptive
+Subject: [PATCH 38/44] soc: samsung: exynos3470-abb: the ARM cores' adaptive
  body bias
 
 The Exynos 3470's top CPU levels (1400 and 1500 MHz) need a forward body

@@ -1,7 +1,7 @@
 From 3f626ec40455dc4f309e6d254c6df772d71f9cc4 Mon Sep 17 00:00:00 2001
 From: Hannes Janetzek <hannes.janetzek@gmail.com>
 Date: Mon, 30 Nov 2026 01:37:30 +0100
-Subject: [PATCH 34/43] drm/panel: samsung-ea8061v: display off while the
+Subject: [PATCH 34/44] drm/panel: samsung-ea8061v: display off while the
  backlight is blanked
 
 An AMOLED has no backlight: the "backlight" sets the brightness level,

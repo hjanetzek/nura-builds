@@ -2,13 +2,16 @@
 # The Samsung Galaxy S5 mini's keys relayed to MicroDexed-touch's control port (UDP 127.0.0.1:5000,
 # one command per datagram), for the MDT session (kminilte-mdt starts it next to MDT). Installed
 # as /usr/bin/kminilte-mdt-keys by device-samsung-kminilte; adapted from s3ve3g-mdt-keys. Reads
-# gpio-keys without grabbing it (the user is in the input group); the power key stays
-# kminilte-powerkey's. The touch keys (menu, back) aren't brought up yet: volume up and down
-# pressed together start and stop the sequencer instead of menu held.
+# gpio-keys and the touch keys (tm2-touchkey) without grabbing them (the user is in the input
+# group); the power key stays kminilte-powerkey's. The keys as on the S III Neo; volume up and
+# down pressed together also start and stop the sequencer.
 #
 #   volume up / down (and their autorepeat)   right encoder +1 / -1   inject enc r 1 / -1
 #   home, short                               right encoder push       inject push r   (enter)
 #   home, held 0.6 s                          left encoder push        inject push l   (back)
+#   back (touch key)                          left encoder push        inject push l   (back)
+#   menu (touch key), short                   S1 (main menu)           inject s 1
+#   menu, held 0.6 s                          sequencer start/stop     inject push l long
 #   volume up + down together                 sequencer start/stop     inject push l long
 #
 # A native evdev input in MDT's Linux host can replace this later.
@@ -18,7 +21,7 @@ PORT = ("127.0.0.1", int(os.environ.get("MDT_CONTROL_PORT", "5000")))
 LONG = 0.6
 EV_KEY = 1
 KEY_VOLUMEDOWN, KEY_VOLUMEUP, KEY_MENU, KEY_BACK, KEY_HOMEPAGE = 114, 115, 139, 158, 172
-DEVICES = ("gpio-keys",)
+DEVICES = ("gpio-keys", "tm2-touchkey")
 # struct input_event: struct timeval (two longs: 8 bytes on armv7, 16 on 64-bit), u16 type,
 # u16 code, s32 value
 EVENT = struct.Struct("llHHi")
@@ -26,6 +29,8 @@ EVENT = struct.Struct("llHHi")
 # key: (short command, long command or None)
 PRESS = {
     KEY_HOMEPAGE: ("inject push r", "inject push l"),
+    KEY_MENU: ("inject s 1", "inject push l long"),
+    KEY_BACK: ("inject push l", None),
 }
 REPEAT = {KEY_VOLUMEUP: "inject enc r 1", KEY_VOLUMEDOWN: "inject enc r -1"}
 

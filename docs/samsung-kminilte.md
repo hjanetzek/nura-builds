@@ -34,7 +34,7 @@ pmbootstrap's `init` loops on archived devices (as on the S III Neo), hence devi
   `kernel-mainline` (pmbootstrap's `kernel` setting; `tools/kminilte-image.sh` sets it from
   `KERNEL`); for mainline the DTB is appended to the zImage (`deviceinfo_append_dtb_mainline`).
 - **linux-postmarketos-exynos3470 7.3.6-r4:** the mainline kernel, see below (r1: SMP, PMIC; r2: power off,
-  keys, eMMC vqmmc, TMU, cpufreq; r3: the display through DRM; r4: brightness, GPU; r5: touch; r6: audio playback; r7: capture, jack detection, 16 bit only, UCM; r8: charger, fuel gauge, burn-in protection; r9: Wi-Fi; r10: 1400 MHz with ABB, schedutil; r11: panel DCS fix; r12: PMU, no debug options; r13: arch counter as clocksource).
+  keys, eMMC vqmmc, TMU, cpufreq; r3: the display through DRM; r4: brightness, GPU; r5: touch; r6: audio playback; r7: capture, jack detection, 16 bit only, UCM; r8: charger, fuel gauge, burn-in protection; r9: Wi-Fi; r10: 1400 MHz with ABB, schedutil; r11: panel DCS fix; r12: PMU, no debug options; r13: arch counter as clocksource; r14: vibrator, touch keys).
 - **firmware-samsung-kminilte r102:** its post-install no longer fails on a missing
   `/etc/conf.d/wpa_supplicant` (installed later; NetworkManager doesn't use it).
 - **The image's ext4** (in `tools/kminilte-image.sh`): without `metadata_csum`, `metadata_csum_seed`,
@@ -317,6 +317,15 @@ Mainline, roughly in order (state 2026-11-29):
         CAS fix in the scheduler): K=15 B/Q at 960 frames 0.68 (2 threads, overlap off) -> 0.53
         (overlap on) -> 0.39 (3 threads); at 480 frames 0.79 (+1) -> 0.58 -> 0.42, all clean. The
         session's defaults since device package r109: JACK_PERIOD 480 (10 ms), MDT_THREADS 3.
+- [x] Vibrator and touch keys (r14, device package r110): the vibrator is a DC motor on MOTOR_EN
+      GPM3(2) (no PWM on this board): gpio-vibrator, force-feedback rumble. The touch keys (menu,
+      back) are an ABOV controller at 0x20 on bit-banged I2C (SDA GPM3(0), SCL GPM2(4)), interrupt
+      GPX0(5) with the pull-up (open drain: without it only the power-on interrupt arrives), power
+      TOUCH_KEY_EN GPF0(6), LEDs on LDO33 (dimmed through the voltage), I/O LDO35: mainline's
+      tm2-touchkey, midas variant (the ABOV speaks the S III's protocol). The MDT key relay uses
+      menu (S1 / held: sequencer) and back; kminilte-powerkey inhibits the keys and switches their
+      LEDs off with the screen. The phone has no notification LED; the RT5033's flash (torch) has
+      no mainline driver. Test: tools/kminilte-debug/kbtest.py (rumble, LEDs, key events).
 - [ ] RTC (S2MPU01A): the clock starts at 1970 on every boot; files installed by hand then carry
       1970 and OpenRC's deptree (dated from the image build) ignores new init scripts: touch them
 - [ ] eMMC HS200 (needs the switchable 1.8 V I/O supply: PMIC)

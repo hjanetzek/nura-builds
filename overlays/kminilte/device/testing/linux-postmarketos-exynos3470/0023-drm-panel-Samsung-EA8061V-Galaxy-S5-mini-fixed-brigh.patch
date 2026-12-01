@@ -1,7 +1,7 @@
 From f208fa6491adf675e9101522b9bede1aac5aa46a Mon Sep 17 00:00:00 2001
 From: Hannes Janetzek <hannes.janetzek@gmail.com>
 Date: Sun, 29 Nov 2026 23:54:09 +0100
-Subject: [PATCH 23/43] drm/panel: Samsung EA8061V (Galaxy S5 mini), fixed
+Subject: [PATCH 23/44] drm/panel: Samsung EA8061V (Galaxy S5 mini), fixed
  brightness
 
 720x1280 AMOLED, MIPI DSI video mode, 4 lanes. Init sequence as the

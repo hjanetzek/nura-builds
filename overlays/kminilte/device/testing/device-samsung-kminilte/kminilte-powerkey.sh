@@ -7,7 +7,7 @@
 # the release: the press's length comes from the events' times.
 # The panel through its backlight device: bl_power 4 = DCS display off (the EA8061V driver;
 # brightness 0 alone still glows), also while an application owns the display (DRM master).
-# The touchscreen is inhibited while dark. Run as root (OpenRC service kminilte-powerkey);
+# The touchscreen and the touch keys are inhibited while dark, the key LEDs off. Run as root (OpenRC service kminilte-powerkey);
 # logind ignores the key (logind.conf.d/50-kminilte-powerkey.conf).
 find_input() {	# input device directory by name
 	for d in /sys/class/input/input*; do
@@ -30,8 +30,12 @@ timer=
 screen() {	# on|off
 	# the touchscreen may come later (a probe retry): look it up each time
 	touch=$(find_input cyttsp5)
+	keys=$(find_input tm2-touchkey)
 	if [ "$1" = off ]; then
 		[ -n "$touch" ] && echo 1 > "$touch/inhibited"
+		# the touch keys too, and their LEDs off
+		[ -n "$keys" ] && echo 1 > "$keys/inhibited"
+		echo 0 > /sys/class/leds/tm2-touchkey/brightness 2>/dev/null
 		echo 4 > "$bl/bl_power"
 	else
 		# the framebuffer unblanked too: a console blank leaves the backlight blanked (the
@@ -39,6 +43,8 @@ screen() {	# on|off
 		echo 0 > /sys/class/graphics/fb0/blank 2>/dev/null
 		echo 0 > "$bl/bl_power"
 		[ -n "$touch" ] && echo 0 > "$touch/inhibited"
+		[ -n "$keys" ] && echo 0 > "$keys/inhibited"
+		echo 255 > /sys/class/leds/tm2-touchkey/brightness 2>/dev/null
 	fi
 	logger -t kminilte-powerkey "screen $1"
 }
