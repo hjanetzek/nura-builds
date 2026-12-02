@@ -60,7 +60,7 @@ stop_post() {
 	# to 10 s, then killed; MDT itself ignores SIGTERM)
 	local i=0 p
 	_mdt_pids() { pgrep -x mdt; pgrep -x wireplumber; pgrep -x pipewire; }
-	for p in $(pgrep -f '^/usr/bin/python3 /usr/bin/kminilte-mdt-keys') $(pgrep -x mdt); do
+	for p in $(pgrep -f 'python3 (/usr)?/bin/kminilte-mdt-keys') $(pgrep -x mdt); do
 		kill -9 "$p" 2>/dev/null
 	done
 	for p in $(_mdt_pids); do kill "$p" 2>/dev/null; done

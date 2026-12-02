@@ -24,7 +24,7 @@ if pgrep -x plymouthd >/dev/null; then
 fi
 
 # Another MDT and its key relay (a session started before): stopped (MDT ignores SIGTERM)
-for p in $(pgrep -x mdt) $(pgrep -f '^/usr/bin/python3 /usr/bin/kminilte-mdt-keys'); do kill -9 "$p"; done
+for p in $(pgrep -x mdt) $(pgrep -f 'python3 (/usr)?/bin/kminilte-mdt-keys'); do kill -9 "$p"; done
 
 # PipeWire and WirePlumber for this session (an earlier one stopped)
 command -v pw-jack >/dev/null || { echo "pw-jack missing (apk add pipewire-jack)" >&2; exit 1; }
