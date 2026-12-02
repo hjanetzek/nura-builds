@@ -9,7 +9,8 @@
 #   MDT_ARGS replaces the options ("--headless --audio": no display). The screen goes off after
 #   kminilte-powerkey's timeout as always (burn-in): the power key brings it back.
 # - audio: PipeWire + WirePlumber (the card's Pro Audio profile, device package), a fixed quantum
-#   of JACK_PERIOD frames (default 480, 10 ms), MDT through pw-jack; kminilte-audio chooses the
+#   of JACK_PERIOD frames (default 128, 2.7 ms: MDT's audio block; 480 = 10 ms for more
+#   margin), MDT through pw-jack; kminilte-audio chooses the
 #   output (speaker or headphones, following the jack)
 # - MDT's audio threads (MDT_THREADS, default 3; not persistent in MDT) set over its control port
 #   (UDP 127.0.0.1:5000) once it answers: with MDT's overlapped tail (r111 on) 3 threads take 15
@@ -41,7 +42,7 @@ i=0
 until timeout 3 wpctl inspect @DEFAULT_AUDIO_SINK@ </dev/null >/dev/null 2>&1 || [ $i -ge 20 ]; do
 	sleep 0.5; i=$((i + 1))
 done
-timeout 3 pw-metadata -n settings 0 clock.force-quantum "${JACK_PERIOD:-480}" </dev/null >/dev/null 2>&1
+timeout 3 pw-metadata -n settings 0 clock.force-quantum "${JACK_PERIOD:-128}" </dev/null >/dev/null 2>&1
 
 # the phone's keys to MDT's control port (stopped by the service's stop, or the next start)
 if command -v python3 >/dev/null; then

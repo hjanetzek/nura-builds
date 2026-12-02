@@ -9,9 +9,11 @@ rc_ulimit="-r 95 -l unlimited"
 #export MDT_ARGS="--audio --rotate 90"
 # the panel rotation of MDT's landscape UI (90: as tested; 270, 0, 180)
 #export MDT_ROTATE=90
-# the period/quantum in frames (480 = 10 ms; 960 = 20 ms for more margin). Measured with
-# MicroDexed-touch r111 and 15 instruments: B/Q 0.42 at 480 with 3 threads, 0.39 at 960
-#export JACK_PERIOD=480
+# the period/quantum in frames (default 128 = 2.7 ms, MDT's audio block; multiples of 128 fit it
+# without buffering: 256, 384; 480 = 10 ms for more margin; 64 needs an MDT built with 64-frame
+# blocks). Measured with MicroDexed-touch r116-r118, 3 threads: at 128 a performance ran 5 minutes
+# without xruns (B/Q 0.30, max 0.47), 64 Dexed notes at B/Q ~0.5
+#export JACK_PERIOD=128
 # MDT's audio threads (3; with r110 and older 2 was the sweet spot, the overlap of r111 makes
 # the third pay off)
 #export MDT_THREADS=3
