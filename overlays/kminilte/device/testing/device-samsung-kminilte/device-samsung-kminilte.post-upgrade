@@ -1,0 +1,4 @@
+#!/bin/sh
+# nura-builds: DHCP on rndis0 (unudhcpd.rndis0.confd)
+rc-update -q add unudhcpd.rndis0 boot
+exit 0

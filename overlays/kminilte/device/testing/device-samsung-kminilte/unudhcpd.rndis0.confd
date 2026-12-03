@@ -1,0 +1,5 @@
+# nura-builds: DHCP on the downstream kernel's USB network interface. The Android gadget calls it
+# rndis0, the system's unudhcpd instance is for usb0 only (unudhcpd.<interface>), so after the
+# initramfs nobody answered DHCP on USB. 172.16.42.1: the address rndis0 keeps from the initramfs.
+UNUDHCPD_SERVER=172.16.42.1
+UNUDHCPD_CLIENT=172.16.42.2

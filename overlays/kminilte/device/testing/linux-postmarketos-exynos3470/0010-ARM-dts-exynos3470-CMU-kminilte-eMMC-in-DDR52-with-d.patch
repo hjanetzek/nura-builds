@@ -1,0 +1,172 @@
+From f7064fa71f54562ac013e716ad3d96bb0087041c Mon Sep 17 00:00:00 2001
+From: Hannes Janetzek <hannes.janetzek@gmail.com>
+Date: Sun, 29 Nov 2026 20:43:41 +0100
+Subject: [PATCH 10/47] ARM: dts: exynos3470: CMU; kminilte: eMMC in DDR52 with
+ downstream's timing
+
+The clock tree from the CMU (3470 variant of the 3250 driver) instead of
+fixed clocks: xusbxti 24 MHz, MCT, USB and dw_mmc on CMU clocks.
+
+kminilte's eMMC as downstream: sclk_mmc0 from the MPLL, CIU divider 3,
+CLKSEL drive 2/sample 0 (SDR) and drive 3/sample 2 (DDR). The driver
+puts the first timing cell into the sample field, so the earlier
+<2 0> was swapped; with it, high speed failed the bus width test.
+Now DDR52, 8 bit: 54.8 MB/s read (25 MHz legacy: 19 MB/s); 2.3 GB of
+SYSTEM read back identical to the TWRP backup apart from ext4 mount
+metadata.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ .../boot/dts/samsung/exynos3470-kminilte.dts  | 17 ++++---
+ arch/arm/boot/dts/samsung/exynos3470.dtsi     | 48 ++++++++++++-------
+ 2 files changed, 42 insertions(+), 23 deletions(-)
+
+diff --git a/arch/arm/boot/dts/samsung/exynos3470-kminilte.dts b/arch/arm/boot/dts/samsung/exynos3470-kminilte.dts
+index d79f4017a921..3aeb75ab6372 100644
+--- a/arch/arm/boot/dts/samsung/exynos3470-kminilte.dts
++++ b/arch/arm/boot/dts/samsung/exynos3470-kminilte.dts
+@@ -124,19 +124,22 @@ reboot: syscon-reboot {
+ };
+ 
+ /*
+- * the eMMC: 8 bit, downstream's sample/drive phases (sdr_timing 0x03020000, ddr 0x03030002).
+- * High speed (50 MHz) fails the bus width test (-EIO) so far: 25 MHz legacy timing until the
+- * phases (and the real CIU clock) are sorted out.
++ * the eMMC: 8 bit, as downstream: sclk_mmc0 800 MHz (MPLL), CIU divider 3 (200 MHz), CLKSEL
++ * sdr_timing 0x03020000 (drive 2, sample 0), ddr_timing 0x03030002 (drive 3, sample 2). The
++ * driver puts the first timing cell into the sample field, the second into drive.
+  */
+ &mshc_0 {
+ 	pinctrl-0 = <&sd0_clk &sd0_cmd &sd0_bus1 &sd0_bus4 &sd0_bus8>;
+ 	pinctrl-names = "default";
+ 	vmmc-supply = <&vmmc_emmc>;
++	assigned-clocks = <&cmu CLK_DIV_MMC0>, <&cmu CLK_DIV_MMC0_PRE>;
++	assigned-clock-rates = <800000000>, <800000000>;
+ 	bus-width = <8>;
+ 	non-removable;
+-	max-frequency = <25000000>;
+-	samsung,dw-mshc-ciu-div = <1>;
+-	samsung,dw-mshc-sdr-timing = <2 0>;
+-	samsung,dw-mshc-ddr-timing = <3 2>;
++	cap-mmc-highspeed;
++	max-frequency = <52000000>;
++	samsung,dw-mshc-ciu-div = <3>;
++	samsung,dw-mshc-sdr-timing = <0 2>;
++	samsung,dw-mshc-ddr-timing = <2 3>;
+ 	status = "okay";
+ };
+diff --git a/arch/arm/boot/dts/samsung/exynos3470.dtsi b/arch/arm/boot/dts/samsung/exynos3470.dtsi
+index 648707ce19fd..4278635e5830 100644
+--- a/arch/arm/boot/dts/samsung/exynos3470.dtsi
++++ b/arch/arm/boot/dts/samsung/exynos3470.dtsi
+@@ -6,6 +6,7 @@
+  * Exynos 3250's: GIC, MCT, chip ID, SYSRAM.
+  */
+ 
++#include <dt-bindings/clock/exynos3250.h>
+ #include <dt-bindings/interrupt-controller/arm-gic.h>
+ #include <dt-bindings/interrupt-controller/irq.h>
+ #include <dt-bindings/gpio/gpio.h>
+@@ -52,19 +53,19 @@ cpu3: cpu@3 {
+ 	};
+ 
+ 	/* XXTI/XUSBXTI, 24 MHz: the MCT's clock until there is a clock driver (the CMU's FIN_PLL) */
+-	fin_pll: clock-24m {
++	/* XUSBXTI, 24 MHz: the CMU's fin_pll */
++	xusbxti: clock-xusbxti {
+ 		compatible = "fixed-clock";
+ 		#clock-cells = <0>;
+ 		clock-frequency = <24000000>;
+-		clock-output-names = "fin_pll";
++		clock-output-names = "xusbxti";
+ 	};
+ 
+-	/* sclk_mmc0 as S-Boot sets it (MPLL 800 MHz / 2) */
+-	sclk_mmc0: clock-mmc0 {
++	xxti: clock-xxti {
+ 		compatible = "fixed-clock";
+ 		#clock-cells = <0>;
+-		clock-frequency = <400000000>;
+-		clock-output-names = "sclk_mmc0";
++		clock-frequency = <0>;
++		clock-output-names = "xxti";
+ 	};
+ 
+ 	soc: soc {
+@@ -73,6 +74,26 @@ soc: soc {
+ 		#size-cells = <1>;
+ 		ranges;
+ 
++		/*
++		 * The 3470's CMU (BUS_TOP 0x10030000 plus the CPU block at 0x10044000) has the 3250's
++		 * register layout (downstream regs-clock.h): the 3250 driver, without its CPU power
++		 * register writes. 0x10040000-0x10043fff (ISP) hangs the bus: the driver doesn't touch it.
++		 */
++		cmu: clock-controller@10030000 {
++			compatible = "samsung,exynos3470-cmu";
++			reg = <0x10030000 0x20000>;
++			#clock-cells = <1>;
++			clocks = <&xusbxti>, <&xxti>;
++			clock-names = "xusbxti", "xxti";
++		};
++
++		/* the DMC block: here only the MPLL (DMC + 0x108), which feeds the main block */
++		cmu_dmc: clock-controller@105c0000 {
++			compatible = "samsung,exynos3470-cmu-dmc";
++			reg = <0x105c0000 0x2000>;
++			#clock-cells = <1>;
++		};
++
+ 		sysram@2020000 {
+ 			compatible = "mmio-sram";
+ 			reg = <0x02020000 0x40000>;
+@@ -118,7 +139,7 @@ timer@10050000 {
+ 				     <GIC_SPI 226 IRQ_TYPE_LEVEL_HIGH>,
+ 				     <GIC_SPI 227 IRQ_TYPE_LEVEL_HIGH>,
+ 				     <GIC_SPI 228 IRQ_TYPE_LEVEL_HIGH>;
+-			clocks = <&fin_pll>, <&fin_pll>;
++			clocks = <&cmu CLK_FIN_PLL>, <&cmu CLK_MCT>;
+ 			clock-names = "fin_pll", "mct";
+ 		};
+ 
+@@ -126,8 +147,7 @@ hsotg: usb@12480000 {
+ 			compatible = "samsung,s3c6400-hsotg";
+ 			reg = <0x12480000 0x20000>;
+ 			interrupts = <GIC_SPI 141 IRQ_TYPE_LEVEL_HIGH>;
+-			/* the OTG gate (CLKGATE_IP_FSYS bit 13), set by the bring-up code until a clock driver */
+-			clocks = <&fin_pll>;
++			clocks = <&cmu CLK_USBOTG>;
+ 			clock-names = "otg";
+ 			phys = <&exynos_usbphy 0>;
+ 			phy-names = "usb2-phy";
+@@ -139,7 +159,7 @@ exynos_usbphy: usb-phy@125b0000 {
+ 			reg = <0x125b0000 0x100>;
+ 			samsung,pmureg-phandle = <&pmu_system_controller>;
+ 			/* "ref": XUSBXTI, 24 MHz, as the downstream kernel's ext_xtal */
+-			clocks = <&fin_pll>, <&fin_pll>;
++			clocks = <&cmu CLK_USBOTG>, <&cmu CLK_FIN_PLL>;
+ 			clock-names = "phy", "ref";
+ 			#phy-cells = <1>;
+ 			status = "disabled";
+@@ -163,16 +183,12 @@ pinctrl_0: pinctrl@11400000 {
+ 			interrupts = <GIC_SPI 240 IRQ_TYPE_LEVEL_HIGH>;
+ 		};
+ 
+-		/*
+-		 * dw_mmc channel 0 (the eMMC), as the 3250's mshc_0 (downstream: S3C_PA_HSMMC0, SPI 142,
+-		 * no SMU). Clocks fixed until a clock driver: S-Boot leaves sclk_mmc0 at MPLL / 2 =
+-		 * 400 MHz (CLKDIV_FSYS1 0x0f000001), the gates on.
+-		 */
++		/* dw_mmc channel 0 (the eMMC), as the 3250's mshc_0 (downstream: S3C_PA_HSMMC0, SPI 142, no SMU) */
+ 		mshc_0: mmc@12510000 {
+ 			compatible = "samsung,exynos5420-dw-mshc";
+ 			reg = <0x12510000 0x1000>;
+ 			interrupts = <GIC_SPI 142 IRQ_TYPE_LEVEL_HIGH>;
+-			clocks = <&fin_pll>, <&sclk_mmc0>;
++			clocks = <&cmu CLK_SDMMC0>, <&cmu CLK_SCLK_MMC0>;
+ 			clock-names = "biu", "ciu";
+ 			fifo-depth = <0x80>;
+ 			#address-cells = <1>;
+-- 
+2.56.1
+

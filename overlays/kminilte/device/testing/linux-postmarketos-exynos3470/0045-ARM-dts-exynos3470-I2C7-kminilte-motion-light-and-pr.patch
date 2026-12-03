@@ -1,0 +1,191 @@
+From a3e89f217e78b563251daf2cc5150dde21cc182e Mon Sep 17 00:00:00 2001
+From: Hannes Janetzek <hannes.janetzek@gmail.com>
+Date: Tue, 1 Dec 2026 21:48:49 +0100
+Subject: [PATCH 45/47] ARM: dts: exynos3470: I2C7; kminilte: motion, light and
+ proximity sensors
+
+exynos3470: I2C7 as the 3250's (0x138d0000, SPI 120, gpd0-2/3
+function 3).
+
+kminilte, after downstream's board-kmini-sensor.c (board rev >= 1):
+- I2C7: the InvenSense MPU-6515 at 0x68 (interrupt EINT24 GPX3(0)) and
+  the Alps HSCDTD008A magnetometer at 0x0c, supplies LDO35 (2.8 V) and
+  the 1.8 V rail, mount matrices from downstream's orientation tables
+- bit-banged I2C on GPF2(1)/(2): the Capella CM36686 light/proximity
+  sensor at 0x60 (interrupt GPX2(7), pulled up), its IR LED on LDO34
+  (3.0 V); the heart-rate sensor ADPD142 at 0x64 on the same bus has
+  no mainline driver
+
+Tested: iio devices mpu6515, vcnl4000 (cm36686) and hscdtd008a; with
+the mount matrix the acceleration reads +9.8 m/s2 on z lying face up, on
+x on the left edge, on y upright; proximity 3.6 -> 230-357 covered, the
+illuminance follows.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01FXkgPtVwnAb7GhgWvGh7Jb
+---
+ .../boot/dts/samsung/exynos3470-kminilte.dts  | 75 ++++++++++++++++++-
+ .../boot/dts/samsung/exynos3470-pinctrl.dtsi  |  8 ++
+ arch/arm/boot/dts/samsung/exynos3470.dtsi     | 13 ++++
+ 3 files changed, 95 insertions(+), 1 deletion(-)
+
+diff --git a/arch/arm/boot/dts/samsung/exynos3470-kminilte.dts b/arch/arm/boot/dts/samsung/exynos3470-kminilte.dts
+index bf2699410681..2b179c074ba6 100644
+--- a/arch/arm/boot/dts/samsung/exynos3470-kminilte.dts
++++ b/arch/arm/boot/dts/samsung/exynos3470-kminilte.dts
+@@ -260,7 +260,8 @@ codec {
+ 		};
+ 	};
+ 
+-	/* the codec's fixed supplies (downstream board-kmini-audio.c: always on, no GPIO) */
++	/* the codec's fixed supplies (downstream board-kmini-audio.c: always on, no GPIO); the 1.8 V
++	 * also as the sensors' I/O supply */
+ 	vdd_1v8_codec: regulator-codec-1v8 {
+ 		compatible = "regulator-fixed";
+ 		regulator-name = "VDD_1.8V";
+@@ -370,6 +371,32 @@ vibrator {
+ 		enable-gpios = <&gpm3 2 GPIO_ACTIVE_HIGH>;
+ 	};
+ 
++	/*
++	 * Light and proximity: Capella CM36686 at 0x60 on bit-banged I2C (downstream i2c-gpio 29,
++	 * PROX_HRM_SDA/SCL, shared with the heart-rate sensor ADPD142 at 0x64, no mainline driver),
++	 * interrupt PROXI_INT GPX2(7)
++	 */
++	i2c-sensors {
++		compatible = "i2c-gpio";
++		sda-gpios = <&gpf2 1 (GPIO_ACTIVE_HIGH | GPIO_OPEN_DRAIN)>;
++		scl-gpios = <&gpf2 2 (GPIO_ACTIVE_HIGH | GPIO_OPEN_DRAIN)>;
++		i2c-gpio,delay-us = <2>;
++		#address-cells = <1>;
++		#size-cells = <0>;
++
++		light-sensor@60 {
++			compatible = "capella,cm36686";
++			reg = <0x60>;
++			interrupt-parent = <&gpx2>;
++			interrupts = <7 IRQ_TYPE_EDGE_FALLING>;
++			pinctrl-0 = <&proxi_int>;
++			pinctrl-names = "default";
++			vdd-supply = <&ldo35_reg>;
++			vio-supply = <&vdd_1v8_codec>;
++			vled-supply = <&ldo34_reg>;
++		};
++	};
++
+ 	/* the touch keys' controller power (downstream TOUCH_KEY_EN, board rev >= 6) */
+ 	tk_vcc: regulator-touchkey {
+ 		compatible = "regulator-fixed";
+@@ -676,6 +703,13 @@ ldo33_reg: LDO33 {
+ 				regulator-max-microvolt = <3300000>;
+ 			};
+ 
++			/* the proximity sensor's IR LED (downstream led_a_3v0) */
++			ldo34_reg: LDO34 {
++				regulator-name = "led_a_3v0";
++				regulator-min-microvolt = <3000000>;
++				regulator-max-microvolt = <3000000>;
++			};
++
+ 			/* the sensors' supply (downstream sensor_2v8: light, proximity, the touch keys' I/O) */
+ 			ldo35_reg: LDO35 {
+ 				regulator-name = "sensor_2v8";
+@@ -805,6 +839,39 @@ charger: charger {
+ 	};
+ };
+ 
++/*
++ * Motion sensors on I2C7 (downstream i2c_devs7_rev01, board rev >= 1): the InvenSense MPU-6515
++ * (accelerometer, gyroscope) at 0x68, interrupt EINT24 GPX3(0), and the Alps HSCDTD008A
++ * magnetometer at 0x0c; the mount matrices from downstream's orientation tables
++ */
++&i2c_7 {
++	samsung,i2c-sda-delay = <100>;
++	samsung,i2c-max-bus-freq = <400000>;
++	status = "okay";
++
++	imu@68 {
++		compatible = "invensense,mpu6515";
++		reg = <0x68>;
++		interrupt-parent = <&gpx3>;
++		interrupts = <0 IRQ_TYPE_EDGE_RISING>;
++		vdd-supply = <&ldo35_reg>;
++		vddio-supply = <&vdd_1v8_codec>;
++		mount-matrix = "-1", "0", "0",
++			       "0", "1", "0",
++			       "0", "0", "-1";
++	};
++
++	magnetometer@c {
++		compatible = "alps,hscdtd008a";
++		reg = <0x0c>;
++		avdd-supply = <&ldo35_reg>;
++		dvdd-supply = <&vdd_1v8_codec>;
++		mount-matrix = "0", "-1", "0",
++			       "1", "0", "0",
++			       "0", "0", "1";
++	};
++};
++
+ /* the touch controller: Cypress CYTTSP5 (TT21000 family) at 0x24, interrupt GPX3(5); no reset pin */
+ &i2c_3 {
+ 	samsung,i2c-sda-delay = <100>;
+@@ -856,6 +923,12 @@ wlan_sdio_nc: wlan-sdio-nc-pins {
+ 
+ &pinctrl_1 {
+ 	/* the ABOV's interrupt output is open drain: without the pull-up the line stays low */
++	proxi_int: proxi-int-pins {
++		samsung,pins = "gpx2-7";
++		samsung,pin-function = <EXYNOS_PIN_FUNC_EINT>;
++		samsung,pin-pud = <EXYNOS_PIN_PULL_UP>;
++	};
++
+ 	touchkey_int: touchkey-int-pins {
+ 		samsung,pins = "gpx0-5";
+ 		samsung,pin-function = <EXYNOS_PIN_FUNC_EINT>;
+diff --git a/arch/arm/boot/dts/samsung/exynos3470-pinctrl.dtsi b/arch/arm/boot/dts/samsung/exynos3470-pinctrl.dtsi
+index ab6c2f4fad8a..52b8ddcd2940 100644
+--- a/arch/arm/boot/dts/samsung/exynos3470-pinctrl.dtsi
++++ b/arch/arm/boot/dts/samsung/exynos3470-pinctrl.dtsi
+@@ -139,6 +139,14 @@ i2c1_bus: i2c1-bus-pins {
+ 		samsung,pin-drv = <EXYNOS4_PIN_DRV_LV1>;
+ 	};
+ 
++	/* the sensors' I2C (downstream i2c7), as the 3250 */
++	i2c7_bus: i2c7-bus-pins {
++		samsung,pins = "gpd0-2", "gpd0-3";
++		samsung,pin-function = <EXYNOS_PIN_FUNC_3>;
++		samsung,pin-pud = <EXYNOS_PIN_PULL_UP>;
++		samsung,pin-drv = <EXYNOS4_PIN_DRV_LV1>;
++	};
++
+ 	/* the charger PMIC's I2C (downstream IF_PMIC_SDA/SCL, i2c6), as the 3250 */
+ 	i2c6_bus: i2c6-bus-pins {
+ 		samsung,pins = "gpc1-3", "gpc1-4";
+diff --git a/arch/arm/boot/dts/samsung/exynos3470.dtsi b/arch/arm/boot/dts/samsung/exynos3470.dtsi
+index 8c6a3baf1a6f..b55c4677421d 100644
+--- a/arch/arm/boot/dts/samsung/exynos3470.dtsi
++++ b/arch/arm/boot/dts/samsung/exynos3470.dtsi
+@@ -362,6 +362,19 @@ i2c_6: i2c@138c0000 {
+ 			status = "disabled";
+ 		};
+ 
++		i2c_7: i2c@138d0000 {
++			compatible = "samsung,s3c2440-i2c";
++			reg = <0x138d0000 0x100>;
++			interrupts = <GIC_SPI 120 IRQ_TYPE_LEVEL_HIGH>;
++			clocks = <&cmu CLK_I2C7>;
++			clock-names = "i2c";
++			pinctrl-names = "default";
++			pinctrl-0 = <&i2c7_bus>;
++			#address-cells = <1>;
++			#size-cells = <0>;
++			status = "disabled";
++		};
++
+ 		/* the audio block's pins: gpz (downstream EXYNOS4_PA_GPIO3), as the 4x12's pinctrl_2 */
+ 		pinctrl_2: pinctrl@3860000 {
+ 			compatible = "samsung,exynos3470-pinctrl";
+-- 
+2.56.1
+

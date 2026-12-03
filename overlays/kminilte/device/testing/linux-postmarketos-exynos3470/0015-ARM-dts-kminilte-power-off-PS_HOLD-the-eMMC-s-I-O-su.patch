@@ -1,0 +1,61 @@
+From dad1545c334a9ac484a1041d30ed0c34dc43ad58 Mon Sep 17 00:00:00 2001
+From: Hannes Janetzek <hannes.janetzek@gmail.com>
+Date: Sun, 29 Nov 2026 22:21:05 +0100
+Subject: [PATCH 15/47] ARM: dts: kminilte: power off (PS_HOLD), the eMMC's I/O
+ supply on LDO4
+
+- syscon-poweroff on PS_HOLD_CONTROL (PMU + 0x330c, its reset value
+  0x5200), as exynos-syscon-restart.dtsi: poweroff turns the phone off
+  (the USB device disappears after the shutdown).
+- vqmmc-supply = LDO4 (vddq_mmc, downstream's range 1.8-3.3 V): the MMC
+  core now really switches the signal voltage, LDO4 runs at 1.8 V in
+  DDR52 (before, 1.8 V was only claimed and the rail stayed at 2.8 V).
+  RADIO reads back with its checksum, 58.7 MB/s.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01FXkgPtVwnAb7GhgWvGh7Jb
+---
+ arch/arm/boot/dts/samsung/exynos3470-kminilte.dts | 11 +++++++++++
+ 1 file changed, 11 insertions(+)
+
+diff --git a/arch/arm/boot/dts/samsung/exynos3470-kminilte.dts b/arch/arm/boot/dts/samsung/exynos3470-kminilte.dts
+index 1710f0be3631..7bfb1452c5bc 100644
+--- a/arch/arm/boot/dts/samsung/exynos3470-kminilte.dts
++++ b/arch/arm/boot/dts/samsung/exynos3470-kminilte.dts
+@@ -127,6 +127,13 @@ reboot: syscon-reboot {
+ 		mask = <0x1>;
+ 		value = <0x1>;
+ 	};
++
++	/* PS_HOLD low (PS_HOLD_CONTROL back to its reset value), as exynos-syscon-restart.dtsi */
++	poweroff: syscon-poweroff {
++		compatible = "syscon-poweroff";
++		offset = <0x330c>;
++		mask = <0x5200>;
++	};
+ };
+ 
+ /*
+@@ -138,6 +145,7 @@ &mshc_0 {
+ 	pinctrl-0 = <&sd0_clk &sd0_cmd &sd0_bus1 &sd0_bus4 &sd0_bus8>;
+ 	pinctrl-names = "default";
+ 	vmmc-supply = <&vmmc_emmc>;
++	vqmmc-supply = <&ldo4_reg>;
+ 	assigned-clocks = <&cmu CLK_DIV_MMC0>, <&cmu CLK_DIV_MMC0_PRE>;
+ 	assigned-clock-rates = <800000000>, <800000000>;
+ 	bus-width = <8>;
+@@ -222,8 +230,11 @@ ldo3_reg: LDO3 {
+ 				regulator-always-on;
+ 			};
+ 
++			/* the eMMC's (and its pads') I/O supply: 1.8 V for DDR52/HS200, 3.3 V at power up */
+ 			ldo4_reg: LDO4 {
+ 				regulator-name = "vddq_mmc";
++				regulator-min-microvolt = <1800000>;
++				regulator-max-microvolt = <3300000>;
+ 				regulator-always-on;
+ 			};
+ 
+-- 
+2.56.1
+

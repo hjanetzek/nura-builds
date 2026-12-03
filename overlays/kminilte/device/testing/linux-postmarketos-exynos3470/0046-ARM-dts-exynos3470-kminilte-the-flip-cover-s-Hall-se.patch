@@ -1,0 +1,63 @@
+From 77b80b24601059be7ce7da8b58d2ab7df25ca353 Mon Sep 17 00:00:00 2001
+From: Hannes Janetzek <hannes.janetzek@gmail.com>
+Date: Tue, 1 Dec 2026 21:56:32 +0100
+Subject: [PATCH 46/47] ARM: dts: exynos3470-kminilte: the flip cover's Hall
+ sensor as a lid switch
+
+GPX0(2) (downstream GPIO_HALL_SENSOR_INT, no pull, low with a magnet),
+in gpio-keys as SW_LID, a wakeup source.
+
+Tested with a magnet: the line toggles, 30 interrupts in a minute.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01FXkgPtVwnAb7GhgWvGh7Jb
+---
+ .../boot/dts/samsung/exynos3470-kminilte.dts   | 18 +++++++++++++++++-
+ 1 file changed, 17 insertions(+), 1 deletion(-)
+
+diff --git a/arch/arm/boot/dts/samsung/exynos3470-kminilte.dts b/arch/arm/boot/dts/samsung/exynos3470-kminilte.dts
+index 2b179c074ba6..0899cdd35be7 100644
+--- a/arch/arm/boot/dts/samsung/exynos3470-kminilte.dts
++++ b/arch/arm/boot/dts/samsung/exynos3470-kminilte.dts
+@@ -168,7 +168,7 @@ map3 {
+ 	/* the keys, as downstream board-kmini-input.c (power through the PMIC's ONOB line) */
+ 	gpio-keys {
+ 		compatible = "gpio-keys";
+-		pinctrl-0 = <&key_power &key_home &key_volume>;
++		pinctrl-0 = <&key_power &key_home &key_volume &hall_int>;
+ 		pinctrl-names = "default";
+ 
+ 		key-power {
+@@ -200,6 +200,16 @@ key-volume-down {
+ 			linux,code = <KEY_VOLUMEDOWN>;
+ 			debounce-interval = <10>;
+ 		};
++
++		/* the flip cover's magnet (downstream GPIO_HALL_SENSOR_INT, low with the cover closed) */
++		switch-lid {
++			label = "Flip cover";
++			gpios = <&gpx0 2 GPIO_ACTIVE_LOW>;
++			linux,input-type = <EV_SW>;
++			linux,code = <SW_LID>;
++			debounce-interval = <15>;
++			wakeup-source;
++		};
+ 	};
+ 
+ 	/* the mic bias supplies (downstream GPIO_MAIN/SUB_MIC_BIAS_EN, GPM4(7)/(6)) */
+@@ -923,6 +933,12 @@ wlan_sdio_nc: wlan-sdio-nc-pins {
+ 
+ &pinctrl_1 {
+ 	/* the ABOV's interrupt output is open drain: without the pull-up the line stays low */
++	hall_int: hall-int-pins {
++		samsung,pins = "gpx0-2";
++		samsung,pin-function = <EXYNOS_PIN_FUNC_EINT>;
++		samsung,pin-pud = <EXYNOS_PIN_PULL_NONE>;
++	};
++
+ 	proxi_int: proxi-int-pins {
+ 		samsung,pins = "gpx2-7";
+ 		samsung,pin-function = <EXYNOS_PIN_FUNC_EINT>;
+-- 
+2.56.1
+

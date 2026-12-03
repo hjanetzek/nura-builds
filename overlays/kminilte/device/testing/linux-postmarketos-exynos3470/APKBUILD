@@ -1,0 +1,164 @@
+# nura-builds overlay (overlays/kminilte): mainline for the Samsung Galaxy S5 mini (Exynos 3470),
+# v7.3.6 with the bring-up series from ~/bastel/github/linux-exynos3470 (branch exynos3470,
+# git format-patch v7.3.6..exynos3470). See docs/samsung-kminilte.md.
+# Kernel config: exynos_defconfig plus the bring-up options (the working config of that tree,
+# including CONFIG_DEBUG_KMINILTE_BRINGUP: phase stripes on the splash screen, the seclog console)
+maintainer=""
+pkgname=linux-postmarketos-exynos3470
+pkgver=7.3.6
+pkgrel=17
+pkgdesc="Mainline kernel for the Samsung Galaxy S5 mini (Exynos 3470), bring-up"
+arch="armv7"
+_carch="arm"
+_flavor="${pkgname#linux-}"
+url="https://kernel.org"
+license="GPL-2.0-only"
+options="!strip !check !tracedeps pmb:cross-native"
+makedepends="
+	bison
+	clang
+	elfutils-dev
+	findutils
+	flex
+	linux-headers
+	lld
+	llvm
+	openssl-dev
+	perl
+	postmarketos-installkernel
+	python3
+	xz
+	zstd
+"
+
+_config="config-$_flavor.$arch"
+source="
+	https://cdn.kernel.org/pub/linux/kernel/v${pkgver%%.*}.x/linux-$pkgver.tar.xz
+	$_config
+	0001-serial-earlycon-ramcon-an-early-console-into-a-RAM-b.patch
+	0002-ARM-COMMAND_LINE_SIZE-2048.patch
+	0003-ARM-dts-samsung-exynos3470-and-the-Galaxy-S5-mini-km.patch
+	0004-ARM-kminilte-bring-up-S-Boot-s-MMU-off-at-zImage-ent.patch
+	0005-ARM-kminilte-USB-networking-dwc2-the-USB2-PHY-the-MU.patch
+	0006-ARM-dts-pinctrl-exynos3470-pin-controllers-eMMC-MUIC.patch
+	0007-kminilte-bring-up-timer-DT-diagnosis-rows-early-secl.patch
+	0008-clk-samsung-exynos3250-Exynos-3470-variant.patch
+	0009-pinctrl-samsung-exynos3470-mask-the-EINTs-before-req.patch
+	0010-ARM-dts-exynos3470-CMU-kminilte-eMMC-in-DDR52-with-d.patch
+	0011-kminilte-bring-up-drop-the-MUIC-hack.patch
+	0012-ARM-exynos-Exynos-3470-secondary-CPU-boot-as-the-325.patch
+	0013-ARM-dts-exynos3470-i2c_0-the-PMIC-s-bus-kminilte-ena.patch
+	0014-mfd-regulator-samsung-S2MPU01A-Exynos-3470-kminilte-.patch
+	0015-ARM-dts-kminilte-power-off-PS_HOLD-the-eMMC-s-I-O-su.patch
+	0016-ARM-dts-kminilte-gpio-keys-power-home-volume.patch
+	0017-thermal-exynos-Exynos-3470-TMU-kminilte-CPU-thermal-.patch
+	0018-clk-samsung-exynos3250-Exynos-3470-CPU-clock-APLL-an.patch
+	0019-regulator-s2mps11-S2MPU01A-BUCK1-4-through-the-DVS-t.patch
+	0020-ARM-dts-exynos3470-CPU-clocks-kminilte-cpufreq-500-1.patch
+	0021-ARM-dts-kminilte-thermal-trips-as-downstream-95-100-.patch
+	0022-drm-bridge-samsung-dsim-Exynos-3250-3470-PLL-as-down.patch
+	0023-drm-panel-Samsung-EA8061V-Galaxy-S5-mini-fixed-brigh.patch
+	0024-ARM-dts-exynos3470-FIMD-DSIM-MIPI-PHY-sysreg-kminilt.patch
+	0025-drm-panel-ea8061v-brightness-as-a-backlight-65-level.patch
+	0026-ARM-dts-exynos3470-G3D-power-domain-and-the-Mali-400.patch
+	0027-Input-cyttsp5-drop-stale-completions-before-each-com.patch
+	0028-ARM-dts-exynos3470-I2C3-kminilte-the-CYTTSP5-touchsc.patch
+	0029-pinctrl-samsung-exynos3470-the-audio-block-s-gpz-pin.patch
+	0030-soc-clk-samsung-Exynos-3470-PMU-clkout-3250-CMU-s-sc.patch
+	0031-ARM-dts-exynos3470-PDMA-AUDSS-I2S0-I2C1-kminilte-WM1.patch
+	0032-mfd-wm8994-jd_ext_cap-and-micd_lvl_sel-from-the-devi.patch
+	0033-ASoC-samsung-midas_wm1811-kminilte-16-bit-samples-on.patch
+	0034-drm-panel-samsung-ea8061v-display-off-while-the-back.patch
+	0035-Input-cyttsp5-power-cycle-the-controller-when-there-.patch
+	0036-ARM-dts-exynos3470-I2C6-kminilte-RT5033-charger-and-.patch
+	0037-ARM-dts-exynos3470-dw_mmc-channel-1-kminilte-BCM4334.patch
+	0038-soc-samsung-exynos3470-abb-the-ARM-cores-adaptive-bo.patch
+	0039-ARM-dts-exynos3470-kminilte-1400-MHz-with-the-ARM-bo.patch
+	0040-drm-panel-samsung-ea8061v-DCS-commands-from-the-back.patch
+	0041-ARM-dts-exynos3470-the-cores-PMU.patch
+	0042-clocksource-drivers-arm_arch_timer-no-vDSO-with-arm-.patch
+	0043-ARM-dts-exynos3470-the-architected-timer-s-physical-.patch
+	0044-ARM-dts-exynos3470-kminilte-vibrator-and-touch-keys.patch
+	0045-ARM-dts-exynos3470-I2C7-kminilte-motion-light-and-pr.patch
+	0046-ARM-dts-exynos3470-kminilte-the-flip-cover-s-Hall-se.patch
+	0047-drm-exynos-drm-bridge-samsung-dsim-keep-the-display-.patch
+"
+builddir="$srcdir/linux-$pkgver"
+
+prepare() {
+	default_prepare
+	cp -v "$srcdir/$_config" .config
+}
+
+build() {
+	unset LDFLAGS
+	make ARCH="$_carch" LLVM=1 olddefconfig
+	make ARCH="$_carch" LLVM=1 \
+		KBUILD_BUILD_VERSION="$((pkgrel + 1 ))-postmarketOS"
+}
+
+package() {
+	mkdir -p "$pkgdir"/boot
+	make zinstall modules_install dtbs_install \
+		ARCH="$_carch" \
+		LLVM=1 \
+		INSTALL_MOD_STRIP=1 \
+		INSTALL_PATH="$pkgdir"/boot \
+		INSTALL_MOD_PATH="$pkgdir"/usr \
+		INSTALL_DTBS_PATH="$pkgdir/boot/dtbs"
+
+	install -D "$builddir"/include/config/kernel.release \
+		"$pkgdir/usr/share/kernel/$_flavor/kernel.release"
+}
+
+sha512sums="
+2fe38d23748aaf916a15e57b1e3ac44191d70a1cd006dc1a1fc2e2ae4827275bc36cecf2a3d45e11cc979da85ab33cbfbc8d1270da3738929fa8032527a410ff  linux-7.3.6.tar.xz
+4915477e998db006467f22ef56a26089f34c05c3df08feee6b37bdb3fa24e497735d5cd91a97ba8bf85e5c18950f9bbda998b94c713a7e6cf7ef40f1b105ab3e  config-postmarketos-exynos3470.armv7
+2b98f058ae43bc9697ebb9ad767fcdffb2fa3d50112981f626a648191639e34a188f5ace295e3f9c3b170d99afc8182781ce3e208c9908417908a96e47e90521  0001-serial-earlycon-ramcon-an-early-console-into-a-RAM-b.patch
+5b09e663697229331ef8c4ba820fd5291d1070af7416f5050c581911ff1aa0e7cab67d5a7e72cc5788ab4d1f42fbc1d9617edde139d110ed6498db5efd676bf9  0002-ARM-COMMAND_LINE_SIZE-2048.patch
+bfadd0a47cb6ff66fc4655c21d78eb7a00627a21e0a55c4a17a8c9064ee0d83a16d69281147d5b03a9a9a08de5231c3d8aea0aec11b1acc6048856a06561babb  0003-ARM-dts-samsung-exynos3470-and-the-Galaxy-S5-mini-km.patch
+c891790c633b15a711198f26ae0544b0620b2165a2d2eb4f3e2d079480e18b2f68f2d9528cdc5df3a1fe193ce6c47f0d535f4503a6a595f58463a85951ed7e27  0004-ARM-kminilte-bring-up-S-Boot-s-MMU-off-at-zImage-ent.patch
+545fa401cc45aea71dd67d8680aca8c805dec0a4bfc6d53905b993c006ed25453115d30bc09bb20e4589a90fb4493b2b5f415f935934c64709ef5733f4486bfc  0005-ARM-kminilte-USB-networking-dwc2-the-USB2-PHY-the-MU.patch
+52c45393e2f3815bb6196737ab0b596ff559215f498a8fe1b84151f6f3d77862214c3dcc8a9bde78c6db41787b8b96f844147782808304226a1a7868bcbc514b  0006-ARM-dts-pinctrl-exynos3470-pin-controllers-eMMC-MUIC.patch
+78c55b1cd4804c27ca64e4cfd72d9d68715cc0b5ae254a8653f7374c8b37bd3cc290220d0e10058e39170f6b361c7299e25b8a45bc190f8c0a492edfc6d8efd8  0007-kminilte-bring-up-timer-DT-diagnosis-rows-early-secl.patch
+7e9d5b87855623ac25ef8871acfadf06f555f82dbc211c6976be3e569885c8003698f8d3dc58509279b4a60a2b1ed5cd976eacef7efe56ddc64c58eeac3349a8  0008-clk-samsung-exynos3250-Exynos-3470-variant.patch
+bda72350d2397b20b3008399e6e7706ff21ac8e349881fd1fa876805c6e99da17c7fa8616f9c8e05940e9246c61f8e6939dfca7caf3372dc64edd48ffc22b1fe  0009-pinctrl-samsung-exynos3470-mask-the-EINTs-before-req.patch
+ddd5fabb5b29f6a16fa01d488557c280654b05aa5422aeae1f5be546eb1367e041e17d5a3ca18563060ab3416c9ffff7e05ee1184e757861f6aaa58d062eb23d  0010-ARM-dts-exynos3470-CMU-kminilte-eMMC-in-DDR52-with-d.patch
+dee99bf34529148059f7d43ba27d519a33989bafa1fc61fb897c2526b072a7c20e949a9d42a639529627c6addccb2193e64398ea5c73033b82ba9da2e189ec45  0011-kminilte-bring-up-drop-the-MUIC-hack.patch
+c776a00a150b7382475309a7e7a13be0c15f448dd7d7aca9bcc9e3cfae6abd92a188bedec9178ae8a0344a47930414b820d4ca14081065ec4d53481db02b8a12  0012-ARM-exynos-Exynos-3470-secondary-CPU-boot-as-the-325.patch
+d8510b8196b32a65f0abc392fdf4fd9fdbeccd111715c1f784dda32ff9b3a0e37334231d7671885bb359a1c7600bf84315fa92502d1c2b2f9812afc5513fa1f4  0013-ARM-dts-exynos3470-i2c_0-the-PMIC-s-bus-kminilte-ena.patch
+24be30669fb5cc2f75f0f1d745af1e2f1a3d71a5c8e77e7bf813a3621e2428726c65649b5fa0b265aa1580b3c49c7d6768b625fa3cb9ce35873138a3ea64877a  0014-mfd-regulator-samsung-S2MPU01A-Exynos-3470-kminilte-.patch
+75ae81191dea21ddac9b9127162564692daee90be8976a3ab777a15da6be88d327f97edd5c199ba7aa8b0ca1a0eb13f6773cec71342924269ed3403e57eab555  0015-ARM-dts-kminilte-power-off-PS_HOLD-the-eMMC-s-I-O-su.patch
+41b78e0be71b8378c1be854942671a92138afe2a8fd9e80373d2739a2c254dcb077551fe66594010bc4d7679e9ed246cc8e48d3c6a6ebf2cdd884b7202589f3a  0016-ARM-dts-kminilte-gpio-keys-power-home-volume.patch
+c6120bd129b1a45feec24602870a39347bc4fb6e322658ce5c05ae58e7ab17a7a5673b31a8e711cdef51f3030c2761a51e2c4a9615c687fd7eecc165005dd648  0017-thermal-exynos-Exynos-3470-TMU-kminilte-CPU-thermal-.patch
+0f3879c211dc6cdd0e23a5d8bf20dc45744e5f6230691ccb62451e6bdfffc4ff4b3eedc2c7bb0c7ba8c7bac43018189dbf54756351f532d2298ab80a1efbd490  0018-clk-samsung-exynos3250-Exynos-3470-CPU-clock-APLL-an.patch
+087ef3f91b026b23a292a8cba4e1c3ec8809dd8fa6360824da8675568897fccd286f48585922ceb4c9d735cf3de11b72c50fb914748fb1d997881be55223864e  0019-regulator-s2mps11-S2MPU01A-BUCK1-4-through-the-DVS-t.patch
+298871d6d62ad0aa4c9a43b2533b6a5d1776a3f0eedc4057b00c359bf037a72f626f7f95d8586ba19c96c8157b20d312fbb3bef9e07709849a744163e5a7cdf1  0020-ARM-dts-exynos3470-CPU-clocks-kminilte-cpufreq-500-1.patch
+45bb426900cf728fbef50772850d32a88d6d3598124ab77a8e6c9f1068412008cbed7b47aa0f2fec8e4cbb62a384d172e5bcd9bc0615263ae6506423afaa7931  0021-ARM-dts-kminilte-thermal-trips-as-downstream-95-100-.patch
+ee61d0e166daa6ae3073e4cf84dc2a40088a81d6c7f9627d7267b8ce3d1679b3709e65dfb8c20f124b4afe4d90dc5511c43b2a32e80cce0d5b506c970ee02271  0022-drm-bridge-samsung-dsim-Exynos-3250-3470-PLL-as-down.patch
+a17f269e0b8d7415fff14e20a7e6578d4f549cbd58f56d62c4bee942758088f785debfa3040e0803dd20377d3bdeaababae546f7f2fba8edd744063d27dad7bb  0023-drm-panel-Samsung-EA8061V-Galaxy-S5-mini-fixed-brigh.patch
+c0dea56a2945baa365d6503d2db0026ba682f0ab8eba7bed8056eb49b47dbc394b25444323fe00c083d28ec3e6da7ac3b726fb5ac64ad382f13fbd8008cf70b6  0024-ARM-dts-exynos3470-FIMD-DSIM-MIPI-PHY-sysreg-kminilt.patch
+076a142c308d6394046c008e07d00ee8a856ee992ea717a881e8036ac65e4b0f32f91978b10f7ceb10aba1edd9b8bc385ef90ffbf8b2357da0502114945abb1f  0025-drm-panel-ea8061v-brightness-as-a-backlight-65-level.patch
+72ce94b263266c1bd38cea3ed5dba9469fccfc5bef03fc5fc1ca7585281a3843dacd021119b36872f3bb6bf01318279605cd0374087aba19148c2670a07c2e0b  0026-ARM-dts-exynos3470-G3D-power-domain-and-the-Mali-400.patch
+7f4ae2f425b61cf8a91deb50c764af9ff40f995900ad7cf679a19c34215b559a7868382047e5698efecdbf876de594112731822ae6a108a6b03be9690ebaf85d  0027-Input-cyttsp5-drop-stale-completions-before-each-com.patch
+686dca57f1fb06f3c4677bf1f0d09d15a7af8ca269e639194e14cc514f4eb212b20f556fd3a703a6a2ec6709f99fdbb12ceb624852b0143f1462c0872677c5f4  0028-ARM-dts-exynos3470-I2C3-kminilte-the-CYTTSP5-touchsc.patch
+68a20e0b4d9756ee96a5f236247e7aa4b3d3f4bb0fef28c356e8831e3b5c59144de8090afe3f97335ced6ee81535a86f56a0ad3af926f57a11e35b8f79461eb1  0029-pinctrl-samsung-exynos3470-the-audio-block-s-gpz-pin.patch
+af2da50163055f0400d3773ea11acc1d8b05f98b5953c1b1b93adee438942369aa84c0fc6753ba58a8390f2b1ce6c3798c208ae7d4459cd274b548c328b9acc1  0030-soc-clk-samsung-Exynos-3470-PMU-clkout-3250-CMU-s-sc.patch
+0df911b89a120c1ce83eafab8ff8c61c8ff12c3a28bdd4d27653ce7cf742f3a25c05858fab01b2c587dd2ab45571cffeba25df4efe1ae843e4a995862002c077  0031-ARM-dts-exynos3470-PDMA-AUDSS-I2S0-I2C1-kminilte-WM1.patch
+2fc72cb7d30149f9b973ebd463bc9695d2529968e81ff286bc1ce36d70af21822c076e71160648e0bb3f8cbd55ef40d8c184287c07ea76e8d54262b59f5bd6f1  0032-mfd-wm8994-jd_ext_cap-and-micd_lvl_sel-from-the-devi.patch
+e2e93b34ab25a4e13189eb2c524c15528e133392e41b704ca6b197b57aa77c405b475e2d7b321e5e2db80f7d7a91cac2109612e5d1af21e589fc7505f3f1e845  0033-ASoC-samsung-midas_wm1811-kminilte-16-bit-samples-on.patch
+cf3f4c7c88a7dbe8cdf32844a3034c37ac9d3f4e9f645c419215cdd2386f7dfebaa684c9613396e673428b5752a8cd1ff2adf129ab1ffc47fa3e76037e0095ee  0034-drm-panel-samsung-ea8061v-display-off-while-the-back.patch
+a69a531b53bf23678157da39d23ef73bc1e375821b368df80967cb453a5437b3f30e593e9a373abf68fb572e696d8c98c5e85352838002e8784a8d893c879878  0035-Input-cyttsp5-power-cycle-the-controller-when-there-.patch
+da57d78c7925b49e6ddab52c5f7d152a575ecd575538ee04bcdb62614ee471baa55c6dd802c6884372d1f5e7896366b77be36eb29af1e91aa9a833ba1c829af1  0036-ARM-dts-exynos3470-I2C6-kminilte-RT5033-charger-and-.patch
+c6694b0db109594e9c57076c8c940065f618a60cc5e5ff4a6b9ac674e986edc47f2ce1415f5bdff515a2f5aa364714651f62597a34faf4178a694599f4926f02  0037-ARM-dts-exynos3470-dw_mmc-channel-1-kminilte-BCM4334.patch
+08f3bc28ffaa5144de018ebfe40eb934a90ddb491ab7b54bb39f0635bc977ce9d26e4064f0d6362b28b7c8966b50cc44e7cbfbab6b7088e8e6b9daccd6e54d86  0038-soc-samsung-exynos3470-abb-the-ARM-cores-adaptive-bo.patch
+b60df5175acf2b339a31b597771941d39ea059cb2c6c8a5949e2374ca8397fb4ac92f9c1890211cab26df361db3f2517dbf930272aa9806a63805dffde430c3e  0039-ARM-dts-exynos3470-kminilte-1400-MHz-with-the-ARM-bo.patch
+f8d64f09dfd8f5a511b5656146220395868f5f6c6ebd701c30e89227f7f360ce3718610662ed7125514b89f9699aad7bf6053b4e22a6013dcce561f2b6c7fd33  0040-drm-panel-samsung-ea8061v-DCS-commands-from-the-back.patch
+ffe231053a3a98bc5f97e0d29cd68772d43cee165b3c2ae942287e46e3018df2d7578ee667ee84157ade6d2e4ff87fa23368f8c191caa872173e199652241562  0041-ARM-dts-exynos3470-the-cores-PMU.patch
+1fd17ad970a48f945bf2c84ae17f71e3095f494c8726c9ce9512a7355a1d7fdc983adf7d86e2ae93d0516eb51628cc73713428c950d38e685a31c6ec2a9af328  0042-clocksource-drivers-arm_arch_timer-no-vDSO-with-arm-.patch
+8a8a07bb139fb33bdb32add43a464eb52655715e7eaac80a0d0b28c4ce5c6a1aab5749f0aaa4f45e7a233aef9af12bfbb38523f084595e784b1127ff588b97a8  0043-ARM-dts-exynos3470-the-architected-timer-s-physical-.patch
+f8de386824e31390b74f9ddd671f45361e733b1ee5584c1a90371d746b05c867b2cbe614b8948d27a0721b31ca9242225043a94e8a1f9366ecdc3f2d889950b9  0044-ARM-dts-exynos3470-kminilte-vibrator-and-touch-keys.patch
+bdeb67525be724ab20ad7b448e5f12bc1e551124d378f57000e85366a3bceb272d77d9621b0828958ecec8a2305ab23946ee7a15f6f667a031d1a8c2e708a110  0045-ARM-dts-exynos3470-I2C7-kminilte-motion-light-and-pr.patch
+feee79c6ff2b48acf65377b95ec26a81a572a62fff6eaa6aa33a650d6adaf012b9af3fc8fba5759c01588f04c1c383e56ad9ec82e4a1342d7fdaf70dae0a1c96  0046-ARM-dts-exynos3470-kminilte-the-flip-cover-s-Hall-se.patch
+8a629ed06400c43b341ffe5478211d3ab4946d0d37291ace58be65185c4d4b72a03951e3b3710017eab1b8f22ee3006800156a19ffc1cca16cfb8364151cbf5b  0047-drm-exynos-drm-bridge-samsung-dsim-keep-the-display-.patch
+"

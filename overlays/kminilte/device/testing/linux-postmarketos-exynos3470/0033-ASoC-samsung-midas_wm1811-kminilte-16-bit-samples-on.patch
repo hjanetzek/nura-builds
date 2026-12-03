@@ -1,0 +1,110 @@
+From 0a03141b1fc8eca2ac55a871318840096b17ae7d Mon Sep 17 00:00:00 2001
+From: Hannes Janetzek <hannes.janetzek@gmail.com>
+Date: Mon, 30 Nov 2026 01:25:01 +0100
+Subject: [PATCH 33/47] ASoC: samsung: midas_wm1811: kminilte: 16-bit samples
+ only; kminilte DT jack options
+
+On the Galaxy S5 mini (Exynos 3470) 24-bit playback comes out garbled.
+With the codec as clock master at 256 fs the frame has 51 BCLKs (and
+48.19 kHz); with 384 fs the frame is right (48 BCLKs, I2SMOD BLC/BLCP 24,
+RFS 384, BFS 48, codec 24-bit word length, measured 440.03 Hz), but the
+samples still arrive scrambled in a 10-sample pattern (THD+N about 0 dB
+in a loopback recording). 16 bits are clean (THD+N -51 dB, limited by
+the recording setup). PipeWire picks S24_32 when offered: restrict the
+card to S16_LE, through a compatible of its own ("samsung,kminilte-
+audio", falling back to midas-audio), so that the Midas boards keep
+their formats.
+
+kminilte DT: that compatible; the WM1811's wlf,jd-ext-cap and
+wlf,micd-lvl-sel = 0x87 as downstream.
+
+Tested: S24 refused, PipeWire runs the sink as S16LE; jack insertion
+and removal reported; mic detection runs with MICBIAS2 (the only
+headset at hand has a broken mic contact: open circuit, buttons not
+testable).
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01FXkgPtVwnAb7GhgWvGh7Jb
+---
+ .../bindings/sound/samsung,midas-audio.yaml   |  9 ++++++++-
+ .../boot/dts/samsung/exynos3470-kminilte.dts  |  5 ++++-
+ sound/soc/samsung/midas_wm1811.c              | 19 +++++++++++++++++++
+ 3 files changed, 31 insertions(+), 2 deletions(-)
+
+diff --git a/Documentation/devicetree/bindings/sound/samsung,midas-audio.yaml b/Documentation/devicetree/bindings/sound/samsung,midas-audio.yaml
+index 69ddfd4afdcd..0db00e5003c0 100644
+--- a/Documentation/devicetree/bindings/sound/samsung,midas-audio.yaml
++++ b/Documentation/devicetree/bindings/sound/samsung,midas-audio.yaml
+@@ -14,7 +14,14 @@ allOf:
+ 
+ properties:
+   compatible:
+-    const: samsung,midas-audio
++    oneOf:
++      - const: samsung,midas-audio
++      - items:
++          - const: samsung,kminilte-audio
++          - const: samsung,midas-audio
++        description:
++          Galaxy S5 mini (Exynos 3470); 16-bit samples only, 24 bits come out
++          garbled on its I2S
+ 
+   cpu:
+     type: object
+diff --git a/arch/arm/boot/dts/samsung/exynos3470-kminilte.dts b/arch/arm/boot/dts/samsung/exynos3470-kminilte.dts
+index 2099ad7d9876..2acc1dcd921a 100644
+--- a/arch/arm/boot/dts/samsung/exynos3470-kminilte.dts
++++ b/arch/arm/boot/dts/samsung/exynos3470-kminilte.dts
+@@ -216,7 +216,7 @@ sub_mic_bias: regulator-sub-mic-bias {
+ 
+ 	/* the sound card: I2S0 <-> WM1811 AIF1, routing as downstream universal222ap_wm1811.c */
+ 	sound {
+-		compatible = "samsung,midas-audio";
++		compatible = "samsung,kminilte-audio", "samsung,midas-audio";
+ 		model = "Galaxy S5 mini";
+ 		mic-bias-supply = <&main_mic_bias>;
+ 		submic-bias-supply = <&sub_mic_bias>;
+@@ -678,6 +678,9 @@ wm1811: audio-codec@1a {
+ 
+ 		wlf,gpio-cfg = <0x3 0x0 0x0 0x0 0x0 0x0 0x0 0x8100 0x100 0x100 0x100>;
+ 		wlf,micbias-cfg = <0x2f 0x2f>;
++		/* as downstream: MICBIAS2 on for detection, button levels 0x87 */
++		wlf,jd-ext-cap;
++		wlf,micd-lvl-sel = <0x87>;
+ 		wlf,lineout1-feedback;
+ 		wlf,ldoena-always-driven;
+ 
+diff --git a/sound/soc/samsung/midas_wm1811.c b/sound/soc/samsung/midas_wm1811.c
+index 11466dd3539e..60f65d22780d 100644
+--- a/sound/soc/samsung/midas_wm1811.c
++++ b/sound/soc/samsung/midas_wm1811.c
+@@ -258,7 +258,26 @@ static int midas_aif1_hw_params(struct snd_pcm_substream *substream,
+ 	return midas_start_fll1(rtd, pll_out);
+ }
+ 
++/*
++ * 24-bit samples come out garbled on the Exynos 3470 (Galaxy S5 mini): with the
++ * codec as clock master the frame has 51 BCLKs at 256 fs, and even with 384 fs
++ * (48 BCLKs, I2S and codec both set up for 24 bits) the samples arrive
++ * scrambled in a 10-sample pattern. 16 bits are clean: offer only those.
++ */
++static int midas_aif1_startup(struct snd_pcm_substream *substream)
++{
++	struct snd_soc_pcm_runtime *rtd = snd_soc_substream_to_rtd(substream);
++
++	if (!of_device_is_compatible(rtd->card->dev->of_node, "samsung,kminilte-audio"))
++		return 0;
++
++	return snd_pcm_hw_constraint_mask64(substream->runtime,
++					    SNDRV_PCM_HW_PARAM_FORMAT,
++					    SNDRV_PCM_FMTBIT_S16_LE);
++}
++
+ static const struct snd_soc_ops midas_aif1_ops = {
++	.startup = midas_aif1_startup,
+ 	.hw_params = midas_aif1_hw_params,
+ };
+ 
+-- 
+2.56.1
+

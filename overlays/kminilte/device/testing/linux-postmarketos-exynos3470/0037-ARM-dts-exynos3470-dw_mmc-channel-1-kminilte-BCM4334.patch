@@ -1,0 +1,145 @@
+From 409a15a1b9c03eff54afb7b43832fcebb4ae47f5 Mon Sep 17 00:00:00 2001
+From: Hannes Janetzek <hannes.janetzek@gmail.com>
+Date: Mon, 30 Nov 2026 01:53:20 +0100
+Subject: [PATCH 37/47] ARM: dts: exynos3470: dw_mmc channel 1; kminilte:
+ BCM4334 Wi-Fi on SDIO
+
+exynos3470: mshc_1 as the 3250's (0x12520000, SPI 143).
+
+kminilte, after downstream's board-kmini-wlan.c: the BCM4334 on
+dw_mmc channel 1, 4 bit, 50 MHz from a 200 MHz bus (ciu-div 3,
+sdr_timing 0x03040000 = <0 4>), its SDIO pins pulled up at drive
+strength 2 (GPK1(2), the unused card detect, pulled down), WLAN_EN
+GPF2(4) as an mmc-pwrseq-simple reset. The out-of-band host wake isn't
+described yet (in-band SDIO interrupts).
+
+Tested: SDIO card 02d0:4334 at 50 MHz; brcmfmac loads Samsung's
+firmware (BCM4334/3, 6.10.58.116.5) with the board's NVRAM; scans
+show 2.4 and 5 GHz networks.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01FXkgPtVwnAb7GhgWvGh7Jb
+---
+ .../boot/dts/samsung/exynos3470-kminilte.dts  | 68 +++++++++++++++++++
+ arch/arm/boot/dts/samsung/exynos3470.dtsi     | 12 ++++
+ 2 files changed, 80 insertions(+)
+
+diff --git a/arch/arm/boot/dts/samsung/exynos3470-kminilte.dts b/arch/arm/boot/dts/samsung/exynos3470-kminilte.dts
+index 85689feb9097..286cdbd06fc9 100644
+--- a/arch/arm/boot/dts/samsung/exynos3470-kminilte.dts
++++ b/arch/arm/boot/dts/samsung/exynos3470-kminilte.dts
+@@ -347,6 +347,12 @@ battery: battery {
+ 		precharge-upper-limit-microvolt = <3500000>;
+ 	};
+ 
++	wlan_pwrseq: wlan-pwrseq {
++		compatible = "mmc-pwrseq-simple";
++		reset-gpios = <&gpf2 4 GPIO_ACTIVE_LOW>;
++		post-power-on-delay-ms = <200>;
++	};
++
+ 	/* the secure monitor (TrustZone, MobiCore): secondary cores boot through SYSRAM_NS */
+ 	firmware@206f000 {
+ 		compatible = "samsung,secure-firmware";
+@@ -435,6 +441,37 @@ &mshc_0 {
+ 	status = "okay";
+ };
+ 
++/*
++ * Wi-Fi: BCM4334 on SDIO, dw_mmc channel 1, 4 bit (downstream board-kmini-wlan.c): WLAN_EN
++ * GPF2(4) as the power sequence's reset, sdr_timing 0x03040000 (the eMMC's 0x03020000 is <0 2>),
++ * 50 MHz from a 200 MHz bus. The out-of-band host wake (GPX0(0) or EINT16) isn't used yet:
++ * in-band SDIO interrupts.
++ */
++&mshc_1 {
++	pinctrl-0 = <&wlan_sdio_clk &wlan_sdio_cmd &wlan_sdio_bus &wlan_sdio_nc>;
++	pinctrl-names = "default";
++	mmc-pwrseq = <&wlan_pwrseq>;
++	assigned-clocks = <&cmu CLK_DIV_MMC1>, <&cmu CLK_DIV_MMC1_PRE>;
++	assigned-clock-rates = <800000000>, <800000000>;
++	bus-width = <4>;
++	non-removable;
++	cap-sd-highspeed;
++	cap-sdio-irq;
++	keep-power-in-suspend;
++	max-frequency = <50000000>;
++	samsung,dw-mshc-ciu-div = <3>;
++	samsung,dw-mshc-sdr-timing = <0 4>;
++	samsung,dw-mshc-ddr-timing = <0 2>;
++	#address-cells = <1>;
++	#size-cells = <0>;
++	status = "okay";
++
++	wifi@1 {
++		compatible = "brcm,bcm4334-fmac", "brcm,bcm4329-fmac";
++		reg = <1>;
++	};
++};
++
+ /*
+  * The PMIC, S2MPU01A at 0x66 (downstream board-kmini-power.c), interrupt EINT6 (GPX0(6)) not used
+  * yet. First step: only the regulators the bootloader has on, always on and without voltage
+@@ -707,6 +744,37 @@ touchscreen@24 {
+ 	};
+ };
+ 
++&pinctrl_1 {
++	/* the Wi-Fi's SDIO as downstream exynos_dwmci1_cfg_gpio(): pull-up, drive strength 2 */
++	wlan_sdio_clk: wlan-sdio-clk-pins {
++		samsung,pins = "gpk1-0";
++		samsung,pin-function = <EXYNOS_PIN_FUNC_2>;
++		samsung,pin-pud = <EXYNOS_PIN_PULL_UP>;
++		samsung,pin-drv = <EXYNOS4_PIN_DRV_LV2>;
++	};
++
++	wlan_sdio_cmd: wlan-sdio-cmd-pins {
++		samsung,pins = "gpk1-1";
++		samsung,pin-function = <EXYNOS_PIN_FUNC_2>;
++		samsung,pin-pud = <EXYNOS_PIN_PULL_UP>;
++		samsung,pin-drv = <EXYNOS4_PIN_DRV_LV2>;
++	};
++
++	wlan_sdio_bus: wlan-sdio-bus-pins {
++		samsung,pins = "gpk1-3", "gpk1-4", "gpk1-5", "gpk1-6";
++		samsung,pin-function = <EXYNOS_PIN_FUNC_2>;
++		samsung,pin-pud = <EXYNOS_PIN_PULL_UP>;
++		samsung,pin-drv = <EXYNOS4_PIN_DRV_LV2>;
++	};
++
++	/* GPK1(2), the controller's card detect, unused: input, pull-down */
++	wlan_sdio_nc: wlan-sdio-nc-pins {
++		samsung,pins = "gpk1-2";
++		samsung,pin-function = <EXYNOS_PIN_FUNC_INPUT>;
++		samsung,pin-pud = <EXYNOS_PIN_PULL_DOWN>;
++	};
++};
++
+ &pinctrl_1 {
+ 	if_pmic_int: if-pmic-int-pins {
+ 		samsung,pins = "gpx0-3";
+diff --git a/arch/arm/boot/dts/samsung/exynos3470.dtsi b/arch/arm/boot/dts/samsung/exynos3470.dtsi
+index ca2df9776cf6..9c7438993513 100644
+--- a/arch/arm/boot/dts/samsung/exynos3470.dtsi
++++ b/arch/arm/boot/dts/samsung/exynos3470.dtsi
+@@ -403,6 +403,18 @@ mshc_0: mmc@12510000 {
+ 			status = "disabled";
+ 		};
+ 
++		mshc_1: mmc@12520000 {
++			compatible = "samsung,exynos5420-dw-mshc";
++			reg = <0x12520000 0x1000>;
++			interrupts = <GIC_SPI 143 IRQ_TYPE_LEVEL_HIGH>;
++			clocks = <&cmu CLK_SDMMC1>, <&cmu CLK_SCLK_MMC1>;
++			clock-names = "biu", "ciu";
++			fifo-depth = <0x80>;
++			#address-cells = <1>;
++			#size-cells = <0>;
++			status = "disabled";
++		};
++
+ 		gic: interrupt-controller@10481000 {
+ 			compatible = "arm,cortex-a15-gic";
+ 			#interrupt-cells = <3>;
+-- 
+2.56.1
+

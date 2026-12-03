@@ -1,0 +1,19 @@
+# Samsung Galaxy S5 mini: MicroDexed-touch as the session (kminilte-mdt)
+# the user MDT runs as (default: the phone's user, uid 10000)
+#MDT_USER=user
+# PipeWire and MDT's audio threads: real-time priority and locked memory, as the audio group's
+# limits (/etc/security/limits.d/95-kminilte-audio-rt.conf) give a login
+rc_ulimit="-r 95 -l unlimited"
+# settings read by the launcher (see /usr/bin/kminilte-mdt)
+# the options (default "--audio --rotate $MDT_ROTATE"; "--headless --audio": no display)
+#export MDT_ARGS="--audio --rotate 90"
+# the panel rotation of MDT's landscape UI (90: as tested; 270, 0, 180)
+#export MDT_ROTATE=90
+# the period/quantum in frames (default 128 = 2.7 ms, MDT's audio block; multiples of 128 fit it
+# without buffering: 256, 384; 480 = 10 ms for more margin; 64 needs an MDT built with 64-frame
+# blocks). Measured with MicroDexed-touch r116-r118, 3 threads: at 128 a performance ran 5 minutes
+# without xruns (B/Q 0.30, max 0.47), 64 Dexed notes at B/Q ~0.5
+#export JACK_PERIOD=128
+# MDT's audio threads (3; with r110 and older 2 was the sweet spot, the overlap of r111 makes
+# the third pay off)
+#export MDT_THREADS=3

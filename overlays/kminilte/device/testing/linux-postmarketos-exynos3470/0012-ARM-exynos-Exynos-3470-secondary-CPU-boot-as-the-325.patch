@@ -1,0 +1,163 @@
+From 7d5951703c3931725de935f7e0dcfcb600e72d40 Mon Sep 17 00:00:00 2001
+From: Hannes Janetzek <hannes.janetzek@gmail.com>
+Date: Sun, 29 Nov 2026 21:21:20 +0100
+Subject: [PATCH 12/47] ARM: exynos: Exynos 3470 secondary CPU boot (as the
+ 3250); kminilte: all 4 cores
+
+The 3470 boots its secondary cores as the 3250 (downstream platsmp.c):
+core local power with auto wakeup, wait for PMU SPARE2 (the core in
+WFE), WAKEUP_FROM_LOCAL_CFG and the core's SWRESET bit, the boot address
+at SYSRAM_NS + 0x1c for all cores, dsb_sev, no SMC. soc_is_exynos3470()
+(chip ID 0xe3470xxx) where platsmp.c handles the 3250, and the PMU
+mapped early through exynos_dt_pmu_match (platsmp runs before the PMU
+driver probes).
+
+DT: SYSRAM_NS is at 0x0206f000 on the 3470 (downstream
+EXYNOS3470_PA_SYSRAM_NS), the secure firmware node there; kminilte
+drops maxcpus=1. 4 CPUs come up on every boot (three reboots), full
+load on all four with eMMC reads: no errors. No TMU yet.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ arch/arm/boot/dts/samsung/exynos3470-kminilte.dts | 8 +++++++-
+ arch/arm/boot/dts/samsung/exynos3470.dtsi         | 9 +++++----
+ arch/arm/mach-exynos/common.h                     | 5 +++++
+ arch/arm/mach-exynos/exynos.c                     | 1 +
+ arch/arm/mach-exynos/platsmp.c                    | 6 +++---
+ 5 files changed, 21 insertions(+), 8 deletions(-)
+
+diff --git a/arch/arm/boot/dts/samsung/exynos3470-kminilte.dts b/arch/arm/boot/dts/samsung/exynos3470-kminilte.dts
+index 3aeb75ab6372..abfcbe99f1bb 100644
+--- a/arch/arm/boot/dts/samsung/exynos3470-kminilte.dts
++++ b/arch/arm/boot/dts/samsung/exynos3470-kminilte.dts
+@@ -28,7 +28,7 @@ chosen {
+ 		#address-cells = <1>;
+ 		#size-cells = <1>;
+ 		ranges;
+-		bootargs = "earlycon=ramcon,0xb0000000 ignore_loglevel panic=10 deferred_probe_timeout=5 maxcpus=1 clk_ignore_unused pd_ignore_unused console=seclog console=tty0 fbcon=font:TER16x32";
++		bootargs = "earlycon=ramcon,0xb0000000 ignore_loglevel panic=10 deferred_probe_timeout=5 clk_ignore_unused pd_ignore_unused console=seclog console=tty0 fbcon=font:TER16x32";
+ 
+ 		/* the bootloader's splash (downstream s3cfb.bootloaderfb=0x9ec00000: 720x1280, 32 bpp) */
+ 		framebuffer0: framebuffer@9ec00000 {
+@@ -70,6 +70,12 @@ muic: usb-switch@25 {
+ 		};
+ 	};
+ 
++	/* the secure monitor (TrustZone, MobiCore): secondary cores boot through SYSRAM_NS */
++	firmware@206f000 {
++		compatible = "samsung,secure-firmware";
++		reg = <0x0206f000 0x1000>;
++	};
++
+ 	reserved-memory {
+ 		#address-cells = <1>;
+ 		#size-cells = <1>;
+diff --git a/arch/arm/boot/dts/samsung/exynos3470.dtsi b/arch/arm/boot/dts/samsung/exynos3470.dtsi
+index 4278635e5830..f6762165f430 100644
+--- a/arch/arm/boot/dts/samsung/exynos3470.dtsi
++++ b/arch/arm/boot/dts/samsung/exynos3470.dtsi
+@@ -94,21 +94,22 @@ cmu_dmc: clock-controller@105c0000 {
+ 			#clock-cells = <1>;
+ 		};
+ 
++		/* SYSRAM_NS at 0x0206f000 on the 3470 (downstream EXYNOS3470_PA_SYSRAM_NS), not 0x0205f000 */
+ 		sysram@2020000 {
+ 			compatible = "mmio-sram";
+-			reg = <0x02020000 0x40000>;
++			reg = <0x02020000 0x50000>;
+ 			#address-cells = <1>;
+ 			#size-cells = <1>;
+-			ranges = <0 0x02020000 0x40000>;
++			ranges = <0 0x02020000 0x50000>;
+ 
+ 			smp-sram@0 {
+ 				compatible = "samsung,exynos4210-sysram";
+ 				reg = <0x0 0x1000>;
+ 			};
+ 
+-			smp-sram@3f000 {
++			smp-sram@4f000 {
+ 				compatible = "samsung,exynos4210-sysram-ns";
+-				reg = <0x3f000 0x1000>;
++				reg = <0x4f000 0x1000>;
+ 			};
+ 		};
+ 
+diff --git a/arch/arm/mach-exynos/common.h b/arch/arm/mach-exynos/common.h
+index f4c0d33a29e2..4c92325d885e 100644
+--- a/arch/arm/mach-exynos/common.h
++++ b/arch/arm/mach-exynos/common.h
+@@ -12,6 +12,7 @@
+ #include <linux/platform_data/cpuidle-exynos.h>
+ 
+ #define EXYNOS3250_SOC_ID	0xE3472000
++#define EXYNOS3470_SOC_ID	0xE3470000
+ #define EXYNOS3_SOC_MASK	0xFFFFF000
+ 
+ #define EXYNOS4210_CPU_ID	0x43210000
+@@ -34,6 +35,7 @@ static inline int is_samsung_##name(void)	\
+ }
+ 
+ IS_SAMSUNG_CPU(exynos3250, EXYNOS3250_SOC_ID, EXYNOS3_SOC_MASK)
++IS_SAMSUNG_CPU(exynos3470, EXYNOS3470_SOC_ID, EXYNOS3_SOC_MASK)
+ IS_SAMSUNG_CPU(exynos4210, EXYNOS4210_CPU_ID, EXYNOS4_CPU_MASK)
+ IS_SAMSUNG_CPU(exynos4212, EXYNOS4212_CPU_ID, EXYNOS4_CPU_MASK)
+ IS_SAMSUNG_CPU(exynos4412, EXYNOS4412_CPU_ID, EXYNOS4_CPU_MASK)
+@@ -44,8 +46,11 @@ IS_SAMSUNG_CPU(exynos5800, EXYNOS5800_SOC_ID, EXYNOS5_SOC_MASK)
+ 
+ #if defined(CONFIG_SOC_EXYNOS3250)
+ # define soc_is_exynos3250()	is_samsung_exynos3250()
++/* the 3470 (Galaxy S5 mini) boots its secondary cores as the 3250 (downstream platsmp.c) */
++# define soc_is_exynos3470()	is_samsung_exynos3470()
+ #else
+ # define soc_is_exynos3250()	0
++# define soc_is_exynos3470()	0
+ #endif
+ 
+ #if defined(CONFIG_CPU_EXYNOS4210)
+diff --git a/arch/arm/mach-exynos/exynos.c b/arch/arm/mach-exynos/exynos.c
+index 18695076c34e..e40dceaf62c7 100644
+--- a/arch/arm/mach-exynos/exynos.c
++++ b/arch/arm/mach-exynos/exynos.c
+@@ -135,6 +135,7 @@ void exynos_set_delayed_reset_assertion(bool enable)
+  * feat, the matches below should be moved to suspend.c.
+  */
+ static const struct of_device_id exynos_dt_pmu_match[] = {
++	{ .compatible = "samsung,exynos3470-pmu" },	/* platsmp.c needs it before the PMU driver */
+ 	{ .compatible = "samsung,exynos5260-pmu" },
+ 	{ .compatible = "samsung,exynos5410-pmu" },
+ 	{ /*sentinel*/ },
+diff --git a/arch/arm/mach-exynos/platsmp.c b/arch/arm/mach-exynos/platsmp.c
+index fb4a394ece3a..a8de21ec02ec 100644
+--- a/arch/arm/mach-exynos/platsmp.c
++++ b/arch/arm/mach-exynos/platsmp.c
+@@ -115,7 +115,7 @@ void exynos_cpu_power_up(int cpu)
+ {
+ 	u32 core_conf = S5P_CORE_LOCAL_PWR_EN;
+ 
+-	if (soc_is_exynos3250())
++	if (soc_is_exynos3250() || soc_is_exynos3470())
+ 		core_conf |= S5P_CORE_AUTOWAKEUP_EN;
+ 
+ 	pmu_raw_writel(core_conf,
+@@ -213,7 +213,7 @@ void exynos_core_restart(u32 core_id)
+ 	unsigned int timeout = 16;
+ 	u32 val;
+ 
+-	if (!soc_is_exynos3250())
++	if (!soc_is_exynos3250() && !soc_is_exynos3470())
+ 		return;
+ 
+ 	while (timeout && !pmu_raw_readl(S5P_PMU_SPARE2)) {
+@@ -379,7 +379,7 @@ static int exynos_boot_secondary(unsigned int cpu, struct task_struct *idle)
+ 
+ 		call_firmware_op(cpu_boot, core_id);
+ 
+-		if (soc_is_exynos3250())
++		if (soc_is_exynos3250() || soc_is_exynos3470())
+ 			dsb_sev();
+ 		else
+ 			arch_send_wakeup_ipi_mask(cpumask_of(cpu));
+-- 
+2.56.1
+

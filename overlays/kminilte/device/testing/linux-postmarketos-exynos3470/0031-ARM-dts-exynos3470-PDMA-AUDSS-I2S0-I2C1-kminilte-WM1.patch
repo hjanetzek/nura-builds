@@ -1,0 +1,323 @@
+From ab2b08a40892c1c2e0ff8b51b5c6ac735e8b1e06 Mon Sep 17 00:00:00 2001
+From: Hannes Janetzek <hannes.janetzek@gmail.com>
+Date: Mon, 30 Nov 2026 00:46:54 +0100
+Subject: [PATCH 31/47] ARM: dts: exynos3470: PDMA, AUDSS, I2S0, I2C1;
+ kminilte: WM1811 sound card
+
+exynos3470: PDMA0/1 (as the 3250), the Exynos 4 style audio subsystem
+(AUDSS clocks at 0x03810000 with fin_pll as root for now, I2S0 at
+0x03830000 with PDMA0 channels 12/11/10 from the 3470's downstream
+peripheral list), the gpz pin controller, I2C1, the PMU as CLKOUT
+provider (clkout9 = XUSBXTI).
+
+kminilte: the WM1811 at 0x1a on I2C1 (IRQ GPX1(6), LDO1 enable GPM0(7),
+GPIO/mic bias config and fixed supplies as downstream), MCLK1 = CLKOUT
+from XUSBXTI (its parent set explicitly: S-Boot's mux value matches no
+known parent, and MCLK1 stopped after the first stream), the midas-audio
+card with downstream's routing (mic bias as supplies), mic bias
+regulators on GPM4(7)/(6).
+
+Tested: playback through the speaker (SPKOUT), the earpiece (HPOUT2) and
+headphones (HPOUT1), repeatedly. LINEOUT2: silent (unused here). Capture
+not yet: I2S0's RX DMA request fails.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01FXkgPtVwnAb7GhgWvGh7Jb
+---
+ .../boot/dts/samsung/exynos3470-kminilte.dts  | 129 ++++++++++++++++++
+ .../boot/dts/samsung/exynos3470-pinctrl.dtsi  |  23 ++++
+ arch/arm/boot/dts/samsung/exynos3470.dtsi     |  75 ++++++++++
+ 3 files changed, 227 insertions(+)
+
+diff --git a/arch/arm/boot/dts/samsung/exynos3470-kminilte.dts b/arch/arm/boot/dts/samsung/exynos3470-kminilte.dts
+index 9b98156b47a2..2099ad7d9876 100644
+--- a/arch/arm/boot/dts/samsung/exynos3470-kminilte.dts
++++ b/arch/arm/boot/dts/samsung/exynos3470-kminilte.dts
+@@ -195,6 +195,89 @@ key-volume-down {
+ 		};
+ 	};
+ 
++	/* the mic bias supplies (downstream GPIO_MAIN/SUB_MIC_BIAS_EN, GPM4(7)/(6)) */
++	main_mic_bias: regulator-main-mic-bias {
++		compatible = "regulator-fixed";
++		regulator-name = "MAIN_MICBIAS";
++		regulator-min-microvolt = <2800000>;
++		regulator-max-microvolt = <2800000>;
++		gpio = <&gpm4 7 GPIO_ACTIVE_HIGH>;
++		enable-active-high;
++	};
++
++	sub_mic_bias: regulator-sub-mic-bias {
++		compatible = "regulator-fixed";
++		regulator-name = "SUB_MICBIAS";
++		regulator-min-microvolt = <2800000>;
++		regulator-max-microvolt = <2800000>;
++		gpio = <&gpm4 6 GPIO_ACTIVE_HIGH>;
++		enable-active-high;
++	};
++
++	/* the sound card: I2S0 <-> WM1811 AIF1, routing as downstream universal222ap_wm1811.c */
++	sound {
++		compatible = "samsung,midas-audio";
++		model = "Galaxy S5 mini";
++		mic-bias-supply = <&main_mic_bias>;
++		submic-bias-supply = <&sub_mic_bias>;
++		audio-routing = "HP", "HPOUT1L",
++				"HP", "HPOUT1R",
++				"SPK", "SPKOUTLN",
++				"SPK", "SPKOUTLP",
++				"SPK", "SPKOUTRN",
++				"SPK", "SPKOUTRP",
++				"RCV", "HPOUT2N",
++				"RCV", "HPOUT2P",
++				"LINE", "LINEOUT2N",
++				"LINE", "LINEOUT2P",
++				"IN2LN", "Main Mic",
++				"IN1LP", "Headset Mic",
++				"IN1LN", "Headset Mic",
++				"IN1RP", "Sub Mic",
++				"IN1RN", "Sub Mic",
++				/*
++				 * the codec's mic bias as a supply (mainline DAPM: sink, source; downstream
++				 * 3.4 had MICBIAS as the sink); the Main/Sub Mic GPIO bias regulators come
++				 * from the machine driver's routes
++				 */
++				"Main Mic", "MICBIAS1",
++				"Sub Mic", "MICBIAS1",
++				"Headset Mic", "MICBIAS2";
++
++		cpu {
++			sound-dai = <&i2s0 0>;
++		};
++
++		codec {
++			sound-dai = <&wm1811>;
++		};
++	};
++
++	/* the codec's fixed supplies (downstream board-kmini-audio.c: always on, no GPIO) */
++	vdd_1v8_codec: regulator-codec-1v8 {
++		compatible = "regulator-fixed";
++		regulator-name = "VDD_1.8V";
++		regulator-min-microvolt = <1800000>;
++		regulator-max-microvolt = <1800000>;
++		regulator-always-on;
++	};
++
++	dc_5v_codec: regulator-codec-5v {
++		compatible = "regulator-fixed";
++		regulator-name = "DC_5V";
++		regulator-min-microvolt = <5000000>;
++		regulator-max-microvolt = <5000000>;
++		regulator-always-on;
++	};
++
++	vdd_3v3_codec: regulator-codec-3v3 {
++		compatible = "regulator-fixed";
++		regulator-name = "VDD_3.3V";
++		regulator-min-microvolt = <3300000>;
++		regulator-max-microvolt = <3300000>;
++		regulator-always-on;
++	};
++
+ 	/* the eMMC's power switch (downstream MMC_PWR_EN, GPK0(2)) */
+ 	vmmc_emmc: regulator-emmc {
+ 		compatible = "regulator-fixed";
+@@ -566,3 +649,49 @@ tsp-ta-hog {
+ 		line-name = "tsp-ta";
+ 	};
+ };
++
++/*
++ * The codec: WM1811 at 0x1a on I2C1, interrupt EINT14 = GPX1(6), LDO1 enable GPM0(7) (DCVDD/AVDD1
++ * from its own LDOs); GPIO and mic bias settings as downstream's wm1811_platform_data
++ */
++&i2c_1 {
++	samsung,i2c-sda-delay = <100>;
++	samsung,i2c-max-bus-freq = <100000>;
++	status = "okay";
++
++	wm1811: audio-codec@1a {
++		compatible = "wlf,wm1811";
++		reg = <0x1a>;
++		/* MCLK1: the SoC's CLKOUT pin with XUSBXTI, 24 MHz (downstream: clkout parent xusbxti) */
++		clocks = <&pmu_system_controller 0>;
++		clock-names = "MCLK1";
++		/* CLKOUT's mux as S-Boot leaves it doesn't match a known parent: XUSBXTI explicitly */
++		assigned-clocks = <&pmu_system_controller 0>;
++		assigned-clock-parents = <&cmu CLK_FIN_PLL>;
++		interrupt-controller;
++		#interrupt-cells = <2>;
++		interrupt-parent = <&gpx1>;
++		interrupts = <6 IRQ_TYPE_LEVEL_HIGH>;
++		gpio-controller;
++		#gpio-cells = <2>;
++		#sound-dai-cells = <0>;
++
++		wlf,gpio-cfg = <0x3 0x0 0x0 0x0 0x0 0x0 0x0 0x8100 0x100 0x100 0x100>;
++		wlf,micbias-cfg = <0x2f 0x2f>;
++		wlf,lineout1-feedback;
++		wlf,ldoena-always-driven;
++
++		AVDD2-supply = <&vdd_1v8_codec>;
++		CPVDD-supply = <&vdd_1v8_codec>;
++		DBVDD1-supply = <&vdd_1v8_codec>;
++		DBVDD2-supply = <&vdd_1v8_codec>;
++		DBVDD3-supply = <&vdd_3v3_codec>;
++		SPKVDD1-supply = <&dc_5v_codec>;
++		SPKVDD2-supply = <&dc_5v_codec>;
++		wlf,ldo1ena-gpios = <&gpm0 7 GPIO_ACTIVE_HIGH>;
++	};
++};
++
++&i2s0 {
++	status = "okay";
++};
+diff --git a/arch/arm/boot/dts/samsung/exynos3470-pinctrl.dtsi b/arch/arm/boot/dts/samsung/exynos3470-pinctrl.dtsi
+index d2d5ce6184f1..84aad0756aa8 100644
+--- a/arch/arm/boot/dts/samsung/exynos3470-pinctrl.dtsi
++++ b/arch/arm/boot/dts/samsung/exynos3470-pinctrl.dtsi
+@@ -130,6 +130,14 @@ i2c3_bus: i2c3-bus-pins {
+ 		samsung,pin-pud = <EXYNOS_PIN_PULL_UP>;
+ 		samsung,pin-drv = <EXYNOS4_PIN_DRV_LV1>;
+ 	};
++
++	/* the codec's I2C (downstream CODEC_I2C_SDA/SCL, i2c1) */
++	i2c1_bus: i2c1-bus-pins {
++		samsung,pins = "gpd1-2", "gpd1-3";
++		samsung,pin-function = <EXYNOS_PIN_FUNC_2>;
++		samsung,pin-pud = <EXYNOS_PIN_PULL_NONE>;
++		samsung,pin-drv = <EXYNOS4_PIN_DRV_LV1>;
++	};
+ };
+ 
+ &pinctrl_1 {
+@@ -347,3 +355,18 @@ sd0_bus8: sd0-bus-width8-pins {
+ 		samsung,pin-drv = <EXYNOS4_PIN_DRV_LV4>;
+ 	};
+ };
++
++&pinctrl_2 {
++	gpz: gpz-gpio-bank {
++		gpio-controller;
++		#gpio-cells = <2>;
++	};
++
++	/* downstream: GPZ0 MM_I2S_CLK, GPZ2 SYNC, GPZ3 DI, GPZ4 DO (GPZ1, 5, 6 not connected) */
++	i2s0_bus: i2s0-bus-pins {
++		samsung,pins = "gpz-0", "gpz-1", "gpz-2", "gpz-3", "gpz-4";
++		samsung,pin-function = <EXYNOS_PIN_FUNC_2>;
++		samsung,pin-pud = <EXYNOS_PIN_PULL_NONE>;
++		samsung,pin-drv = <EXYNOS4_PIN_DRV_LV1>;
++	};
++};
+diff --git a/arch/arm/boot/dts/samsung/exynos3470.dtsi b/arch/arm/boot/dts/samsung/exynos3470.dtsi
+index 8c5bb48edada..75d41069f2e9 100644
+--- a/arch/arm/boot/dts/samsung/exynos3470.dtsi
++++ b/arch/arm/boot/dts/samsung/exynos3470.dtsi
+@@ -7,6 +7,7 @@
+  */
+ 
+ #include <dt-bindings/clock/exynos3250.h>
++#include <dt-bindings/clock/exynos-audss-clk.h>
+ #include <dt-bindings/interrupt-controller/arm-gic.h>
+ #include <dt-bindings/interrupt-controller/irq.h>
+ #include <dt-bindings/gpio/gpio.h>
+@@ -21,6 +22,7 @@ aliases {
+ 		/* the pinctrl driver picks the bank set by this index */
+ 		pinctrl0 = &pinctrl_0;
+ 		pinctrl1 = &pinctrl_1;
++		pinctrl2 = &pinctrl_2;
+ 	};
+ 
+ 	cpus {
+@@ -139,6 +141,10 @@ chipid@10000000 {
+ 		pmu_system_controller: system-controller@10020000 {
+ 			compatible = "samsung,exynos3470-pmu", "simple-mfd", "syscon";
+ 			reg = <0x10020000 0x4000>;
++			/* CLKOUT (PMU_DEBUG): source 9 is XUSBXTI on the 3470 (downstream clock-exynos3470.c) */
++			clock-names = "clkout9";
++			clocks = <&cmu CLK_FIN_PLL>;
++			#clock-cells = <1>;
+ 
+ 			/* MIPI PHY control at PMU + 0x710 (downstream EXYNOS3_MIPI_PHY_CONTROL) */
+ 			mipi_phy: mipi-phy {
+@@ -302,6 +308,75 @@ i2c_3: i2c@13890000 {
+ 			status = "disabled";
+ 		};
+ 
++		i2c_1: i2c@13870000 {
++			compatible = "samsung,s3c2440-i2c";
++			reg = <0x13870000 0x100>;
++			interrupts = <GIC_SPI 114 IRQ_TYPE_LEVEL_HIGH>;
++			clocks = <&cmu CLK_I2C1>;
++			clock-names = "i2c";
++			pinctrl-names = "default";
++			pinctrl-0 = <&i2c1_bus>;
++			#address-cells = <1>;
++			#size-cells = <0>;
++			status = "disabled";
++		};
++
++		/* the audio block's pins: gpz (downstream EXYNOS4_PA_GPIO3), as the 4x12's pinctrl_2 */
++		pinctrl_2: pinctrl@3860000 {
++			compatible = "samsung,exynos3470-pinctrl";
++			reg = <0x03860000 0x1000>;
++		};
++
++		pdma0: dma-controller@12680000 {
++			compatible = "arm,pl330", "arm,primecell";
++			reg = <0x12680000 0x1000>;
++			interrupts = <GIC_SPI 138 IRQ_TYPE_LEVEL_HIGH>;
++			clocks = <&cmu CLK_PDMA0>;
++			clock-names = "apb_pclk";
++			#dma-cells = <1>;
++		};
++
++		pdma1: dma-controller@12690000 {
++			compatible = "arm,pl330", "arm,primecell";
++			reg = <0x12690000 0x1000>;
++			interrupts = <GIC_SPI 139 IRQ_TYPE_LEVEL_HIGH>;
++			clocks = <&cmu CLK_PDMA1>;
++			clock-names = "apb_pclk";
++			#dma-cells = <1>;
++		};
++
++		/*
++		 * The audio subsystem as the Exynos 4's (downstream: exynos_device_audss, I2S0 at
++		 * 0x03830000, SPI 124). Root clock fin_pll only: no EPLL/sclk_audio in the CMU yet;
++		 * the codec is the bus clock master.
++		 */
++		clock_audss: clock-controller@3810000 {
++			compatible = "samsung,exynos4210-audss-clock";
++			reg = <0x03810000 0x0c>;
++			#clock-cells = <1>;
++			clocks = <&cmu CLK_FIN_PLL>;
++			clock-names = "pll_ref";
++		};
++
++		i2s0: i2s@3830000 {
++			compatible = "samsung,s5pv210-i2s";
++			reg = <0x03830000 0x100>;
++			clocks = <&clock_audss EXYNOS_I2S_BUS>,
++				 <&clock_audss EXYNOS_DOUT_AUD_BUS>,
++				 <&clock_audss EXYNOS_SCLK_I2S>;
++			clock-names = "iis", "i2s_opclk0", "i2s_opclk1";
++			#clock-cells = <1>;
++			clock-output-names = "i2s_cdclk0";
++			/* the 3470's PDMA0 peripheral list (downstream dma.c): I2S0 TX 12, RX 11, TX-sec 10 */
++			dmas = <&pdma0 12>, <&pdma0 11>, <&pdma0 10>;
++			dma-names = "tx", "rx", "tx-sec";
++			samsung,idma-addr = <0x03000000>;
++			pinctrl-names = "default";
++			pinctrl-0 = <&i2s0_bus>;
++			#sound-dai-cells = <1>;
++			status = "disabled";
++		};
++
+ 		/* dw_mmc channel 0 (the eMMC), as the 3250's mshc_0 (downstream: S3C_PA_HSMMC0, SPI 142, no SMU) */
+ 		mshc_0: mmc@12510000 {
+ 			compatible = "samsung,exynos5420-dw-mshc";
+-- 
+2.56.1
+

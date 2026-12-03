@@ -16,7 +16,8 @@
 #   fetch         the VM's armv7 repository to OUT (for tools/s3ve3g-deploy.sh: REPO=OUT)
 #   key           install the VM's package signing key on the phone (once: apk trusts the packages)
 #   ssh [CMD]     a shell or command in the VM
-# Environment: PORT (the VM's SSH port, default 2240), PMB_WORK (this machine's pmbootstrap work dir,
+# Environment: TARGET (default s3ve3g; kminilte: the Galaxy S5 mini, overlays/kminilte, with its own
+# work dir and config in the VM, docs/samsung-kminilte.md), PORT (the VM's SSH port, default 2240), PMB_WORK (this machine's pmbootstrap work dir,
 # whose downloaded sources build copies to the VM, default ~/.local/var/pmbootstrap-s3ve3g), OUT (default ./out/s3ve3g/packages),
 # PHONE (default jeff@172.16.42.1), KNOWN_HOSTS (the phone's ssh known_hosts file).
 # The VM (agents: own directory and ports, headless, see zynthian-ui's docs/qemu-testing.md):
@@ -28,7 +29,13 @@ set -eu
 
 here=$(cd "$(dirname "$0")/.." && pwd)
 PORT=${PORT:-2240}
-OUT=${OUT:-$here/out/s3ve3g/packages}
+TARGET=${TARGET:-s3ve3g}
+case $TARGET in
+	s3ve3g) device=samsung-s3ve3g hostname=s3neo default_pkgs="linux-postmarketos-qcom-msm8226 device-samsung-s3ve3g" ;;
+	kminilte) device=samsung-kminilte hostname=s5mini default_pkgs="linux-samsung-kminilte device-samsung-kminilte" ;;
+	*) echo "unknown TARGET $TARGET" >&2; exit 1 ;;
+esac
+OUT=${OUT:-$here/out/$TARGET/packages}
 PHONE=${PHONE:-jeff@172.16.42.1}
 commit=6b904fc480
 vm_opts="-p $PORT -o BatchMode=yes -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR"
@@ -37,8 +44,9 @@ vm() {
 	ssh $vm_opts user@127.0.0.1 "$@"
 }
 # In the VM
-work=/home/user/pmb-work
-cfg=/home/user/.config/pmbootstrap-s3ve3g.cfg
+# the S III Neo's as before; others their own (a work dir per device: pmbootstrap init, chroots)
+if [ "$TARGET" = s3ve3g ]; then work=/home/user/pmb-work; else work=/home/user/pmb-work-$TARGET; fi
+cfg=/home/user/.config/pmbootstrap-$TARGET.cfg
 pmaports=$work/cache_git/pmaports
 
 cmd=${1:-}
@@ -52,8 +60,8 @@ setup)
 [pmbootstrap]
 aports = $pmaports
 build_pkgs_on_install = False
-device = samsung-s3ve3g
-hostname = s3neo
+device = $device
+hostname = $hostname
 is_default_channel = False
 jobs = \$(nproc)
 locale = C.UTF-8
@@ -77,14 +85,15 @@ CFG"
 sync)
 	# shellcheck disable=SC2086
 	rsync -a --delete --exclude .git --exclude out -e "ssh $vm_opts" "$here/" user@127.0.0.1:/home/user/nura-builds/
-	vm "PMAPORTS=$pmaports WORKTREE=$pmaports /home/user/nura-builds/tools/s3ve3g-pmaports.sh $commit"
+	vm "TARGET=$TARGET PMAPORTS=$pmaports WORKTREE=$pmaports /home/user/nura-builds/tools/s3ve3g-pmaports.sh $commit"
 	# nura-builds' own recipes (aports/: plugins, engines) in pmaports, as scripts/setup.sh links them
 	vm "ln -sfn /home/user/nura-builds/aports $pmaports/nura-builds"
 	# the CPU baseline (armv7: NEON, VFPv4) into the build user's abuild.conf
 	vm "[ ! -d $work/config_abuild ] || /home/user/nura-builds/scripts/abuild-cpu.sh $work >/dev/null"
 	;;
 build)
-	[ $# -gt 0 ] || set -- linux-postmarketos-qcom-msm8226 device-samsung-s3ve3g
+	# shellcheck disable=SC2086 # a list
+	[ $# -gt 0 ] || set -- $default_pkgs
 	"$0" sync
 	# sources this machine has already downloaded (GitHub rate-limits the VM's tarball downloads)
 	dist=${PMB_WORK:-$HOME/.local/var/pmbootstrap-s3ve3g}/cache_distfiles

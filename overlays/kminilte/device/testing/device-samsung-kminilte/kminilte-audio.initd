@@ -1,0 +1,12 @@
+#!/sbin/openrc-run
+# Samsung Galaxy S5 mini: the audio output follows the headphone jack (/usr/bin/kminilte-audio
+# follow): the UCM profile's Speaker or Headphones, for PipeWire's Pro Audio profile
+
+description="Audio output: speaker or headphones, following the jack"
+supervisor=supervise-daemon
+command=/usr/bin/kminilte-audio
+command_args="follow"
+
+depend() {
+	after udev-settle
+}

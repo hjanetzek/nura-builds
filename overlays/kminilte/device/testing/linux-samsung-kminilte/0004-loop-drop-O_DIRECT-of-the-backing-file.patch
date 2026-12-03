@@ -1,0 +1,50 @@
+From: nura-builds
+Subject: [PATCH] loop: drop O_DIRECT of the backing file
+
+postmarketOS' initramfs sets up the rootfs image in USERDATA with losetup --direct-io=on.
+This 3.4 loop driver has no direct I/O mode (LOOP_SET_DIRECT_IO: 4.4), and the backing file
+opened with O_DIRECT made loop_thread's writes direct I/O on a kernel buffer:
+get_user_pages_fast() without an mm, a NULL pointer dereference in __raw_spin_lock_irqsave
+(process loop0) at the first write, the root partition resize, then a panic. Clear O_DIRECT
+in loop_set_fd/loop_change_fd: the loop device writes through the page cache, as before 4.4.
+---
+--- a/drivers/block/loop.c
++++ b/drivers/block/loop.c
+@@ -613,6 +613,21 @@
+ 
+ 
+ /*
++ * nura-builds: a backing file opened with O_DIRECT (util-linux/busybox losetup --direct-io=on, as
++ * postmarketOS' initramfs does) is written by loop_thread through vfs_write, which turns into direct
++ * I/O on a kernel buffer: get_user_pages_fast() without an mm, a NULL pointer dereference. This
++ * kernel's loop driver has no direct I/O mode (LOOP_SET_DIRECT_IO came in 4.4): use the page cache.
++ */
++static void loop_drop_o_direct(struct file *file)
++{
++	if (file->f_flags & O_DIRECT) {
++		spin_lock(&file->f_lock);
++		file->f_flags &= ~O_DIRECT;
++		spin_unlock(&file->f_lock);
++	}
++}
++
++/*
+  * loop_change_fd switched the backing store of a loopback device to
+  * a new file. This is useful for operating system installers to free up
+  * the original file and in High Availability environments to switch to
+@@ -640,6 +655,7 @@
+ 	file = fget(arg);
+ 	if (!file)
+ 		goto out;
++	loop_drop_o_direct(file);
+ 
+ 	inode = file->f_mapping->host;
+ 	old_file = lo->lo_backing_file;
+@@ -822,6 +838,7 @@
+ 	file = fget(arg);
+ 	if (!file)
+ 		goto out;
++	loop_drop_o_direct(file);
+ 
+ 	error = -EBUSY;
+ 	if (lo->lo_state != Lo_unbound)

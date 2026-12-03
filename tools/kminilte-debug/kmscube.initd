@@ -1,0 +1,8 @@
+#!/sbin/openrc-run
+# GPU test: kmscube on the display (exynos-drm, rendered by lima), independent of any SSH session.
+# kmscube quits when its stdin becomes readable: a pipe that never delivers.
+description="kmscube on /dev/dri/card0 (GPU test)"
+command="/bin/sh"
+command_args="-c 'sleep 2147483647 | exec /usr/bin/kmscube -D /dev/dri/card0 >/var/log/kmscube.log 2>&1'"
+command_background=yes
+pidfile="/run/kmscube.pid"

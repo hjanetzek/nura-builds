@@ -1,0 +1,27 @@
+From 0681019ef0fb9440bc565cec5490936562f75d2d Mon Sep 17 00:00:00 2001
+From: nura-builds <nura-builds@localhost>
+Date: Sun, 29 Nov 2026 15:38:49 +0100
+Subject: [PATCH 02/47] ARM: COMMAND_LINE_SIZE 2048
+
+From the S III Neo's overlay (patch 0004): Samsung's bootloader passes about 880 characters of
+its own; with ours they don't fit into 1024.
+---
+ arch/arm/include/uapi/asm/setup.h | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/arch/arm/include/uapi/asm/setup.h b/arch/arm/include/uapi/asm/setup.h
+index 8e50e034fec7..11b9f8f2765b 100644
+--- a/arch/arm/include/uapi/asm/setup.h
++++ b/arch/arm/include/uapi/asm/setup.h
+@@ -17,7 +17,7 @@
+ 
+ #include <linux/types.h>
+ 
+-#define COMMAND_LINE_SIZE 1024
++#define COMMAND_LINE_SIZE 2048
+ 
+ /* The list ends with an ATAG_NONE node. */
+ #define ATAG_NONE	0x00000000
+-- 
+2.56.1
+

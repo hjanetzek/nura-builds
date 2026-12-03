@@ -1,0 +1,124 @@
+From 6a3388a3cc35fc327097acf16d024c492fed4de0 Mon Sep 17 00:00:00 2001
+From: Hannes Janetzek <hannes.janetzek@gmail.com>
+Date: Tue, 1 Dec 2026 21:11:16 +0100
+Subject: [PATCH 44/47] ARM: dts: exynos3470-kminilte: vibrator and touch keys
+
+After downstream's board files (board-kmini-input.c, gpio-shannon222ap.h,
+board-kmini-power.c, dc_motor.c):
+- the vibrator: a DC motor switched by MOTOR_EN GPM3(2) (board rev >= 2):
+  gpio-vibrator (force feedback rumble, on/off; no PWM on this board)
+- the touch keys (menu, back) and their LEDs: an ABOV controller at 0x20
+  on bit-banged I2C (SDA GPM3(0), SCL GPM2(4)), interrupt GPX0(5), power
+  from TOUCH_KEY_EN GPF0(6) (board rev >= 6) as a fixed regulator, the
+  LEDs on LDO33 (2.5-3.3 V: tm2-touchkey dims them through the voltage),
+  LDO35 (sensor_2v8) as its I/O supply. Its protocol is the S III's:
+  tm2-touchkey's midas variant (status in register 0, low bits the key,
+  bit 3 release; LED commands 0x10/0x20). Its interrupt output is open
+  drain: the pin needs the pull-up, without it the line stays low and
+  only the power-on interrupt arrives.
+
+Tested: rumble, the key LEDs, menu and back press/release events.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01FXkgPtVwnAb7GhgWvGh7Jb
+---
+ .../boot/dts/samsung/exynos3470-kminilte.dts  | 69 +++++++++++++++++++
+ 1 file changed, 69 insertions(+)
+
+diff --git a/arch/arm/boot/dts/samsung/exynos3470-kminilte.dts b/arch/arm/boot/dts/samsung/exynos3470-kminilte.dts
+index 3ce3c4f0ba53..bf2699410681 100644
+--- a/arch/arm/boot/dts/samsung/exynos3470-kminilte.dts
++++ b/arch/arm/boot/dts/samsung/exynos3470-kminilte.dts
+@@ -364,6 +364,51 @@ abb-arm {
+ 		samsung,abb-arm-codes = <0 255>, <1400000 0>;
+ 	};
+ 
++	/* the vibrator: a DC motor switched by MOTOR_EN (downstream dc_motor, board rev >= 2) */
++	vibrator {
++		compatible = "gpio-vibrator";
++		enable-gpios = <&gpm3 2 GPIO_ACTIVE_HIGH>;
++	};
++
++	/* the touch keys' controller power (downstream TOUCH_KEY_EN, board rev >= 6) */
++	tk_vcc: regulator-touchkey {
++		compatible = "regulator-fixed";
++		regulator-name = "touchkey_en";
++		regulator-min-microvolt = <3300000>;
++		regulator-max-microvolt = <3300000>;
++		gpio = <&gpf0 6 GPIO_ACTIVE_HIGH>;
++		enable-active-high;
++		startup-delay-us = <50000>;
++	};
++
++	/*
++	 * The touch keys (menu, back) and their LEDs: an ABOV controller at 0x20 on bit-banged I2C
++	 * (downstream abov_touchkey, i2c-gpio 9), interrupt GPX0(5). Its protocol is the S III's
++	 * (midas variant of tm2-touchkey: key status in register 0, bit 3 release, LED commands
++	 * 0x10/0x20)
++	 */
++	i2c-touchkey {
++		compatible = "i2c-gpio";
++		sda-gpios = <&gpm3 0 (GPIO_ACTIVE_HIGH | GPIO_OPEN_DRAIN)>;
++		scl-gpios = <&gpm2 4 (GPIO_ACTIVE_HIGH | GPIO_OPEN_DRAIN)>;
++		i2c-gpio,delay-us = <2>;
++		#address-cells = <1>;
++		#size-cells = <0>;
++
++		touchkey@20 {
++			compatible = "cypress,midas-touchkey";
++			reg = <0x20>;
++			interrupt-parent = <&gpx0>;
++			interrupts = <5 IRQ_TYPE_EDGE_FALLING>;
++			pinctrl-0 = <&touchkey_int>;
++			pinctrl-names = "default";
++			vcc-supply = <&tk_vcc>;
++			vdd-supply = <&ldo33_reg>;
++			vddio-supply = <&ldo35_reg>;
++			linux,keycodes = <KEY_MENU KEY_BACK>;
++		};
++	};
++
+ 	wlan_pwrseq: wlan-pwrseq {
+ 		compatible = "mmc-pwrseq-simple";
+ 		reset-gpios = <&gpf2 4 GPIO_ACTIVE_LOW>;
+@@ -621,6 +666,23 @@ ldo32_reg: LDO32 {
+ 				regulator-max-microvolt = <3300000>;
+ 			};
+ 
++			/*
++			 * The touch keys' LEDs (downstream key_led_3v3, fixed 3.3 V there): tm2-touchkey
++			 * dims them through the voltage
++			 */
++			ldo33_reg: LDO33 {
++				regulator-name = "key_led_3v3";
++				regulator-min-microvolt = <2500000>;
++				regulator-max-microvolt = <3300000>;
++			};
++
++			/* the sensors' supply (downstream sensor_2v8: light, proximity, the touch keys' I/O) */
++			ldo35_reg: LDO35 {
++				regulator-name = "sensor_2v8";
++				regulator-min-microvolt = <2800000>;
++				regulator-max-microvolt = <2800000>;
++			};
++
+ 			ldo37_reg: LDO37 {
+ 				regulator-name = "vdd_tsp_1v8";
+ 				regulator-min-microvolt = <1800000>;
+@@ -793,6 +855,13 @@ wlan_sdio_nc: wlan-sdio-nc-pins {
+ };
+ 
+ &pinctrl_1 {
++	/* the ABOV's interrupt output is open drain: without the pull-up the line stays low */
++	touchkey_int: touchkey-int-pins {
++		samsung,pins = "gpx0-5";
++		samsung,pin-function = <EXYNOS_PIN_FUNC_EINT>;
++		samsung,pin-pud = <EXYNOS_PIN_PULL_UP>;
++	};
++
+ 	if_pmic_int: if-pmic-int-pins {
+ 		samsung,pins = "gpx0-3";
+ 		samsung,pin-function = <EXYNOS_PIN_FUNC_EINT>;
+-- 
+2.56.1
+

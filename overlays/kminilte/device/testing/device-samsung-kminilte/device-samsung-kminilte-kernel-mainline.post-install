@@ -1,0 +1,6 @@
+#!/bin/sh
+# the AMOLED's burn-in protection (power key, screen timeout) and the audio output following
+# the jack, in the default runlevel
+rc-update -q add kminilte-powerkey default
+rc-update -q add kminilte-audio default
+exit 0

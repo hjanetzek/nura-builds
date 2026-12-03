@@ -1,0 +1,591 @@
+From b9a71a3b2c7b4c2c1fe4c3c8cae93507d9740a5d Mon Sep 17 00:00:00 2001
+From: Hannes Janetzek <hannes.janetzek@gmail.com>
+Date: Sun, 29 Nov 2026 17:13:23 +0100
+Subject: [PATCH 04/47] ARM: kminilte bring-up: S-Boot's MMU off at zImage
+ entry; watchdog and phase stripes (debug)
+
+Samsung's S-Boot on the Galaxy S5 mini (Exynos 3470) jumps to the kernel
+with the MMU, the D-cache and the alignment check on (SCTLR 0x00c5187f,
+its identity-mapped page table at TTBR0 0x84110000). The decompressor ran
+through S-Boot's mapping until cache_on, which hung at the DACR write
+(a new page table under a live MMU). At the zImage's entry: clean and
+invalidate the D-cache by set/way, MMU, D-cache and alignment check off,
+TLBs and I-cache invalidated. With that the kernel boots into the
+initramfs (simpledrm console).
+
+Debug aids for the bring-up without a UART (CONFIG_DEBUG_KMINILTE_BRINGUP):
+coloured stripes painted into the splash framebuffer at 0x9ec00000 at each
+phase (decompressor asm and C, setup_arch, start_kernel, kernel_init), the
+CPU state at entry as bit rows (CPSR, SCTLR, DACR, TTBCR, TTBR0, SCTLR
+after the fix), the watchdog armed at entry (it doesn't reset this SoC:
+the PMU, secure here, probably masks it), and an option to skip the first
+cache_on. The MMU-off part belongs in a patch of its own; the rest goes.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ arch/arm/Kconfig.debug                  |  15 ++
+ arch/arm/boot/compressed/head.S         | 218 ++++++++++++++++++++++++
+ arch/arm/boot/compressed/misc.c         |  45 +++++
+ arch/arm/kernel/setup.c                 |   4 +
+ arch/arm/mach-exynos/Makefile           |   3 +
+ arch/arm/mach-exynos/kminilte-bringup.c |  35 ++++
+ include/linux/kminilte-bringup.h        |  14 ++
+ init/main.c                             |   4 +
+ 8 files changed, 338 insertions(+)
+ create mode 100644 arch/arm/mach-exynos/kminilte-bringup.c
+ create mode 100644 include/linux/kminilte-bringup.h
+
+diff --git a/arch/arm/Kconfig.debug b/arch/arm/Kconfig.debug
+index 366f162e147d..5ad7b269189d 100644
+--- a/arch/arm/Kconfig.debug
++++ b/arch/arm/Kconfig.debug
+@@ -1804,6 +1804,21 @@ config DEBUG_UART_8250_PALMCHIP
+ 	  except for having a different register layout.  Say Y here if
+ 	  the debug UART is of this type.
+ 
++config DEBUG_KMINILTE_BRINGUP
++	bool "Samsung Galaxy S5 mini bring-up: watchdog at boot, phase stripes on the screen"
++	depends on ARCH_EXYNOS
++	help
++	  For the bring-up of the Galaxy S5 mini (Exynos 3470), which has no usable UART: the
++	  decompressor arms the SoC watchdog (a hang ends in a reset after about 21 s) and paints
++	  coloured stripes into the bootloader's splash framebuffer at 0x9ec00000 at each boot phase.
++	  Not for other boards.
++
++config DEBUG_KMINILTE_BRINGUP_NO_CACHE_ON
++	bool "Galaxy S5 mini bring-up: decompressor without MMU and caches"
++	depends on DEBUG_KMINILTE_BRINGUP
++	help
++	  Skip the decompressor's cache_on (slow decompression), to test whether it hangs there.
++
+ config DEBUG_UNCOMPRESS
+ 	bool "Enable decompressor debugging via DEBUG_LL output"
+ 	depends on !ARCH_MULTIPLATFORM
+diff --git a/arch/arm/boot/compressed/head.S b/arch/arm/boot/compressed/head.S
+index 9f406e9c0ea6..60e354dfe779 100644
+--- a/arch/arm/boot/compressed/head.S
++++ b/arch/arm/boot/compressed/head.S
+@@ -27,6 +27,36 @@
+  * 100% relocatable.  Any attempt to do so will result in a crash.
+  * Please select one of the following when turning on debugging.
+  */
++/*
++ * Galaxy S5 mini bring-up: paint stripe \n (rows 40n..40n+39) of the splash framebuffer at 0x9ec00000
++ * purple, as a checkpoint. Needs a stack; keeps r0-r4 and the condition flags. With the MMU on, the
++ * framebuffer is outside the RAM the decompressor maps cached, so the writes reach the display.
++ */
++		.macro	kminilte_mark, n, argb
++#ifdef CONFIG_DEBUG_KMINILTE_BRINGUP
++		stmfd	sp!, {r0 - r4, r12, lr}
++		mrs	r4, cpsr
++		movw	r12, #:lower16:(0x9ec00000 + \n * 40 * 720 * 4)
++		movt	r12, #:upper16:(0x9ec00000 + \n * 40 * 720 * 4)
++		movw	r1, #:lower16:\argb
++		movt	r1, #:upper16:\argb
++		bl	kminilte_paint
++		msr	cpsr_f, r4
++		ldmfd	sp!, {r0 - r4, r12, lr}
++#endif
++		.endm
++
++/* the same without a stack: clobbers r1-r3, r12, lr and the flags (keeps r0) */
++		.macro	kminilte_mark_nostack, n, argb
++#ifdef CONFIG_DEBUG_KMINILTE_BRINGUP
++		movw	r12, #:lower16:(0x9ec00000 + \n * 40 * 720 * 4)
++		movt	r12, #:upper16:(0x9ec00000 + \n * 40 * 720 * 4)
++		movw	r1, #:lower16:\argb
++		movt	r1, #:upper16:\argb
++		bl	kminilte_paint
++#endif
++		.endm
++
+ #ifdef DEBUG
+ 
+ #if defined(CONFIG_DEBUG_ICEDCC)
+@@ -229,6 +259,70 @@ start:
+ 		mov	r7, r1			@ save architecture ID
+ 		mov	r8, r2			@ save atags pointer
+ 
++#ifdef CONFIG_DEBUG_KMINILTE_BRINGUP
++		/*
++		 * Galaxy S5 mini bring-up, the very first thing the zImage does (MMU and caches off):
++		 * arm the watchdog (~21 s, as in misc.c) and paint stripe 0 (rows 0-39) of the splash
++		 * framebuffer orange. r0-r3 are free here (r1/r2 saved in r7/r8).
++		 */
++		movw	r0, #:lower16:0x10038960	@ CLKGATE_IP_PERIR
++		movt	r0, #:upper16:0x10038960
++		ldr	r1, [r0]
++		orr	r1, r1, #(1 << 14)		@ the watchdog's clock
++		str	r1, [r0]
++		movw	r0, #:lower16:0x10060000	@ WTCON, WTDAT, WTCNT
++		movt	r0, #:upper16:0x10060000
++		mov	r1, #0
++		str	r1, [r0]
++		movw	r1, #0xffff
++		str	r1, [r0, #4]
++		str	r1, [r0, #8]
++		movw	r1, #0xff39			@ prescaler 256, /128, enable, reset
++		str	r1, [r0]
++		movw	r0, #:lower16:0x9ec00000	@ the splash framebuffer, stripe 0
++		movt	r0, #:upper16:0x9ec00000
++		movw	r1, #:lower16:0xffff8000	@ orange
++		movt	r1, #:upper16:0xffff8000
++		movw	r2, #(40 * 720)
++		mov	r3, #0
++2:		str	r1, [r0], #4
++		add	r3, r3, #1
++		cmp	r3, r2
++		bne	2b
++		/* control: the checkpoint mechanism itself (bl kminilte_paint, before the relocation) */
++		kminilte_mark_nostack 14, 0xff808080	@ grey
++		/* the CPU state the bootloader hands over, as bit rows from row 1040 (stripes 26-30) */
++		mov	r0, r9				@ CPSR at entry
++		movw	r12, #:lower16:(0x9ec00000 + 26 * 40 * 720 * 4)
++		movt	r12, #:upper16:(0x9ec00000 + 26 * 40 * 720 * 4)
++		bl	kminilte_bits
++		mrc	p15, 0, r0, c1, c0, 0		@ SCTLR
++		movw	r12, #:lower16:(0x9ec00000 + 27 * 40 * 720 * 4)
++		movt	r12, #:upper16:(0x9ec00000 + 27 * 40 * 720 * 4)
++		bl	kminilte_bits
++		mrc	p15, 0, r0, c3, c0, 0		@ DACR
++		movw	r12, #:lower16:(0x9ec00000 + 28 * 40 * 720 * 4)
++		movt	r12, #:upper16:(0x9ec00000 + 28 * 40 * 720 * 4)
++		bl	kminilte_bits
++		mrc	p15, 0, r0, c2, c0, 2		@ TTBCR
++		movw	r12, #:lower16:(0x9ec00000 + 29 * 40 * 720 * 4)
++		movt	r12, #:upper16:(0x9ec00000 + 29 * 40 * 720 * 4)
++		bl	kminilte_bits
++		mrc	p15, 0, r0, c2, c0, 0		@ TTBR0
++		movw	r12, #:lower16:(0x9ec00000 + 30 * 40 * 720 * 4)
++		movt	r12, #:upper16:(0x9ec00000 + 30 * 40 * 720 * 4)
++		bl	kminilte_bits
++		/* S-Boot left the MMU and the D-cache on: off, as the kernel expects */
++		mrc	p15, 0, r0, c1, c0, 0
++		tst	r0, #1
++		blne	kminilte_mmu_off
++		/* SCTLR afterwards, row 31 (rows 1240-1269): bit 0 must be 0 now */
++		mrc	p15, 0, r0, c1, c0, 0
++		movw	r12, #:lower16:(0x9ec00000 + 31 * 40 * 720 * 4)
++		movt	r12, #:upper16:(0x9ec00000 + 31 * 40 * 720 * 4)
++		bl	kminilte_bits
++#endif
++
+ #ifndef CONFIG_CPU_V7M
+ 		/*
+ 		 * Booting from Angel - need to enter SVC mode and disable
+@@ -307,6 +401,7 @@ not_angel:
+ 		mov	r1, r8
+ 		bl	fdt_check_mem_start
+ 1:
++		kminilte_mark_nostack 8, 0xff8000ff	@ purple
+ #endif /* CONFIG_USE_OF */
+ 		/* Determine final kernel image address. */
+ 		add	r4, r0, #TEXT_OFFSET
+@@ -325,14 +420,21 @@ not_angel:
+ 		ldrcc	r0, .Lheadroom
+ 		addcc	r0, r0, pc
+ 		cmpcc	r4, r0
++#ifdef CONFIG_DEBUG_KMINILTE_BRINGUP_NO_CACHE_ON
++		/* bring-up test: never turn on the MMU and caches (cache_on hangs?), as if it would overlap */
++		orr	r4, r4, #1		@ remember we skipped cache_on
++#else
+ 		orrcc	r4, r4, #1		@ remember we skipped cache_on
+ 		blcs	cache_on
++#endif
++		kminilte_mark_nostack 9, 0xffffffff	@ white
+ 
+ restart:	adr	r0, LC1
+ 		ldr	sp, [r0]
+ 		ldr	r6, [r0, #4]
+ 		add	sp, sp, r0
+ 		add	r6, r6, r0
++		kminilte_mark 10, 0xffffff00	@ yellow
+ 
+ 		get_inflated_image_size	r9, r10, lr
+ 
+@@ -400,6 +502,7 @@ restart:	adr	r0, LC1
+ 		mov	r1, r6
+ 		mov	r2, r5
+ 		bl	atags_to_fdt
++		kminilte_mark 11, 0xff00ff00	@ green
+ 
+ 		/*
+ 		 * If returned value is 1, there is no ATAG at the location
+@@ -444,6 +547,7 @@ restart:	adr	r0, LC1
+ 		add	r10, r10, r5
+ 		add	sp, sp, r5
+ dtb_check_done:
++		kminilte_mark 12, 0xff0000ff	@ blue
+ #endif
+ 
+ /*
+@@ -539,6 +643,7 @@ dtb_check_done:
+ 		mov	pc, r0
+ 
+ wont_overwrite:
++		kminilte_mark 13, 0xffff80c0	@ pink
+ 		adr	r0, LC0
+ 		ldmia	r0, {r1, r2, r3, r11, r12}
+ 		sub	r0, r0, r1		@ calculate the delta offset
+@@ -867,15 +972,18 @@ __armv4_mmu_cache_on:
+ __armv7_mmu_cache_on:
+ 		enable_cp15_barriers	r11
+ 		mov	r12, lr
++		kminilte_mark 15, 0xff00ffff	@ cyan: cache_on entered
+ #ifdef CONFIG_MMU
+ 		mrc	p15, 0, r11, c0, c1, 4	@ read ID_MMFR0
+ 		tst	r11, #0xf		@ VMSA
+ 		movne	r6, #CB_BITS | 0x02	@ !XN
+ 		blne	__setup_mmu
++		kminilte_mark 16, 0xffff00ff	@ magenta: page table written
+ 		mov	r0, #0
+ 		mcr	p15, 0, r0, c7, c10, 4	@ drain write buffer
+ 		tst	r11, #0xf		@ VMSA
+ 		mcrne	p15, 0, r0, c8, c7, 0	@ flush I,D TLBs
++		kminilte_mark 17, 0xff006000	@ dark green: TLBs flushed
+ #endif
+ 		mrc	p15, 0, r0, c1, c0, 0	@ read control reg
+ 		bic	r0, r0, #1 << 28	@ clear SCTLR.TRE
+@@ -886,18 +994,25 @@ __armv7_mmu_cache_on:
+ 						@ (needed for ARM1176)
+ #ifdef CONFIG_MMU
+  ARM_BE8(	orr	r0, r0, #1 << 25 )	@ big-endian page tables
++		kminilte_mark 20, 0xff80c0ff	@ light blue: SCTLR value prepared
+ 		mrcne   p15, 0, r6, c2, c0, 2   @ read ttb control reg
++		kminilte_mark 21, 0xff80ff00	@ lime: TTBCR read
+ 		orrne	r0, r0, #1		@ MMU enabled
+ 		movne	r1, #0xfffffffd		@ domain 0 = client
+ 		bic     r6, r6, #1 << 31        @ 32-bit translation system
+ 		bic     r6, r6, #(7 << 0) | (1 << 4)	@ use only ttbr0
+ 		mcrne	p15, 0, r3, c2, c0, 0	@ load page table pointer
++		kminilte_mark 22, 0xffff4000	@ orange-red: TTBR0 written
+ 		mcrne	p15, 0, r1, c3, c0, 0	@ load domain access control
++		kminilte_mark 23, 0xffa000ff	@ violet: DACR written
+ 		mcrne   p15, 0, r6, c2, c0, 2   @ load ttb control
++		kminilte_mark 24, 0xff808000	@ olive: TTBCR written
+ #endif
+ 		mcr	p15, 0, r0, c7, c5, 4	@ ISB
++		kminilte_mark 18, 0xff000080	@ navy: before the MMU goes on
+ 		mcr	p15, 0, r0, c1, c0, 0	@ load control register
+ 		mrc	p15, 0, r0, c1, c0, 0	@ and read it back
++		kminilte_mark 19, 0xffa05000	@ brown: MMU on
+ 		mov	r0, #0
+ 		mcr	p15, 0, r0, c7, c5, 4	@ ISB
+ 		mov	pc, r12
+@@ -1439,6 +1554,109 @@ __enter_kernel:
+  M_CLASS(	add	r4, r4, #1	)	@ enter in Thumb mode for M class
+  THUMB(		bx	r4		)	@ entry point is always ARM for A/R classes
+ 
++#ifdef CONFIG_DEBUG_KMINILTE_BRINGUP
++/*
++ * kminilte_mmu_off: Samsung's S-Boot (Exynos 3470) jumps to the kernel with the MMU, the D-cache and
++ * the alignment check on (SCTLR 0x00c5187f, its page table at 0x84110000, an identity mapping). Clean
++ * and invalidate the D-cache by set/way to the point of coherency (as v7_flush_dcache_all), then turn
++ * MMU, D-cache and alignment check off and invalidate TLBs and I-cache. No stack; keeps r7-r9;
++ * clobbers r0-r6, r10-r12. CP15 barriers (SCTLR.CP15BEN is set).
++ */
++kminilte_mmu_off:
++		mov	r0, #0
++		mcr	p15, 0, r0, c7, c10, 5		@ DMB
++		mrc	p15, 1, r0, c0, c0, 1		@ CLIDR
++		ands	r3, r0, #0x07000000		@ LoC
++		mov	r3, r3, lsr #23			@ LoC * 2
++		beq	5f
++		mov	r10, #0				@ cache level * 2
++1:		add	r2, r10, r10, lsr #1		@ level * 3
++		mov	r1, r0, lsr r2
++		and	r1, r1, #7			@ cache type at this level
++		cmp	r1, #2
++		blt	4f				@ no data cache
++		mcr	p15, 2, r10, c0, c0, 0		@ CSSELR
++		mcr	p15, 0, r10, c7, c5, 4		@ ISB
++		mrc	p15, 1, r1, c0, c0, 0		@ CCSIDR
++		and	r2, r1, #7
++		add	r2, r2, #4			@ log2(line length)
++		movw	r4, #0x3ff
++		ands	r4, r4, r1, lsr #3		@ maximum way number
++		clz	r5, r4				@ way position
++		movw	r6, #0x7fff
++		ands	r6, r6, r1, lsr #13		@ maximum set number
++2:		mov	r12, r4
++3:		orr	r11, r10, r12, lsl r5
++		orr	r11, r11, r6, lsl r2
++		mcr	p15, 0, r11, c7, c14, 2		@ DCCISW: clean and invalidate by set/way
++		subs	r12, r12, #1
++		bge	3b
++		subs	r6, r6, #1
++		bge	2b
++4:		add	r10, r10, #2
++		cmp	r3, r10
++		bgt	1b
++5:		mov	r10, #0
++		mcr	p15, 2, r10, c0, c0, 0		@ CSSELR level 0
++		mcr	p15, 0, r10, c7, c10, 4		@ DSB
++		mcr	p15, 0, r10, c7, c5, 4		@ ISB
++		mrc	p15, 0, r0, c1, c0, 0		@ SCTLR
++		bic	r0, r0, #(1 << 0) | (1 << 1) | (1 << 2)	@ M, A, C off
++		mcr	p15, 0, r0, c1, c0, 0
++		mcr	p15, 0, r10, c7, c5, 4		@ ISB
++		mcr	p15, 0, r10, c8, c7, 0		@ TLBIALL
++		mcr	p15, 0, r10, c7, c5, 0		@ ICIALLU
++		mcr	p15, 0, r10, c7, c10, 4		@ DSB
++		mcr	p15, 0, r10, c7, c5, 4		@ ISB
++		mov	pc, lr
++#endif
++
++#ifdef CONFIG_DEBUG_KMINILTE_BRINGUP
++/*
++ * kminilte_bits: the 32 bits of r0 as blocks, bit 31 first: 32 blocks of 22x30 px (2 px black gap,
++ * then 20 px white for 1 or dark grey for 0) from the framebuffer address r12 (720 px, 32 bpp).
++ * No stack; clobbers r1-r6, r10, r12.
++ */
++kminilte_bits:
++		mov	r6, #31			@ bit
++1:		mov	r1, #0xff000000		@ black gap
++		movw	r2, #:lower16:0xff303030	@ 0: dark grey
++		movt	r2, #:upper16:0xff303030
++		lsr	r3, r0, r6
++		tst	r3, #1
++		mvnne	r2, #0			@ 1: white
++		mov	r5, #0			@ row in the block
++2:		movw	r3, #(720 * 4)
++		mul	r4, r5, r3
++		add	r4, r4, r12		@ this row's start of the block
++		mov	r10, #0			@ x
++3:		cmp	r10, #2
++		strlo	r1, [r4], #4
++		strhs	r2, [r4], #4
++		add	r10, r10, #1
++		cmp	r10, #22
++		bne	3b
++		add	r5, r5, #1
++		cmp	r5, #30
++		bne	2b
++		add	r12, r12, #(22 * 4)	@ next block
++		subs	r6, r6, #1
++		bpl	1b
++		mov	pc, lr
++#endif
++
++#ifdef CONFIG_DEBUG_KMINILTE_BRINGUP
++/* kminilte_mark: paint 40 rows (720 px, 32 bpp) from r12 in r1's colour; clobbers r2, r3, r12 (inside the relocated code) */
++kminilte_paint:
++		movw	r2, #(40 * 720)
++		mov	r3, #0
++1:		str	r1, [r12], #4
++		add	r3, r3, #1
++		cmp	r3, r2
++		bne	1b
++		mov	pc, lr
++#endif
++
+ reloc_code_end:
+ 
+ #ifdef CONFIG_EFI_STUB
+diff --git a/arch/arm/boot/compressed/misc.c b/arch/arm/boot/compressed/misc.c
+index 6c41b270560e..1dce962db292 100644
+--- a/arch/arm/boot/compressed/misc.c
++++ b/arch/arm/boot/compressed/misc.c
+@@ -112,8 +112,45 @@ unsigned long free_mem_end_ptr;
+ #define arch_error(x)
+ #endif
+ 
++#ifdef CONFIG_DEBUG_KMINILTE_BRINGUP
++/*
++ * Galaxy S5 mini bring-up (no UART): arm the SoC watchdog, so that a hang ends in a reset after
++ * ~21 s instead of needing the battery pulled, and paint phase stripes into the bootloader's splash
++ * framebuffer (0x9ec00000, 720x1280, 32 bpp; outside the RAM the decompressor maps cached, so the
++ * writes reach the display). Stripe n: rows 40n..40n+39.
++ */
++#define KMINILTE_FB		((volatile unsigned int *)0x9ec00000)
++#define KMINILTE_FB_W		720
++#define KMINILTE_STRIPE_H	40
++
++static void kminilte_stripe(int n, unsigned int argb)
++{
++	volatile unsigned int *p = KMINILTE_FB + n * KMINILTE_STRIPE_H * KMINILTE_FB_W;
++	int i;
++
++	for (i = 0; i < KMINILTE_STRIPE_H * KMINILTE_FB_W; i++)
++		p[i] = argb;
++}
++
++static void kminilte_wdt_arm(void)
++{
++	volatile unsigned int *gate = (volatile unsigned int *)0x10038960;	/* CLKGATE_IP_PERIR */
++	volatile unsigned int *wdt = (volatile unsigned int *)0x10060000;	/* WTCON, WTDAT, WTCNT */
++
++	*gate |= 1 << 14;		/* the watchdog's clock (aclk_100, 100 MHz) */
++	wdt[0] = 0;
++	wdt[1] = 0xffff;
++	wdt[2] = 0xffff;
++	/* prescaler 256, divider 128: 3052 Hz, 65535 counts ~21 s; enable, reset */
++	wdt[0] = (0xff << 8) | (3 << 3) | (1 << 5) | (1 << 0);
++}
++#endif
++
+ void error(char *x)
+ {
++#ifdef CONFIG_DEBUG_KMINILTE_BRINGUP
++	kminilte_stripe(7, 0xffff00ff);	/* magenta: decompressor error */
++#endif
+ 	arch_error(x);
+ 
+ 	putstr("\n\n");
+@@ -140,6 +177,11 @@ decompress_kernel(unsigned long output_start, unsigned long free_mem_ptr_p,
+ 	free_mem_end_ptr	= free_mem_ptr_end_p;
+ 	__machine_arch_type	= arch_id;
+ 
++#ifdef CONFIG_DEBUG_KMINILTE_BRINGUP
++	kminilte_wdt_arm();
++	kminilte_stripe(1, 0xffff0000);	/* red: decompressor start, watchdog armed */
++#endif
++
+ #ifdef CONFIG_ARCH_EP93XX
+ 	ep93xx_decomp_setup();
+ #endif
+@@ -152,6 +194,9 @@ decompress_kernel(unsigned long output_start, unsigned long free_mem_ptr_p,
+ 		error("decompressor returned an error");
+ 	else
+ 		putstr(" done, booting the kernel.\n");
++#ifdef CONFIG_DEBUG_KMINILTE_BRINGUP
++	kminilte_stripe(2, 0xff00ff00);	/* green: decompressed, into the kernel */
++#endif
+ }
+ 
+ void __fortify_panic(const u8 reason, size_t avail, size_t size)
+diff --git a/arch/arm/kernel/setup.c b/arch/arm/kernel/setup.c
+index 0bfd66c7ada0..c9fbe5ad0cf7 100644
+--- a/arch/arm/kernel/setup.c
++++ b/arch/arm/kernel/setup.c
+@@ -28,6 +28,7 @@
+ #include <linux/bug.h>
+ #include <linux/compiler.h>
+ #include <linux/sort.h>
++#include <linux/kminilte-bringup.h>
+ #include <linux/psci.h>
+ 
+ #include <asm/unified.h>
+@@ -1134,8 +1135,10 @@ void __init setup_arch(char **cmdline_p)
+ 
+ 	early_fixmap_init();
+ 	early_ioremap_init();
++	kminilte_stripe(3, 0xff0000ff, true);	/* blue: setup_arch, early_ioremap */
+ 
+ 	parse_early_param();
++	kminilte_stripe(4, 0xffffffff, true);	/* white: early params (earlycon) */
+ 
+ #ifdef CONFIG_MMU
+ 	early_mm_init(mdesc);
+@@ -1152,6 +1155,7 @@ void __init setup_arch(char **cmdline_p)
+ 	/* Memory may have been removed so recalculate the bounds. */
+ 	adjust_lowmem_bounds();
+ 
++	kminilte_stripe(5, 0xffffff00, true);	/* yellow: memblock set up, before paging_init */
+ 	early_ioremap_reset();
+ 
+ 	paging_init(mdesc);
+diff --git a/arch/arm/mach-exynos/Makefile b/arch/arm/mach-exynos/Makefile
+index 53fa363c8e44..0f6e7539cb9e 100644
+--- a/arch/arm/mach-exynos/Makefile
++++ b/arch/arm/mach-exynos/Makefile
+@@ -12,3 +12,6 @@ obj-$(CONFIG_SMP)		+= platsmp.o headsmp.o
+ 
+ obj-$(CONFIG_EXYNOS_MCPM)	+= mcpm-exynos.o
+ CFLAGS_mcpm-exynos.o		+= -march=armv7-a
++
++# Galaxy S5 mini bring-up: phase stripes on the splash framebuffer
++obj-$(CONFIG_DEBUG_KMINILTE_BRINGUP)	+= kminilte-bringup.o
+diff --git a/arch/arm/mach-exynos/kminilte-bringup.c b/arch/arm/mach-exynos/kminilte-bringup.c
+new file mode 100644
+index 000000000000..96cbbb268baa
+--- /dev/null
++++ b/arch/arm/mach-exynos/kminilte-bringup.c
+@@ -0,0 +1,35 @@
++// SPDX-License-Identifier: GPL-2.0
++/*
++ * Galaxy S5 mini bring-up (no UART): paint stripe n (rows 40n..40n+39) of the bootloader's splash
++ * framebuffer (0x9ec00000, 720x1280, 32 bpp) in a colour, so that the screen shows how far the boot
++ * got. Early (before the memory map exists): early_ioremap, uncached; later: memremap, write-combined.
++ * The decompressor paints stripes 1 and 2 (arch/arm/boot/compressed/misc.c).
++ */
++#include <linux/io.h>
++#include <linux/kminilte-bringup.h>
++#include <asm/early_ioremap.h>
++
++#define KMINILTE_FB		0x9ec00000
++#define KMINILTE_FB_W		720
++#define KMINILTE_STRIPE_BYTES	(40 * KMINILTE_FB_W * 4)
++
++void kminilte_stripe(int n, u32 argb, bool early)
++{
++	phys_addr_t pa = KMINILTE_FB + n * KMINILTE_STRIPE_BYTES;
++	u32 *p;
++	int i;
++
++	if (early)
++		p = (u32 __force *)early_ioremap(pa, KMINILTE_STRIPE_BYTES);
++	else
++		p = memremap(pa, KMINILTE_STRIPE_BYTES, MEMREMAP_WC);
++	if (!p)
++		return;
++	for (i = 0; i < KMINILTE_STRIPE_BYTES / 4; i++)
++		WRITE_ONCE(p[i], argb);
++	wmb();
++	if (early)
++		early_iounmap((void __iomem __force *)p, KMINILTE_STRIPE_BYTES);
++	else
++		memunmap(p);
++}
+diff --git a/include/linux/kminilte-bringup.h b/include/linux/kminilte-bringup.h
+new file mode 100644
+index 000000000000..f4377c3c763e
+--- /dev/null
++++ b/include/linux/kminilte-bringup.h
+@@ -0,0 +1,14 @@
++/* SPDX-License-Identifier: GPL-2.0 */
++/* Galaxy S5 mini bring-up: phase stripes in the bootloader's splash framebuffer (no UART) */
++#ifndef _LINUX_KMINILTE_BRINGUP_H
++#define _LINUX_KMINILTE_BRINGUP_H
++
++#include <linux/types.h>
++
++#ifdef CONFIG_DEBUG_KMINILTE_BRINGUP
++void kminilte_stripe(int n, u32 argb, bool early);
++#else
++static inline void kminilte_stripe(int n, u32 argb, bool early) { }
++#endif
++
++#endif
+diff --git a/init/main.c b/init/main.c
+index 46c1fb7c04df..c59de086f0b4 100644
+--- a/init/main.c
++++ b/init/main.c
+@@ -26,6 +26,7 @@
+ #include <linux/delay.h>
+ #include <linux/ioport.h>
+ #include <linux/init.h>
++#include <linux/kminilte-bringup.h>
+ #include <linux/initrd.h>
+ #include <linux/memblock.h>
+ #include <linux/acpi.h>
+@@ -1047,6 +1048,7 @@ void start_kernel(void)
+ 	sort_main_extable();
+ 	trap_init();
+ 	mm_core_init();
++	kminilte_stripe(25, 0xffff8000, false);	/* orange: paging_init and mm_core_init done */
+ 	maple_tree_init();
+ 	poking_init();
+ 	ftrace_init();
+@@ -1555,6 +1557,8 @@ static int __ref kernel_init(void *unused)
+ {
+ 	int ret;
+ 
++	kminilte_stripe(6, 0xff00ffff, false);	/* cyan: kernel_init */
++
+ 	init_userspace_fs();
+ 
+ 	/*
+-- 
+2.56.1
+

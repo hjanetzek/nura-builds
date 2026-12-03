@@ -1,0 +1,13 @@
+#!/bin/sh
+
+# Enable autostart of deferred initcalls (needed to bring Wi-Fi online)
+rc-update -q add deferred-initcalls sysinit
+
+# Explicitly specify wlan device. Without this, p2p0 will be
+# selected automatically instead of wlan0, and Wi-Fi will not work.
+# nura-builds: only where the file exists: wpa_supplicant-openrc may be installed after this package
+# (pmbootstrap install: the script failed and the install stopped), and with NetworkManager, which
+# drives wpa_supplicant over D-Bus, the file isn't used
+if [ -f /etc/conf.d/wpa_supplicant ] && ! grep -q "i wlan0" /etc/conf.d/wpa_supplicant ; then
+	sed -i 's/-Dnl80211,wext/-Dnl80211,wext -i wlan0/' /etc/conf.d/wpa_supplicant
+fi

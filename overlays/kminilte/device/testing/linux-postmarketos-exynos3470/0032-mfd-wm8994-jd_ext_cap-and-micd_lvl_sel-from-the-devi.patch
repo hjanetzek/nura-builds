@@ -1,0 +1,74 @@
+From 5df9027f018f9a488a49bd8455c5940c1f21c420 Mon Sep 17 00:00:00 2001
+From: Hannes Janetzek <hannes.janetzek@gmail.com>
+Date: Mon, 30 Nov 2026 01:25:01 +0100
+Subject: [PATCH 32/47] mfd: wm8994: jd_ext_cap and micd_lvl_sel from the
+ device tree
+
+Two platform data fields the WM1811 jack detection uses had no DT
+equivalent: "wlf,jd-ext-cap" (MICBIAS2 kept on for mic detection while
+a jack is in, for jack detect circuits with an external capacitor) and
+"wlf,micd-lvl-sel" (which impedance levels the mic detection reports).
+
+The Galaxy S5 mini sets both as its downstream board file does
+(jd_ext_cap = 1, micd_lvl_sel = 0x87): without jd_ext_cap mic detection
+ran with MICBIAS2 off and always measured an open circuit.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+Claude-Session: https://claude.ai/code/session_01FXkgPtVwnAb7GhgWvGh7Jb
+---
+ .../devicetree/bindings/sound/wlf,wm8994.yaml      | 14 ++++++++++++++
+ drivers/mfd/wm8994-core.c                          |  6 ++++++
+ 2 files changed, 20 insertions(+)
+
+diff --git a/Documentation/devicetree/bindings/sound/wlf,wm8994.yaml b/Documentation/devicetree/bindings/sound/wlf,wm8994.yaml
+index 0db04a90ac6b..e19ea680d09c 100644
+--- a/Documentation/devicetree/bindings/sound/wlf,wm8994.yaml
++++ b/Documentation/devicetree/bindings/sound/wlf,wm8994.yaml
+@@ -86,6 +86,20 @@ properties:
+       Two MICBIAS register values for WM1811 or WM8958.  If absent the register
+       defaults will be used.
+ 
++  wlf,jd-ext-cap:
++    type: boolean
++    description:
++      WM1811 only. The jack detect circuit has an external capacitor: MICBIAS2
++      is kept on while a jack is inserted and mic detection runs on it.
++
++  wlf,micd-lvl-sel:
++    $ref: /schemas/types.yaml#/definitions/uint32
++    maximum: 0xff
++    description:
++      WM1811 or WM8958. The MICD_LVL_SEL field of MIC_DETECT_1: which
++      impedance levels the mic detection reports (button levels). If absent
++      the driver default (0x41) is used.
++
+   wlf,ldo1ena-gpios:
+     maxItems: 1
+     description:
+diff --git a/drivers/mfd/wm8994-core.c b/drivers/mfd/wm8994-core.c
+index 094c0b3dbd97..670b189d677c 100644
+--- a/drivers/mfd/wm8994-core.c
++++ b/drivers/mfd/wm8994-core.c
+@@ -261,6 +261,7 @@ static int wm8994_set_pdata_from_of(struct wm8994 *wm8994)
+ {
+ 	struct device_node *np = wm8994->dev->of_node;
+ 	struct wm8994_pdata *pdata = &wm8994->pdata;
++	u32 val;
+ 	int i;
+ 
+ 	if (!np)
+@@ -288,6 +289,11 @@ static int wm8994_set_pdata_from_of(struct wm8994 *wm8994)
+ 
+ 	pdata->csnaddr_pd = of_property_read_bool(np, "wlf,csnaddr-pd");
+ 
++	pdata->jd_ext_cap = of_property_read_bool(np, "wlf,jd-ext-cap");
++
++	if (!of_property_read_u32(np, "wlf,micd-lvl-sel", &val))
++		pdata->micd_lvl_sel = val;
++
+ 	return 0;
+ }
+ #else
+-- 
+2.56.1
+
