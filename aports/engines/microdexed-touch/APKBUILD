@@ -1,0 +1,93 @@
+# Contributor: Hannes Janetzek <hannes.janetzek@gmail.com>
+# Maintainer: Hannes Janetzek <hannes.janetzek@gmail.com>
+# MicroDexed-touch (a Teensy 4.1 synthesizer) as a Linux program: the Circle / Linux port's desktop
+# build (cynthian's port/host). One SDL2 window (480x320, scaled; kmsdrm without a compositor, e.g.
+# the S III Neo's s3ve3g-mdt session), audio through JACK (its own client) or SDL2, MIDI and HID
+# controllers through the ALSA sequencer and hidraw. The SD card content is resampled to the
+# build's rate (48 kHz) and copied into an SD image on the first start (/usr/bin/microdexed-touch).
+#
+# Sources: the cynthian repository's branch "nura" (codeberg.org/hjanetzek/cynthian, moved by hand
+# for nura-builds' CI) at _cynthian, and its submodules at the commits it records, as archives
+# (no submodule clone, no LFS): MicroDexed-touch (Codeberg, its branch "nura"), teensy-audio,
+# arduino_midi_library, Circle (from circle-stdlib's libs/circle). prepare() puts them where the
+# submodules are: the tree cynthian's port/packaging/alpine/mktarball.sh makes. build() and
+# package() as cynthian's port/packaging/alpine/APKBUILD (pkgver/pkgrel follow it).
+# Update: the new nura commit as _cynthian, its recorded commits:
+#   git -C cynthian rev-parse NURA:MicroDexed-touch, NURA:teensy-audio, NURA:arduino_midi_library,
+#   and circle-stdlib's libs/circle at NURA:circle-stdlib
+# then the checksums (abuild checksum, or sha512sum of the downloaded archives).
+pkgname=microdexed-touch
+pkgver=2.0.13_git20261127
+pkgrel=118
+_cynthian=80102bd5a8ca7a7c35a72c03614a8eddd86a9638
+_mdt=113bc616558ec6eceb675584748a19a40f0f4df8
+_teensy=91a56c232cdf56f5b16163d31de7dd69655d95e5
+_amidi=2d64cc3c2ff85bbee654a7054e36c59694d8d8e4
+_circle=f08797061c4b094a164218a5875a0539b06a0983
+pkgdesc="MicroDexed-touch: FM, sample, drum and analog synthesizer with sequencer (Linux build)"
+url="https://codeberg.org/hjanetzek/MicroDexed-touch"
+arch="all"
+license="GPL-3.0-or-later"
+depends="dosfstools mtools"
+makedepends="cmake samurai python3 ctags sdl2-dev alsa-lib-dev jack-dev zlib-dev linux-headers sox"
+install="$pkgname.post-install"
+subpackages="$pkgname-dbg"	# debug info for backtraces (abuild splits it off)
+source="cynthian-$_cynthian.tar.gz::https://codeberg.org/hjanetzek/cynthian/archive/$_cynthian.tar.gz
+	MicroDexed-touch-$_mdt.tar.gz::https://codeberg.org/hjanetzek/MicroDexed-touch/archive/$_mdt.tar.gz
+	teensy-audio-$_teensy.tar.gz::https://github.com/hjanetzek/teensy-audio/archive/$_teensy.tar.gz
+	arduino_midi_library-$_amidi.tar.gz::https://github.com/FortySevenEffects/arduino_midi_library/archive/$_amidi.tar.gz
+	circle-$_circle.tar.gz::https://github.com/hjanetzek/circle/archive/$_circle.tar.gz
+	"
+# Codeberg's archives unpack to the repository's name, GitHub's to <repo>-<commit>
+builddir="$srcdir/cynthian"
+options="!check"	# the tests (port/tests/host) drive a headless MDT over UDP; not run here
+
+prepare() {
+	default_prepare
+	# the submodules where cynthian has them (its archive leaves them out or empty)
+	local d
+	for d in MicroDexed-touch teensy-audio arduino_midi_library circle-stdlib; do
+		rm -rf "$builddir/$d"
+	done
+	mv "$srcdir"/microdexed-touch "$builddir"/MicroDexed-touch
+	mv "$srcdir"/teensy-audio-$_teensy "$builddir"/teensy-audio
+	mv "$srcdir"/arduino_midi_library-$_amidi "$builddir"/arduino_midi_library
+	mkdir -p "$builddir"/circle-stdlib/libs
+	mv "$srcdir"/circle-$_circle "$builddir"/circle-stdlib/libs/circle
+}
+
+build() {
+	# abuild's -Os is too slow for the audio engine on the phones (S3: xruns);
+	# 32-bit ARM's NEON flag comes from port/host's CMake
+	# -g: for the -dbg subpackage (the main package is stripped)
+	export CFLAGS="$CFLAGS -O3 -g" CXXFLAGS="$CXXFLAGS -O3 -g"
+	# the sample rate: the port's (port/sample-rate.mk, 48 kHz)
+	cmake -S port/host -B build -G Ninja \
+		-DCMAKE_BUILD_TYPE=None
+	cmake --build build
+	# the SD card content at the build's rate (MDT plays any WAV file at
+	# its rate): resampled with sox (port/tools/sdcontent.py)
+	local rate=$(sed -n 's/^MDT_SAMPLE_RATE:STRING=//p' build/CMakeCache.txt)
+	python3 port/tools/sdcontent.py --rate $rate --resampler sox build/SD
+	echo $rate > build/sample-rate
+}
+
+package() {
+	local pk=port/packaging/alpine
+	install -Dm755 build/mdt "$pkgdir"/usr/libexec/$pkgname/mdt
+	install -Dm755 $pk/$pkgname.sh "$pkgdir"/usr/bin/$pkgname
+	# not /usr/lib/udev: postmarketOS rebuilds the initramfs on changes there
+	install -Dm644 $pk/90-$pkgname.rules "$pkgdir"/etc/udev/rules.d/90-$pkgname.rules
+	mkdir -p "$pkgdir"/usr/share/$pkgname
+	cp -r build/SD "$pkgdir"/usr/share/$pkgname/SD
+	install -m644 build/sample-rate "$pkgdir"/usr/share/$pkgname/sample-rate
+	find "$pkgdir"/usr/share/$pkgname/SD -type d -exec chmod 755 {} +
+	find "$pkgdir"/usr/share/$pkgname/SD -type f -exec chmod 644 {} +
+}
+sha512sums="
+7916aeb1147d4f1eb33b92a1e10d1ba324e894fd19d33efc517d6e817c6eb13d1b403299c0286a79eb78469ecb3af9510192ee8ea0aa419a3b89a0409df04067  cynthian-80102bd5a8ca7a7c35a72c03614a8eddd86a9638.tar.gz
+cb7d5f112804e48d41a9ebc21f0a02c972d1044821974e57fbf73c32d94a5ffed03c84d728cadfb426d0e8e5043b036712cdb8ce73a0d11c4e7469d3eb5c1c95  MicroDexed-touch-113bc616558ec6eceb675584748a19a40f0f4df8.tar.gz
+4e2d196fdd9b821866347966b58d87331a98506e45b8a67a8ef8b294afb27049f12ac4112c16e831df1522105f957fbdcf600d9a9fa3a60b033bce041d053306  teensy-audio-91a56c232cdf56f5b16163d31de7dd69655d95e5.tar.gz
+b5efcbd98d2684478336989764d192c1adb27b2e4f156f228bfd9ecc06afed7045323999396fb4a813193f0020bbaaddf6f44915d208459e07bf50585970af1b  arduino_midi_library-2d64cc3c2ff85bbee654a7054e36c59694d8d8e4.tar.gz
+a0a1e808e8373e3aff6abd476505b255d7d9b2e5c8726545e154cd2afb28559359d79f4581dc0f01f22e88341988a4fe1e4c21afea4535f30dba53209ed27a17  circle-f08797061c4b094a164218a5875a0539b06a0983.tar.gz
+"
