@@ -3,36 +3,53 @@
 Builds Nura (postmarketOS) packages and images for apps whose recipes live in their own
 repositories, on GitHub Actions (native arm64 runners, free for public repositories) or locally.
 
-Targets so far:
+Targets:
 
-| Target | What | Devices |
+| Target | What | Built by |
 |---|---|---|
-| `zynthian` | zynthian with the Qt Quick UI: Qt 6.12, PySide6, zyncoder, zynthian-data, zynthian-ui, zynthian-packages (the content pack catalogue), zynthian-webconf, the kiosk package | Lenovo IdeaPad Duet (`google-kukui`); Raspberry Pi 4 with a zynthian kit (`zynthian-rpi4`, to test: [docs/zynthian-rpi.md](docs/zynthian-rpi.md), [docs/rpi-plan.md](docs/rpi-plan.md)); QEMU (`qemu-amd64`); Samsung Galaxy S III Neo (`qcom-msm8226`, armv7) |
-| `zrythm` | Zrythm (the DAW) in a labwc kiosk session: its libraries, zrythm from the checkout of `hjanetzek/zrythm` (`nura`), `postmarketos-ui-zrythm`; recipes in Zrythm's `tools/nura/` | Lenovo IdeaPad Duet (`google-kukui`), QEMU (`qemu-amd64`) |
-| (in `zynthian`) | zynthian-ui from upstream (`zynthian-ui-vangelis`, `zynthian-ui-tomita`): the Tk UI with the port patches, packages only, see [docs/zynthian-upstream.md](docs/zynthian-upstream.md) | as above |
+| `zynthian` | zynthian with the Qt Quick UI: zyncoder, zynthian-ui, zynthian-data, zynthian-sys-config (the configuration templates with nura's engine defaults and zynseq keymaps), zynthian-packages (the content pack catalogue), zynthian-webconf, DrivenByMoss, the kiosk package (cage, or niri: `postmarketos-ui-zynthian-niri`); stage `upstream`: zynthian-ui from upstream (`zynthian-ui-vangelis`, `zynthian-ui-tomita`, the Tk UI with the port patches, packages only, [docs/zynthian-upstream.md](docs/zynthian-upstream.md)) | `zynthian.yml`: aarch64 on pushes, x86_64 and armv7 by hand and weekly |
+| `zynthian-testing` | `zynthian-ui-testing`: the Qt UI from zynthian-ui's `testing` branch as its own package next to zynthian-ui (`provides=zynthian-ui`; a device has one of them, zynthian-ui's `tools/switch_ui.sh`) | `zynthian-testing.yml` |
+| `s3ve3g` | the Samsung Galaxy S III Neo's mainline kernel and device package (overlays of pmaports' recipes) | `galaxy-s3-neo.yml` (pushes to `galaxy-s3-neo*`), `s3ve3g-kernel-watch.yml` (weekly: does the kernel build on newer kernel.org releases?) |
+| `zrythm` | Zrythm (the DAW) in a labwc kiosk session, recipes in Zrythm's `tools/nura/` | **no CI builds since 2026-11-30**: Zrythm's author doesn't want modified builds published under its name; its packages were dropped from the releases (`sets/dropped.sh`). `targets/zrythm.sh` stays for local builds |
 
-Device bring-up on its own branch: the Samsung Galaxy S III Neo (`samsung-s3ve3g`, armv7), branch
-`galaxy-s3-neo`, kernel and device package only, see [docs/samsung-s3ve3g.md](docs/samsung-s3ve3g.md).
+Devices:
 
-Next: the Google Pixel 3 (`google-blueline`), see [docs/google-blueline.md](docs/google-blueline.md):
-device status, USB OTG (missing on all SDM845 phones; patches on the kernel lists), plan.
+| Device | Architecture | State | Docs |
+|---|---|---|---|
+| Lenovo IdeaPad Duet (`google-kukui`) | aarch64 | zynthian image from CI (kiosk: cage or niri), postmarketOS' kernel | |
+| Raspberry Pi 4 with a zynthian kit (`zynthian-rpi4`) | aarch64 | PREEMPT_RT kernel (`linux-rpi-rt`), `zynthian-hw` (`zynthian-kit`: kit setup; the V4 ZynScreen at 83.3 MHz SPI) | [zynthian-rpi.md](docs/zynthian-rpi.md), [rpi-plan.md](docs/rpi-plan.md) |
+| Hardkernel ODROID N2 (`odroid-n2`) | aarch64 | packages build (PREEMPT_RT kernel, U-Boot, device package), not run on an N2 yet | [odroid-n2.md](docs/odroid-n2.md) |
+| QEMU (`qemu-amd64`) | x86_64 | zynthian image from CI (`nura-qemu-guest`); also the builder VM of `tools/vm-deploy.sh` | |
+| Samsung Galaxy S III Neo (`samsung-s3ve3g`, MSM8226) | armv7 | mainline 7.3.6 with our patch stack (`overlays/s3ve3g`): display and GPU (freedreno, with our Mesa), audio (WCD9306 through the ADSP, JACK at 960 frames), touch, Wi-Fi, charger and battery thermal protection; OpenRC; two sessions, zynthian (eglfs) or MicroDexed-touch (`s3ve3g-session`); images built locally | [samsung-s3ve3g.md](docs/samsung-s3ve3g.md), [audio](docs/samsung-s3ve3g-audio.md), [GPU](docs/samsung-s3ve3g-gpu.md), [porting guide](docs/samsung-s3ve3g-porting-guide.md) |
+| Samsung Galaxy S5 mini (`samsung-kminilte`, Exynos 3470) | armv7 | mainline 7.3.6 (`linux-postmarketos-exynos3470`, `overlays/kminilte`) boots Nura from the eMMC: display (EA8061V) and GPU (lima), touch, audio (WM1811), Wi-Fi, charger, sensors, standby; the MicroDexed-touch session; built and imaged locally only (`TARGET=kminilte tools/s3ve3g-builder.sh`, `tools/kminilte-image.sh`), not in CI | [samsung-kminilte.md](docs/samsung-kminilte.md) |
+| Google Pixel 3 (`google-blueline`) | aarch64 | zynthian runs; SDM845 kernel with backported USB OTG (USB MIDI and audio through a hub), on `pixel3-*` branches | [google-blueline.md](docs/google-blueline.md) |
 
 ## How it works
 
 - `targets/<target>.sh` names the source repositories (cloned into `$NURA_SRC`, recipe directories
   linked into pmbootstrap's pmaports), the build stages and the devices.
-- `aports/` holds recipes shared by several apps: Qt 6.12 (`aports/qt6/`, newer than Alpine's 6.11;
-  copied from Zrythm's `tools/nura/qt6`, see `aports/qt6/README.md`), PySide6 (`aports/pyside6`),
-  LV2 plugins (`aports/lv2`, with the meta package `zynthian-lv2-plugins`), Pure Data and its
-  externals (`aports/pd`), engines (`aports/engines`: ZynAddSubFX, setBfree, SooperLooper) and
-  zynthian's jalv (`aports/zynthian-jalv`). These came from zynthian-ui's `nura/` with their
+- `aports/` holds recipes shared by several apps: Qt 6.12 (`aports/qt6/`, from before Alpine had
+  6.12; only Qt TaskTree and Canvas Painter are still built, see `aports/qt6/README.md`), PySide6 (`aports/pyside6`, not built),
+  LV2 plugins (`aports/lv2`, with the meta package `zynthian-lv2-plugins`; also MicroDexed-touch's
+  engines eDrumSynth and mTrio/mAnalog, the AMYboard USB expander's host side and DSP plugins
+  `amyboard-usbif`, `amyx-bazzline-lv2`), Pure Data and its externals (`aports/pd`), engines
+  (`aports/engines`: ZynAddSubFX, setBfree, SooperLooper, LinuxSampler, Aeolus, DrivenByMoss,
+  rt-tests), zynthian's jalv (`aports/zynthian-jalv`), PREEMPT_RT kernels (`aports/kernel`), Mesa for
+  armv7 (`aports/mesa`, with a freedreno a3xx fix) and base packages (`aports/base`:
+  `nura-builds-repo`, `nura-powerkey`, `nura-qemu-guest`). These came from zynthian-ui's `nura/` with their
   history (2026-11-06); zynthian's own recipes (zynthian-ui, zyncoder, zyncoder-hw, zynthian-data,
   zynthian-hw, the kiosk package postmarketos-ui-zynthian) and deploy.sh followed on 2026-11-19
   (`aports/zynthian`, [its README](aports/zynthian/README.md)). How to package more: [docs/packaging-guide.md](docs/packaging-guide.md);
   zynthian's plugins on Nura: [docs/lv2-plugins.md](docs/lv2-plugins.md); upstream updates:
   `scripts/check-updates.py` (weekly in `update-check.yml`).
-- `scripts/setup.sh` installs pmbootstrap, writes its config (edge, systemd, PipeWire), initialises
-  the work dir, links the recipes, installs the signing key and restores built packages.
+- `scripts/setup.sh` installs pmbootstrap, writes its config (edge, the service manager per
+  architecture: systemd, OpenRC on armv7; PipeWire), initialises the work dir, links the recipes,
+  installs the signing key (locally: a key of the work dir's own) and restores built packages.
+- **CPU baseline** (`scripts/abuild-cpu.conf`, written into abuild.conf by `scripts/abuild-cpu.sh`):
+  armv7 builds for Cortex-A7 with NEON and VFPv4 (Alpine's baseline has no NEON); a set can add
+  flags per architecture (`CFLAGS_<arch>`: the plugins set builds armv7 with
+  `-funsafe-math-optimizations -O3`, which lets GCC vectorise float code with NEON). Both are part of
+  the package hashes, so a change rebuilds what it affects.
 - `scripts/pin-binary.sh` (run by setup.sh) pins the devices' packages (device package, kernel,
   SoC and firmware packages) to the versions in postmarketOS's binary repository: when pmaports
   already has a newer recipe than the published package, pmbootstrap would build it (the Duet's
@@ -44,10 +61,11 @@ device status, USB OTG (missing on all SDM845 phones; patches on the kernel list
   merged (`scripts/publish.sh`: the published index plus the new packages, signed with the CI key;
   serialized per architecture across workflows, concurrency group `publish-<arch>`). The Actions
   cache holds no packages.
-- **Package sets** (`sets/`, workflow `sets.yml`): Qt 6.12 and PySide6 for armv7 (`qt-base`,
-  `qt-declarative`, `qt-wayland`, `pyside`; aarch64 and x86_64 use Alpine's, see
-  `aports/qt6/README.md` and `sets/dropped.sh`), Qt TaskTree and Canvas Painter for Zrythm
-  (`qt-tools`), the plugins (LV2, Pure Data, engines, zynthian's jalv), Mesa (armv7), PREEMPT_RT kernels
+- **Package sets** (`sets/`, workflow `sets.yml`): Qt 6.12 and PySide6 come from Alpine on all
+  architectures since 2026-11-25 (the sets `qt-base`, `qt-declarative`, `qt-wayland`, `pyside` have no
+  architectures left; `sets/dropped.sh` removes our builds from the releases), Qt TaskTree and
+  Canvas Painter (`qt-tools`), the plugins (LV2, Pure Data, engines, zynthian's jalv; armv7 a list
+  of its own, `PACKAGES_armv7`), Mesa (armv7), PREEMPT_RT kernels
   (`kernels`: linux-rpi-rt, linux-postmarketos-amlogic-rt) and our device packages (`devices/`, set
   `devices`: zynthian-rpi4, the ODROID N2 with its U-Boot, [docs/odroid-n2.md](docs/odroid-n2.md)),
   with their architectures and per-architecture lists. `scripts/plan-packages.py` compares each
@@ -55,7 +73,7 @@ device status, USB OTG (missing on all SDM845 phones; patches on the kernel list
   target, run): it builds what is new, has another version or a changed recipe (with `--force`),
   and a set's dependents when `FORCE_AFTER` says so (Qt Quick after qtbase, ...). On pushes to
   `main` that change `aports/` or `sets/` only the changed packages are built.
-- **Targets** (`targets/<target>.sh`, workflows `zynthian.yml`, `zrythm.yml` on
+- **Targets** (`targets/<target>.sh`, workflows `zynthian.yml`, `zynthian-testing.yml` on
   `build-target.yml`): the target's own packages from the checkouts of its repositories, on top of
   the published repository, then optionally the images (`scripts/image.sh DEVICE` writes
   `$NURA_OUT/<target>-<device>.img.zst`). By hand, weekly per architecture, and on pushes that
@@ -70,8 +88,7 @@ device status, USB OTG (missing on all SDM845 phones; patches on the kernel list
 
 zynthian's stages: `zynthian` (zyncoder, zynthian-ui, DrivenByMoss, zynthian-packages and
 zynthian-webconf from their checkouts, zynthian-data, postmarketos-ui-zynthian; always rebuilt)
-and `upstream` (zynthian-ui from upstream's vangelis and tomita with the port patches). Zrythm's:
-`deps` (its libraries; built when their version isn't published yet) and `zrythm`.
+and `upstream` (zynthian-ui from upstream's vangelis and tomita with the port patches).
 
 ## Downloads
 
@@ -98,11 +115,13 @@ Builds on `main` are published as releases of this repository (`scripts/publish.
   `zynthian-qemu-amd64.img.zst` in `zynthian-latest`. On x86-64 runners; cache keys
   `packages-zynthian_x86_64-<stage>-...` (`NURA_ARCH`, `DEVICES_x86_64` in the target file).
 
-- **armv7**: zynthian for 32-bit ARM phones, first the Samsung Galaxy S III Neo (`samsung-s3ve3g`,
-  MSM8226): `zynthian.yml` with architecture `armv7` (and weekly), release
-  [`armv7`](../../releases/tag/armv7), images in `zynthian-armv7-latest`. Only part of the plugins
-  (`sets/plugins.sh`: `PACKAGES_armv7`), so no kiosk package; the image has UI `none` with
-  zynthian-ui installed. The device is the generic mainline port `qcom-msm8226`. Recipes of the
+- **armv7**: zynthian for 32-bit ARM phones (the Samsung Galaxy S III Neo and S5 mini):
+  `zynthian.yml` with architecture `armv7` (and weekly), release [`armv7`](../../releases/tag/armv7),
+  images in `zynthian-armv7-latest`. OpenRC (systemd can't be installed in the armv7 build
+  chroots). Only part of the plugins (`sets/plugins.sh`: `PACKAGES_armv7`), so no kiosk package; the
+  image has UI `none` with zynthian-ui installed, for the generic mainline port `qcom-msm8226`. The
+  phones' own kernels and device packages aren't in the release: they're built by `galaxy-s3-neo.yml`
+  or locally, and the phones get their sessions from their device packages. Recipes of the
   other repositories that list only `aarch64 x86_64` get `armv7` added in the checkouts
   (`ADD_ARCH_armv7`). On arm64 runners: armv7 natively where the CPU runs 32-bit code, under QEMU
   otherwise.
@@ -167,32 +186,41 @@ tools/vm-deploy.sh -d pi zynthian-data                          # a recipe of ap
 ```
 
 Devices `duet`, `pi`, `pixel`, `s3`, `vm` (or `-H HOST -a ARCH`); the first build of an
-architecture sets up pmbootstrap in the VM and downloads the architecture's release as the base.
+architecture sets up pmbootstrap in the VM (a work dir per service manager: `nura-work` for systemd,
+`nura-work-openrc` for armv7) and downloads the architecture's release as the base. Runs register in
+the VM's `/tmp/vm-deploy-users`, and the run that started the VM powers it off when no other run is
+registered.
+
+The phones' kernels and device packages: `tools/s3ve3g-builder.sh build` builds them in the same VM
+(`TARGET=kminilte` for the S5 mini, its own work dir; `CFLAGS_EXTRA`, `DBG=1` for local profiling
+builds), `tools/s3ve3g-deploy.sh` installs them on the phone over SSH and flashes its boot partition
+from the phone itself (the previous one saved first).
 
 ## Adding a target
 
 Write `targets/<name>.sh` (repositories with their recipe directories, stages, UI, devices) and a
-workflow like `zrythm.yml` (build-target.yml, then publish); dependencies shared with other
+workflow like `zynthian-testing.yml` (build-target.yml, then publish); dependencies shared with other
 targets go to `aports/` and a package set (`sets/`).
 
 ## Status
 
-As of 2026-11-06:
+As of 2026-12-03:
 
-- **zynthian** builds completely on GitHub: Qt 6.12, PySide6, the plugins stage (jalv, LV2 plugins,
-  Pure Data, engines), the zynthian packages and the Duet image (first successful run 2026-11-05).
-  With the stages cached, a run takes about 25 minutes (Qt and PySide restored from the cache in a
-  minute each, plugins about 10 minutes when rebuilt, zynthian 4, image 5); the device kernel comes
-  from postmarketOS's binary repository (`pin-binary.sh`), not built.
-- **Publishing** as releases (`zynthian-latest`, the `aarch64` package repository) is new. To check:
-  the CI image on the Duet, and `apk update`/`upgrade` from the releases repository (apk following
-  GitHub's download redirect).
-- **Pixel 3**: work on `pixel3-*` branches (see [docs/google-blueline.md](docs/google-blueline.md)
-  there). zynthian runs on it from these builds (rotated to landscape, scaled, touch rotated with
-  it). The SDM845 kernel from an overlay of pmaports' recipe, with the USB Type-C/OTG patch series
-  backported to its 7.1-rc1 base and the ALSA sequencer enabled: **USB host mode works**, with USB
-  MIDI and USB audio in zynthian (tested through a powered USB-C hub, which also charges the phone
-  and gives it Ethernet). Not tested yet: bus-powered devices without a hub (the phone's VBUS),
-  device mode (USB networking to a PC) with this kernel.
-- The Qt 6.12 recipes in `aports/qt6/` are a copy of Zrythm's (`tools/nura/qt6`): keep them in step,
-  and link only one of them into a local pmaports checkout.
+- **zynthian** builds on GitHub for aarch64, x86_64 and armv7, on Alpine's Qt 6.12 and PySide6, and
+  publishes the package repositories and images. Set runs build only what changed (recipe hashes in
+  `manifest.json`); a green set run can still contain failed packages (`KEEPGOING`), so check the
+  releases or "failed on" in the log.
+- **zynthian-testing**: zynthian-ui's `testing` branch as `zynthian-ui-testing`, published like
+  zynthian-ui.
+- **Zrythm**: no CI builds since 2026-11-30, its packages dropped from the releases.
+- **Samsung Galaxy S III Neo**: the test device for zynthian and MicroDexed-touch on armv7.
+  Mainline 7.3.6 (the msm8226-mainline stack rebased, plus our patches up to 0044), CPU throttling
+  from 75 °C and a battery thermal zone; `s3ve3g-kernel-watch.yml` tries each new kernel.org release.
+- **Samsung Galaxy S5 mini**: merged into main on 2026-12-03 (branch `kminilte`): mainline 7.3.6 with
+  most of the hardware working, the MicroDexed-touch session at 128 frames; local builds only.
+- **Raspberry Pi 4** (V4 kit): runs from these packages; **ODROID N2**: packages only.
+- **Pixel 3**: work on `pixel3-*` branches: zynthian runs, USB host mode with the backported OTG
+  series (MIDI and audio through a powered USB-C hub). Not tested: bus-powered devices without a
+  hub, device mode with this kernel.
+- Of the Qt 6.12 recipes in `aports/qt6/` only Qt TaskTree and Canvas Painter are still built
+  (`qt-tools`, aarch64 and x86_64, against Alpine's Qt 6.12, which has neither).
