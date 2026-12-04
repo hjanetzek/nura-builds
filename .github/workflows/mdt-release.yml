@@ -1,0 +1,108 @@
+# Release builds of MicroDexed-touch from github.com/hjanetzek/mdt main into the main package
+# repository, started by mdt's CI on pushes to its main (repository_dispatch mdt-release with the
+# commit; the token lives in mdt, the signing key here) or by hand. The user's policy (2026-12-04):
+# only when mdt's port/packaging/alpine/APKBUILD has a newer pkgver/pkgrel than nura-builds' recipe
+# (mdt's main gets many commits without a package bump: then a success without a build). Else:
+# - scripts/mdt-recipe.py --release turns aports/engines/microdexed-touch into that commit's recipe
+#   (its commit and the submodule commits it records, mdt's build()/package()/dependencies, mdt's
+#   pkgver/pkgrel, the checksums), committed to main by this workflow (the published package and
+#   the recipe must match: a later sets run would rebuild the recipe in the repository otherwise)
+# - the normal build: sets.yml for microdexed-touch on all architectures (plan, manifest, publish),
+#   started and waited for here, so mdt's job sees one result
+# - then each release is checked for the new version (a set run is green with failed packages)
+#
+#   gh api repos/hjanetzek/nura-builds/dispatches -f event_type=mdt-release -F 'client_payload[ref]=SHA'
+#   gh workflow run mdt-release.yml -f ref=SHA
+name: mdt-release
+# the ref in the run's title: mdt's CI finds (and watches) its run by the commit SHA
+run-name: mdt-release ${{ inputs.ref || github.event.client_payload.ref || 'main' }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref: { description: "mdt ref (commit, or main)", default: main }
+  repository_dispatch:
+    types: [mdt-release]
+
+# one release at a time (they commit to main), queued
+concurrency: { group: mdt-release, cancel-in-progress: false }
+
+permissions: { contents: read }
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    permissions: { contents: write, actions: write }
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REF: ${{ inputs.ref || github.event.client_payload.ref || 'main' }}
+      RECIPE: aports/engines/microdexed-touch/APKBUILD
+      ARCHES: aarch64 x86_64 armv7
+    steps:
+      - uses: actions/checkout@v7
+        with: { ref: main, fetch-depth: 0 }
+
+      - name: Recipe for ${{ env.REF }}
+        id: recipe
+        run: python3 scripts/mdt-recipe.py --release "$REF" "$RECIPE" | tee -a "$GITHUB_OUTPUT"
+
+      - name: No package bump
+        if: steps.recipe.outputs.newer != '1'
+        run: |
+          echo "mdt ${{ steps.recipe.outputs.sha }}: ${{ steps.recipe.outputs.version }} isn't newer than the recipe's ${{ steps.recipe.outputs.current }}: nothing to build" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Commit the recipe
+        if: steps.recipe.outputs.newer == '1'
+        env:
+          SHA: ${{ steps.recipe.outputs.sha }}
+          VERSION: ${{ steps.recipe.outputs.version }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "$RECIPE"
+          git commit -m "microdexed-touch $VERSION: mdt ${SHA:0:12} (mdt-release)" \
+            -m "From github.com/hjanetzek/mdt $SHA (its APKBUILD's version), by the mdt-release workflow: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          # main may have moved meanwhile: rebase and retry
+          for i in 1 2 3 4 5; do
+            git pull --rebase -q origin main && git push -q origin HEAD:main && break
+            [ $i -lt 5 ] || { echo "push failed"; exit 1; }
+            sleep 10
+          done
+          echo "commit=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
+
+      # sets.yml started with the GitHub token (workflow_dispatch: allowed; a push by this token
+      # wouldn't start workflows), on main with the recipe just committed
+      - name: Build (sets.yml, all architectures)
+        if: steps.recipe.outputs.newer == '1'
+        run: |
+          start=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+          gh workflow run sets.yml --ref main -f sets=plugins -f arch="$ARCHES" -f packages=microdexed-touch -f force=true
+          id=
+          for i in $(seq 1 30); do
+            sleep 10
+            id=$(gh run list --workflow sets.yml --event workflow_dispatch --limit 10 \
+              --json databaseId,createdAt \
+              --jq "[.[] | select(.createdAt >= \"$start\")][-1].databaseId // empty")
+            [ -n "$id" ] && break
+          done
+          # the oldest workflow_dispatch run of sets.yml since the dispatch (runs are listed newest
+          # first); its commit can be later than ours if main moved, which still contains the recipe
+          [ -n "$id" ] || { echo "the sets run didn't appear"; exit 1; }
+          echo "sets run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/$id" | tee -a "$GITHUB_STEP_SUMMARY"
+          gh run watch "$id" --interval 60 --exit-status > /dev/null
+
+      - name: Check the releases
+        if: steps.recipe.outputs.newer == '1'
+        env:
+          VERSION: ${{ steps.recipe.outputs.version }}
+        run: |
+          ok=1
+          for a in $ARCHES; do
+            if gh release view "$a" --json assets --jq '.assets[].name' | grep -qxF "microdexed-touch-$VERSION.apk"; then
+              echo "$a: microdexed-touch-$VERSION published" | tee -a "$GITHUB_STEP_SUMMARY"
+            else
+              echo "$a: microdexed-touch-$VERSION MISSING" | tee -a "$GITHUB_STEP_SUMMARY"; ok=0
+            fi
+          done
+          [ $ok = 1 ]

@@ -12,8 +12,11 @@ Rewrites aports/engines/microdexed-touch/APKBUILD in place (the CI checkout, not
   commit its own version
 - sha512sums: of the downloaded archives
 
-Usage: mdt-recipe.py REF [RECIPE]   (gh with a token for the API; prints KEY=VALUE lines for
-$GITHUB_OUTPUT: sha, version)
+With --release (mdt-release.yml): pkgver and pkgrel as mdt's APKBUILD has them, and the recipe is
+only rewritten when that version is newer than the recipe's (prints newer=1 or newer=0).
+
+Usage: mdt-recipe.py [--release] REF [RECIPE]   (gh with a token for the API; prints KEY=VALUE
+lines for $GITHUB_OUTPUT: sha, version, newer)
 """
 import hashlib, json, re, subprocess, sys, urllib.request
 
@@ -55,9 +58,25 @@ def func(text, name):
     return m.group(0)
 
 
+def vkey(pkgver, pkgrel):
+    """a sort key for our versions (2.0.13_git20261127, r119), as apk orders them: numbers
+    numerically; _alpha/_beta/_pre/_rc below the plain version, _git/_p and others above it; the
+    pkgrel last"""
+    pre = ("alpha", "beta", "pre", "rc")
+    key = []
+    for t in re.findall(r"\d+|[a-z]+", pkgver):
+        if t.isdigit():
+            key.append((2, int(t)))
+        else:  # pre-release suffixes below the plain version, post-release ones (_git, _p) above
+            key.append((0 if t in pre else 4, t))
+    return key + [(3, int(pkgrel))]
+
+
 def main():
-    ref = sys.argv[1]
-    recipe = sys.argv[2] if len(sys.argv) > 2 else "aports/engines/microdexed-touch/APKBUILD"
+    args = [a for a in sys.argv[1:] if a != "--release"]
+    release = "--release" in sys.argv[1:]
+    ref = args[0]
+    recipe = args[1] if len(args) > 1 else "aports/engines/microdexed-touch/APKBUILD"
     c = gh(f"repos/{REPO}/commits/{ref}")
     sha = c["sha"]
     stamp = re.sub(r"\D", "", c["commit"]["committer"]["date"])[:14]  # YYYYMMDDhhmmss
@@ -71,9 +90,22 @@ def main():
     pkgver = var(up, "pkgver")
     if not pkgver:
         sys.exit("no pkgver in mdt's APKBUILD")
-    version = re.sub(r"_git\d+", "", pkgver) + f"_git{stamp}"
+    if release:
+        pkgrel = var(up, "pkgrel") or "0"
+        cur = (var(s, "pkgver"), var(s, "pkgrel") or "0")
+        newer = vkey(pkgver, pkgrel) > vkey(*cur)
+        print(f"sha={sha}")
+        print(f"version={pkgver}-r{pkgrel}")
+        print(f"current={cur[0]}-r{cur[1]}")
+        print(f"newer={int(newer)}")
+        if not newer:
+            return
+        version = pkgver
+    else:
+        version = re.sub(r"_git\d+", "", pkgver) + f"_git{stamp}"
+        pkgrel = "0"
     s = re.sub(r"^pkgver=.*$", f"pkgver={version}", s, count=1, flags=re.M)
-    s = re.sub(r"^pkgrel=.*$", "pkgrel=0", s, count=1, flags=re.M)
+    s = re.sub(r"^pkgrel=.*$", f"pkgrel={pkgrel}", s, count=1, flags=re.M)
     for name, val in (("_mdt", sha), ("_teensy", sub["teensy-audio"]),
                       ("_amidi", sub["arduino_midi_library"]), ("_circle", circle)):
         s, n = re.subn(rf"^{name}=.*$", f"{name}={val}", s, count=1, flags=re.M)
@@ -99,8 +131,9 @@ def main():
     s, n = re.subn(r'^sha512sums="\n.*?\n"', f'sha512sums="\n{sums}\n"', s, count=1, flags=re.M | re.S)
     assert n == 1, "sha512sums"
     open(recipe, "w").write(s)
-    print(f"sha={sha}")
-    print(f"version={version}-r0")
+    if not release:
+        print(f"sha={sha}")
+        print(f"version={version}-r0")
 
 
 if __name__ == "__main__":
