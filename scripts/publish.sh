@@ -35,6 +35,8 @@ repo_tag=${NURA_RELEASE_TAG:-$arch}
 image_tag=${NURA_IMAGE_TAG:-$target-latest}
 run_url="${GITHUB_SERVER_URL:-https://github.com}/${GITHUB_REPOSITORY:-}/actions/runs/${GITHUB_RUN_ID:-}"
 repository_url="${GITHUB_SERVER_URL:-https://github.com}/${GITHUB_REPOSITORY:-}/releases/download"
+# a release tag PREFIX/<arch> (e.g. mdt-testing/aarch64) is its own apk repository: .../download/PREFIX
+case $repo_tag in */"$arch") repository_url="$repository_url/${repo_tag%/"$arch"}" ;; esac
 apkindex="python3 $here/scripts/apkindex.py"
 
 tmp=$(mktemp -d)
