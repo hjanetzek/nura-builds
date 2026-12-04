@@ -11,6 +11,8 @@
 #   gh api repos/hjanetzek/nura-builds/dispatches -f event_type=mdt-testing \
 #     -F 'client_payload[ref]=testing-foo' -F 'client_payload[arches]=aarch64 armv7'
 name: mdt-testing
+# the ref in the run's title: mdt's CI sends its commit SHA and finds (and watches) its run by it
+run-name: mdt-testing ${{ inputs.ref || github.event.client_payload.ref || 'main' }}
 
 on:
   workflow_dispatch:
