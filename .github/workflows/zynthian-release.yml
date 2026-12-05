@@ -1,0 +1,90 @@
+# Release builds of zynthian-ui from an exact commit of hjanetzek/zynthian-ui main into the main
+# package repository, started by zynthian-ui's CI after its tests pass on a push to main
+# (repository_dispatch zynthian-ui-release with the commit; the user's token
+# ZYNTHIAN_NURA_DISPATCH_TOKEN lives in zynthian-ui, the signing key here) or by hand. The user's
+# decision (2026-12-05, via qt6-port): every push to zynthian-ui main is built and published.
+# - the normal target build: zynthian.yml for aarch64, x86_64 and armv7 with zynthian-ui-ref=<sha>
+#   (scripts/setup.sh fetches a SHA exactly: main may move meanwhile), started and waited for here
+# - then each release is checked for a zynthian-ui package newer than before the run
+# - the SHA in the summary: zynthian-ui's CI moves its `packaged` branch to it on success
+#
+#   POST /repos/hjanetzek/nura-builds/dispatches
+#   {"event_type": "zynthian-ui-release", "client_payload": {"ref": "<full SHA>"}}
+#   gh workflow run zynthian-release.yml -f ref=SHA
+name: zynthian-release
+# the ref in the run's title: zynthian-ui's CI finds (and watches) its run by the commit SHA
+run-name: zynthian-ui-release ${{ inputs.ref || github.event.client_payload.ref || 'main' }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref: { description: "zynthian-ui commit (full SHA) or branch", default: main }
+  repository_dispatch:
+    types: [zynthian-ui-release]
+
+# one release at a time, queued (never cancelled: main's builds must all land)
+concurrency: { group: zynthian-release, cancel-in-progress: false }
+
+permissions: { contents: read }
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    permissions: { contents: read, actions: write }
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REF: ${{ inputs.ref || github.event.client_payload.ref || 'main' }}
+      ARCHES: aarch64 x86_64 armv7
+    steps:
+      - uses: actions/checkout@v7
+        with: { persist-credentials: false }
+
+      - name: Published zynthian-ui before the build
+        run: |
+          for a in $ARCHES; do
+            echo "$a=$(gh release view "$a" --json assets --jq '.assets[].name' | grep -E '^zynthian-ui-[0-9][^-]*-r[0-9]+\.apk$' | sort -V | tail -1)"
+          done | tee before.txt
+
+      # zynthian.yml started with the GitHub token (workflow_dispatch is allowed), one run per
+      # architecture, found by their titles ("zynthian <arch> <ref>"), watched until all are done
+      - name: Build (zynthian.yml, all architectures)
+        run: |
+          start=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+          for a in $ARCHES; do
+            gh workflow run zynthian.yml --ref main -f arch="$a" -f zynthian-ui-ref="$REF"
+          done
+          ids=
+          for a in $ARCHES; do
+            id=
+            for i in $(seq 1 30); do
+              id=$(gh run list --workflow zynthian.yml --event workflow_dispatch --limit 20 \
+                --json databaseId,createdAt,displayTitle \
+                --jq "[.[] | select(.createdAt >= \"$start\" and .displayTitle == \"zynthian $a $REF\")][-1].databaseId // empty")
+              [ -n "$id" ] && break
+              sleep 10
+            done
+            [ -n "$id" ] || { echo "the $a run didn't appear"; exit 1; }
+            echo "$a: ${{ github.server_url }}/${{ github.repository }}/actions/runs/$id" | tee -a "$GITHUB_STEP_SUMMARY"
+            ids="$ids $id"
+          done
+          fail=0
+          for id in $ids; do
+            gh run watch "$id" --interval 60 --exit-status > /dev/null || { echo "run $id failed"; fail=1; }
+          done
+          [ $fail = 0 ]
+
+      - name: Check the releases
+        run: |
+          ok=1
+          for a in $ARCHES; do
+            old=$(sed -n "s/^$a=//p" before.txt)
+            new=$(gh release view "$a" --json assets --jq '.assets[].name' | grep -E '^zynthian-ui-[0-9][^-]*-r[0-9]+\.apk$' | sort -V | tail -1)
+            if [ -n "$new" ] && [ "$new" != "$old" ]; then
+              echo "$a: $new (was ${old:-none})" | tee -a "$GITHUB_STEP_SUMMARY"
+            else
+              echo "$a: no new zynthian-ui package (still ${old:-none})" | tee -a "$GITHUB_STEP_SUMMARY"; ok=0
+            fi
+          done
+          [ $ok = 1 ]
+          echo "zynthian-ui $REF released: move \`packaged\` to it" | tee -a "$GITHUB_STEP_SUMMARY"

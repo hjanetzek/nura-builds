@@ -4,6 +4,9 @@
 # > Run workflow, any architecture), on pushes to main that change the target, and weekly (aarch64,
 # x86_64, armv7): the zynthian repositories' changes aren't pushes here.
 name: zynthian
+# by hand / zynthian-release.yml: the architecture and zynthian-ui ref in the title (zynthian-release
+# finds its three runs by them); pushes and the weekly runs keep the default title
+run-name: ${{ github.event_name == 'workflow_dispatch' && format('zynthian {0} {1}', inputs.arch, inputs.zynthian-ui-ref) || github.workflow }}
 
 on:
   workflow_dispatch:
