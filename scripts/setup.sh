@@ -28,6 +28,13 @@ echo "$REPOS" | while read -r name url branch recipes; do
 		done
 		git -C "$NURA_SRC/$name" fetch -q origin "$ref"
 		git -C "$NURA_SRC/$name" checkout -q FETCH_HEAD
+	elif echo "$ref" | grep -qxE '[0-9a-f]{40}'; then
+		# an exact commit (e.g. zynthian-ui-testing dispatched with a SHA: the branch may have been
+		# force-pushed since): git clone --branch takes only branches and tags
+		git init -q "$NURA_SRC/$name"
+		git -C "$NURA_SRC/$name" remote add origin "$url"
+		git -C "$NURA_SRC/$name" fetch -q --depth 1 origin "$ref"
+		git -C "$NURA_SRC/$name" checkout -q FETCH_HEAD
 	else
 		git clone -q --depth 1 --branch "$ref" "$url" "$NURA_SRC/$name"
 	fi

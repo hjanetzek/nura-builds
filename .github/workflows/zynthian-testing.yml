@@ -6,11 +6,21 @@
 #   gh workflow run zynthian-testing.yml [-f arch=armv7] [-f branch=testing]
 name: zynthian-testing
 
+# the ref in the run's title: zynthian-ui's CI dispatches its commit SHA and finds (and watches) its
+# run by it
+run-name: zynthian-ui-testing ${{ inputs.branch || github.event.client_payload.ref || 'testing' }}
+
 on:
   workflow_dispatch:
     inputs:
       arch: { description: "architectures", type: choice, options: [all, aarch64, x86_64, armv7], default: all }
-      branch: { description: "zynthian-ui branch", default: testing }
+      branch: { description: "zynthian-ui branch (or a full commit SHA)", default: testing }
+  # zynthian-ui's CI after its tests pass on a push to testing (the user's token in zynthian-ui):
+  #   POST /repos/hjanetzek/nura-builds/dispatches
+  #   {"event_type": "zynthian-ui-testing", "client_payload": {"ref": "<full SHA>", "arches": "all"}}
+  # arches: "all" or a space-separated list (aarch64 x86_64 armv7)
+  repository_dispatch:
+    types: [zynthian-ui-testing]
 
 # One run at a time; a new one replaces a running one (the branch moved on)
 concurrency:
@@ -28,13 +38,16 @@ jobs:
     steps:
       - id: a
         env:
-          ARCH: ${{ inputs.arch }}
-          BRANCH: ${{ inputs.branch }}
+          ARCH: ${{ inputs.arch || github.event.client_payload.arches || 'all' }}
+          BRANCH: ${{ inputs.branch || github.event.client_payload.ref || 'testing' }}
         run: |
           case $ARCH in
             all) echo 'list=["aarch64","x86_64","armv7"]' ;;
-            *) echo "list=[\"$ARCH\"]" ;;
+            *) list=$(printf '%s\n' $ARCH | grep -xE 'aarch64|x86_64|armv7' | jq -Rnc '[inputs]')
+               [ "$list" != "[]" ] || { echo "no valid architecture in '$ARCH'"; exit 1; }
+               echo "list=$list" ;;
           esac >> "$GITHUB_OUTPUT"
+          # a branch, tag or full commit SHA (scripts/setup.sh fetches a SHA exactly)
           echo "refs=ZYNTHIAN_UI_REF=$BRANCH" >> "$GITHUB_OUTPUT"
 
   build:
