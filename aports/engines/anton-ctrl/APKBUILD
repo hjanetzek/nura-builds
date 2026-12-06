@@ -1,0 +1,44 @@
+# Anton (github.com/hjanetzek/anton-ctrl): a Linux host for Electra One presets and firmware
+# (unofficial): libanton (the core, C API include/anton.h; zlib, JACK) and the AntonWidget QML module
+# (Qt 6 Quick), installed for zynthian-ui as /usr/lib/zynthian/qml/AntonWidget (zynthian-ui's
+# electra-ui branch loads libanton in-process). The firmware is in-tree (firmware-mk1/); the cli/
+# submodule is only for the tests and not in the archive.
+#
+# Source: GitHub's archive of _commit. depends, makedepends, subpackages, build() and package() as
+# anton-ctrl's packaging/alpine/APKBUILD at that commit; the version <its pkgver without _git>
+# _git<commit time>-r0: anton-ctrl's CI dispatches anton-ctrl-release on every push to its main
+# (.github/workflows/anton-ctrl-release.yml updates and commits this recipe with
+# scripts/anton-ctrl-recipe.py).
+pkgname=anton-ctrl
+pkgver=0.1.0_git20261206103848
+pkgrel=0
+_commit=e4af8aa6466bb9cc01858ea62503bc7e59239301
+pkgdesc="Anton: a Linux host for Electra One presets and firmware (unofficial): libanton and the AntonWidget QML module"
+url="https://github.com/hjanetzek/anton-ctrl"
+arch="aarch64 x86_64 armv7"
+license="GPL-3.0-only"
+depends=""
+makedepends="cmake samurai make g++ zlib-dev alsa-lib-dev pipewire-jack-dev qt6-qtbase-dev qt6-qtdeclarative-dev"
+subpackages="$pkgname-dev"
+source="$pkgname-$_commit.tar.gz::https://github.com/hjanetzek/anton-ctrl/archive/$_commit.tar.gz"
+builddir="$srcdir/anton-ctrl-$_commit"
+options="!check"  # the tests need presets and a JACK server; anton-ctrl's CI runs them
+
+build() {
+	cmake -S . -B build -G Ninja \
+		-DCMAKE_BUILD_TYPE=Release \
+		-DCMAKE_INSTALL_PREFIX=/usr \
+		-DCMAKE_INSTALL_LIBDIR=lib \
+		-DHIRES=OFF \
+		-DWIDGET=ON \
+		-DLIBRARY=ON
+	cmake --build build --target libanton antonwidget
+}
+
+package() {
+	DESTDIR="$pkgdir" cmake --install build
+}
+
+sha512sums="
+c045656842477999dfe7614e1f6af76d89bdc5926a9d07f2d983e92444fb642db0ecec8e1586b498b967f5e9f3d41f10ba786521f41493e96f308ab54f30aa3c  anton-ctrl-e4af8aa6466bb9cc01858ea62503bc7e59239301.tar.gz
+"

@@ -1,0 +1,111 @@
+# Testing builds of Anton (anton-ctrl) from a ref of github.com/hjanetzek/anton-ctrl (its testing
+# branch), signed with nura-builds' key but published into their own package repository, the
+# releases "anton-ctrl-testing/<arch>" (apk repository https://github.com/hjanetzek/nura-builds/
+# releases/download/anton-ctrl-testing): a normal apk upgrade from the main repository never picks
+# them up. scripts/anton-ctrl-recipe.py turns aports/engines/anton-ctrl into the ref's recipe.
+# Started by anton-ctrl's CI after its tests pass on a push to testing (repository_dispatch
+# anton-ctrl-testing, client_payload {ref: <SHA>, arches: "all" | list}; the user's token lives in
+# anton-ctrl, the signing key here) or by hand: gh workflow run anton-ctrl-testing.yml -f ref=SHA.
+# A newer dispatch cancels a running build.
+name: anton-ctrl-testing
+# the ref in the run's title: anton-ctrl's CI sends its commit SHA and finds (and watches) its run by it
+run-name: anton-ctrl-testing ${{ inputs.ref || github.event.client_payload.ref || 'testing' }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref: { description: "anton-ctrl ref (branch, tag or commit)", default: testing }
+      arches: { description: "architectures (space separated, or all)", default: all }
+  repository_dispatch:
+    types: [anton-ctrl-testing]
+
+# one testing build at a time; a newer one cancels it (the publish step is the last)
+concurrency: { group: anton-ctrl-testing, cancel-in-progress: true }
+
+permissions: { contents: read }
+
+jobs:
+  arches:
+    runs-on: ubuntu-latest
+    outputs:
+      arches: ${{ steps.a.outputs.arches }}
+      ref: ${{ steps.a.outputs.ref }}
+    steps:
+      - id: a
+        env:
+          REF: ${{ inputs.ref || github.event.client_payload.ref || 'testing' }}
+          ARCHES: ${{ inputs.arches || github.event.client_payload.arches || 'all' }}
+        run: |
+          [ "$ARCHES" != all ] || ARCHES="aarch64 x86_64 armv7"
+          json=$(printf '%s\n' $ARCHES | grep -xE 'aarch64|x86_64|armv7' | jq -Rnc '[inputs]')
+          [ "$json" != "[]" ] || { echo "no valid architecture in '$ARCHES'"; exit 1; }
+          echo "arches=$json" >> "$GITHUB_OUTPUT"
+          echo "ref=$REF" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: arches
+    strategy: { fail-fast: false, matrix: { arch: "${{ fromJSON(needs.arches.outputs.arches) }}" } }
+    runs-on: ${{ matrix.arch == 'x86_64' && 'ubuntu-24.04' || 'ubuntu-24.04-arm' }}
+    timeout-minutes: 120
+    concurrency: { group: "publish-anton-ctrl-testing-${{ matrix.arch }}", cancel-in-progress: false }
+    permissions: { contents: write }
+    env:
+      TARGET: zynthian
+      NURA_ARCH: ${{ matrix.arch }}
+      NURA_WORK: /home/runner/nura-work
+      NURA_SRC: /home/runner/nura-src
+      NURA_OUT: /home/runner/nura-out
+      NURA_ABUILD_KEY: ${{ secrets.NURA_ABUILD_KEY }}
+      NURA_ABUILD_KEY_NAME: ${{ secrets.NURA_ABUILD_KEY_NAME }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+        with: { persist-credentials: false }
+
+      - name: The recipe for ${{ needs.arches.outputs.ref }}
+        id: recipe
+        env:
+          REF: ${{ needs.arches.outputs.ref }}
+        run: |
+          python3 scripts/anton-ctrl-recipe.py "$REF" | tee -a "$GITHUB_OUTPUT"
+          grep -nE '^(pkgver|pkgrel|_commit)=' aports/engines/anton-ctrl/APKBUILD
+
+      - name: Free disk space
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache /usr/local/share/boost || true
+          df -h /
+
+      - uses: ./.github/actions/pmaports
+
+      - name: Set up pmbootstrap
+        run: scripts/setup.sh
+
+      - name: Published packages
+        run: |
+          export PATH="$HOME/.local/bin:$PATH"
+          scripts/fetch-released.sh
+
+      - name: Build anton-ctrl ${{ steps.recipe.outputs.version }}
+        run: |
+          export PATH="$HOME/.local/bin:$PATH"
+          scripts/build-packages.sh anton-ctrl
+
+      - name: Collect
+        run: |
+          export PATH="$HOME/.local/bin:$PATH"
+          scripts/collect-new.sh anton-ctrl-testing
+          ls -la "$NURA_OUT"/new/*/
+          ls "$NURA_OUT"/new/*/anton-ctrl-[0-9]*.apk >/dev/null
+
+      - name: Publish to anton-ctrl-testing/${{ matrix.arch }}
+        env:
+          NURA_RELEASE_TAG: anton-ctrl-testing/${{ matrix.arch }}
+        run: |
+          export PATH="$HOME/.local/bin:$PATH"
+          scripts/publish.sh anton-ctrl-testing "$NURA_OUT"/new/*/
+          echo "### anton-ctrl ${{ steps.recipe.outputs.version }} (anton-ctrl ${{ steps.recipe.outputs.sha }}), ${{ matrix.arch }}" >> "$GITHUB_STEP_SUMMARY"
+          echo "apk repository: https://github.com/${{ github.repository }}/releases/download/anton-ctrl-testing" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Build log
+        if: failure()
+        run: scripts/show-log.sh 200

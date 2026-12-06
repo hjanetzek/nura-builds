@@ -1,0 +1,107 @@
+# Release builds of Anton (anton-ctrl) from github.com/hjanetzek/anton-ctrl main into the main
+# package repository, started by anton-ctrl's CI after its tests pass on a push to main
+# (repository_dispatch anton-ctrl-release with the commit; the user's token lives in anton-ctrl, the
+# signing key here) or by hand. The policy (2026-12-06, agreed with the electra-zynthian session as
+# for zynthian-ui): every push to main is published (version <pkgver>_git<commit time>-r0, so each
+# commit its own); a commit not newer than the recipe's: a success without a build.
+# - scripts/anton-ctrl-recipe.py --release turns aports/engines/anton-ctrl into that commit's recipe
+#   (anton-ctrl's own build()/package()/dependencies, the checksum), committed to main by this
+#   workflow (the published package and the recipe must match)
+# - the normal build: sets.yml for anton-ctrl on all architectures, started and waited for here
+# - then each release is checked for the new version (a set run is green with failed packages)
+#
+#   POST /repos/hjanetzek/nura-builds/dispatches {"event_type": "anton-ctrl-release", "client_payload": {"ref": "<SHA>"}}
+#   gh workflow run anton-ctrl-release.yml -f ref=SHA
+name: anton-ctrl-release
+# the ref in the run's title: anton-ctrl's CI finds (and watches) its run by the commit SHA
+run-name: anton-ctrl-release ${{ inputs.ref || github.event.client_payload.ref || 'main' }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref: { description: "anton-ctrl ref (commit, or main)", default: main }
+  repository_dispatch:
+    types: [anton-ctrl-release]
+
+# one release at a time (they commit to main), queued
+concurrency: { group: anton-ctrl-release, cancel-in-progress: false }
+
+permissions: { contents: read }
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    permissions: { contents: write, actions: write }
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REF: ${{ inputs.ref || github.event.client_payload.ref || 'main' }}
+      RECIPE: aports/engines/anton-ctrl/APKBUILD
+      ARCHES: aarch64 x86_64 armv7
+    steps:
+      - uses: actions/checkout@v7
+        with: { ref: main, fetch-depth: 0 }
+
+      - name: Recipe for ${{ env.REF }}
+        id: recipe
+        run: python3 scripts/anton-ctrl-recipe.py --release "$REF" "$RECIPE" | tee -a "$GITHUB_OUTPUT"
+
+      - name: Not newer than the published commit
+        if: steps.recipe.outputs.newer != '1'
+        run: |
+          echo "anton-ctrl ${{ steps.recipe.outputs.sha }}: ${{ steps.recipe.outputs.version }} isn't newer than the recipe's ${{ steps.recipe.outputs.current }}: nothing to build" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Commit the recipe
+        if: steps.recipe.outputs.newer == '1'
+        env:
+          SHA: ${{ steps.recipe.outputs.sha }}
+          VERSION: ${{ steps.recipe.outputs.version }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "$RECIPE"
+          git commit -m "anton-ctrl $VERSION: anton-ctrl ${SHA:0:12} (anton-ctrl-release)" \
+            -m "From github.com/hjanetzek/anton-ctrl $SHA, by the anton-ctrl-release workflow: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          # main may have moved meanwhile: rebase and retry
+          for i in 1 2 3 4 5; do
+            git pull --rebase -q origin main && git push -q origin HEAD:main && break
+            [ $i -lt 5 ] || { echo "push failed"; exit 1; }
+            sleep 10
+          done
+          echo "commit=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
+
+      # sets.yml started with the GitHub token (workflow_dispatch: allowed; a push by this token
+      # wouldn't start workflows), on main with the recipe just committed
+      - name: Build (sets.yml, all architectures)
+        if: steps.recipe.outputs.newer == '1'
+        run: |
+          start=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+          gh workflow run sets.yml --ref main -f sets=plugins -f arch="$ARCHES" -f packages=anton-ctrl -f force=true
+          id=
+          for i in $(seq 1 30); do
+            sleep 10
+            id=$(gh run list --workflow sets.yml --event workflow_dispatch --limit 10 \
+              --json databaseId,createdAt \
+              --jq "[.[] | select(.createdAt >= \"$start\")][-1].databaseId // empty")
+            [ -n "$id" ] && break
+          done
+          # the oldest workflow_dispatch run of sets.yml since the dispatch (runs are listed newest
+          # first); its commit can be later than ours if main moved, which still contains the recipe
+          [ -n "$id" ] || { echo "the sets run didn't appear"; exit 1; }
+          echo "sets run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/$id" | tee -a "$GITHUB_STEP_SUMMARY"
+          gh run watch "$id" --interval 60 --exit-status > /dev/null
+
+      - name: Check the releases
+        if: steps.recipe.outputs.newer == '1'
+        env:
+          VERSION: ${{ steps.recipe.outputs.version }}
+        run: |
+          ok=1
+          for a in $ARCHES; do
+            if gh release view "$a" --json assets --jq '.assets[].name' | grep -qxF "anton-ctrl-$VERSION.apk"; then
+              echo "$a: anton-ctrl-$VERSION published" | tee -a "$GITHUB_STEP_SUMMARY"
+            else
+              echo "$a: anton-ctrl-$VERSION MISSING" | tee -a "$GITHUB_STEP_SUMMARY"; ok=0
+            fi
+          done
+          [ $ok = 1 ]
