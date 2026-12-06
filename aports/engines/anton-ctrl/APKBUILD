@@ -10,9 +10,9 @@
 # (.github/workflows/anton-ctrl-release.yml updates and commits this recipe with
 # scripts/anton-ctrl-recipe.py).
 pkgname=anton-ctrl
-pkgver=0.1.0_git20261206112206
+pkgver=0.1.0_git20261206140850
 pkgrel=0
-_commit=a714351cf107750cb58a7bf2ff5d74ee92a5425e
+_commit=ab4f3a382aea74ed8565b183a120c913b8ce4c3b
 pkgdesc="Anton: a Linux host for Electra One presets and firmware (unofficial): libanton and the AntonWidget QML module"
 url="https://github.com/hjanetzek/anton-ctrl"
 arch="aarch64 x86_64 armv7"
@@ -40,5 +40,5 @@ package() {
 }
 
 sha512sums="
-78a95b84028743e636c74da6832095a1cb519bc080c1b939189ea1c60487fca58df8871ef6661b5a221f2056171bbbe9ba90816c50b82c552947d1430615bad6  anton-ctrl-a714351cf107750cb58a7bf2ff5d74ee92a5425e.tar.gz
+843a6a0a59941bb03dd337cf37b2f81d91e0f7c05bdff3c161bdb90118e374a4746a7e3b6d9d6fc13296e5b5d26652efed18a94403bc423fe8a9da66e314e3cf  anton-ctrl-ab4f3a382aea74ed8565b183a120c913b8ce4c3b.tar.gz
 "
