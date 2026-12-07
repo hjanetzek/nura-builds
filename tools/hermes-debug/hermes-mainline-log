@@ -1,0 +1,20 @@
+#!/sbin/openrc-run
+# nura-builds DEBUG (Redmi Note 2 mainline bring-up, no UART/USB/keys yet), only under the
+# mainline kernel: the kernel log to the rootfs every 5 s (survives any reset), and a warm reboot
+# after the seconds in /etc/hermes-mainline-autoreboot (default 120, 0: off), so that holding
+# Volume Up during it gets to TWRP without a long press of the power key
+description="Kernel log to /var/log/mainline-dmesg-*.txt, auto reboot (hermes bring-up)"
+depend() { need localmount; }
+start() {
+	case "$(uname -r)" in 7.*) ;; *) return 0;; esac
+	ebegin "Logging the kernel log to /var/log (hermes bring-up)"
+	f=/var/log/mainline-dmesg-$(date +%s).txt
+	( while :; do dmesg > "$f.new" && mv "$f.new" "$f"; sync; sleep 5; done ) >/dev/null 2>&1 &
+	# registers to compare with the downstream kernel (regdump.py: 32-bit reads, /dev/mem mmap)
+	[ -f /etc/hermes-mainline-regs ] && ( sleep 15; python3 /usr/local/bin/regdump.py $(cat /etc/hermes-mainline-regs) > /var/log/mainline-regs.txt 2>&1; sync ) >/dev/null 2>&1 &
+	t=$(cat /etc/hermes-mainline-autoreboot 2>/dev/null || echo 120)
+	if [ "$t" -gt 0 ] 2>/dev/null; then
+		( sleep "$t"; echo "hermes-mainline-log: auto reboot after $t s" > /dev/kmsg; dmesg > "$f"; sync; reboot ) >/dev/null 2>&1 &
+	fi
+	eend 0
+}

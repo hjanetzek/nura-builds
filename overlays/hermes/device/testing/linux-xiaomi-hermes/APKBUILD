@@ -9,7 +9,7 @@
 maintainer=""
 pkgname=linux-xiaomi-hermes
 pkgver=3.10.108
-pkgrel=4
+pkgrel=5
 pkgdesc="Xiaomi Redmi Note 2 kernel fork"
 arch="aarch64"
 _carch="arm64"
@@ -29,6 +29,7 @@ source="
 	0001-loop-drop-O_DIRECT-of-the-backing-file.patch
 	0002-ipc-shm-drop-the-duplicate-shm_rcu_free.patch
 	0003-mtkfb-fbcon-text-visible.patch
+	0004-hermes-dts-memreserve-for-the-mainline-ramlog.patch
 	linux3.7to4.5-ARM64-remove-Sun-Solaris-style-flag-on-section.patch
 "
 builddir="$srcdir/$_repository-$_commit"
@@ -57,5 +58,6 @@ d15228ff828c79b6798a422a0c83f71e1608895ad353c724de56198396623c3583fd9c1dc8cbc0db
 40c9834349f2221733a20aacff5564d98fbb6dd097e3b08964178bc0bb65da0fba3ba1d3bbbf0c428806b29798b7838e20ce374c21a6f194703c10a5178f2fb6  0001-loop-drop-O_DIRECT-of-the-backing-file.patch
 1ce4d275a2e9f36aef02af01f615196eb7103fa096db66bb52b7d052dacea5e0763da97a98245ee27b33b83604ffb8c2e2162fd39acbd515bed9b44aed36c2fa  0002-ipc-shm-drop-the-duplicate-shm_rcu_free.patch
 13f1cafdeab9d4e1c5d87005dfed0cd47f36cae82de6aaf7dc7041322c3aa7c3681086cbc6384fa0c21e64b033cb0dfd8693242e236b991cfc3c8ffa4a675e4e  0003-mtkfb-fbcon-text-visible.patch
+cda75e6e249cc4da37b9b88a848a66053f9f971439b42c6836cc0128b8d6449ac8259f42995852053a022e6af543499f690014094d03ad0796bcac1b694a61a4  0004-hermes-dts-memreserve-for-the-mainline-ramlog.patch
 75545ccd0082a119b9ad95fcef3523c939a5c946f8f3a5c3dde15cee1502f6c1011050a0ad5359426f018bb7ceea1c97a28c7665941bc89f365c8d11065ce0f6  linux3.7to4.5-ARM64-remove-Sun-Solaris-style-flag-on-section.patch
 "

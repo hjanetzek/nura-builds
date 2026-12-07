@@ -1,0 +1,25 @@
+From: nura-builds
+Subject: [PATCH] arm64: dts: hermes: reserve the mainline bring-up's RAM log
+
+Mainline (no UART, no USB yet) logs to ramoops at 0xbd900000; after a crash this kernel boots and
+reads the log through /dev/mem. /memreserve/ keeps it from using that MiB (the top of System RAM,
+below LK's framebuffer) while it stays mapped. The modem's reservation (0xb8000000 + 82 MiB) is
+no place for it: the EMI MPU protects it, and reading it through /dev/mem reset the phone.
+---
+--- a/arch/arm64/boot/dts/hermes.dts	2026-12-07 22:02:42.028400008 +0100
++++ b/arch/arm64/boot/dts/hermes.dts	2026-12-07 22:02:42.041127343 +0100
+@@ -8,6 +8,14 @@
+ 
+ /dts-v1/;
+ 
++/*
++ * nura-builds: the mainline bring-up's RAM log (ramoops at 0xbd900000 in the mainline device tree):
++ * kept out of this kernel's use, but mapped, so /dev/mem reads it after a mainline crash (the
++ * top MiB of System RAM, below LK's framebuffer at 0xbda00000; not the modem's reservation,
++ * which the EMI MPU protects: reading it reset the phone)
++ */
++/memreserve/ 0xbd900000 0x00100000;
++
+ /include/ "mt6795.dtsi"
+ /include/ "cust_eint.dtsi"
+ / {
