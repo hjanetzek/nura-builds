@@ -8,6 +8,10 @@
 # #11231; apk-tools master now reports it as APKE_DIR_ALIAS). 3.0.9 lets the last one win (the
 # same file). Every aarch64/x86_64 build chroot that pulls systemd (udev) failed. Remove this
 # (APK_STATIC_PIN="") once pmaports' systemd stops shipping both paths.
+# 2026-12-07: Alpine v3.23 replaced 3.0.9 with 3.0.11 and deleted 3.0.9 (404: uncached CI jobs
+# failed with "can't download"). 3.0.11 has "fs: scope tmpname digest to the full pathname",
+# likely the fix (the failing pairs share a basename: init, udevadm); pinned to it so the version
+# stays known. The CI's built chroots (systemd installed) are the check.
 #
 # Puts the signed apk-tools-static of an Alpine release (verified as pmbootstrap does it, with
 # the Alpine keys pmbootstrap ships) into $NURA_WORK/apk.static and makes pmbootstrap keep it:
@@ -19,7 +23,7 @@
 set -eu
 
 work=${1:?usage: $0 WORK_DIR}
-APK_STATIC_PIN=${APK_STATIC_PIN-3.0.9-r0}
+APK_STATIC_PIN=${APK_STATIC_PIN-3.0.11-r0}
 APK_STATIC_RELEASE=${APK_STATIC_RELEASE:-v3.23}
 marker=$work/apk.static.pinned
 
