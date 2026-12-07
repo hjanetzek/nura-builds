@@ -1,0 +1,46 @@
+# nura-builds overlay (overlays/hermes, tools/s3ve3g-builder.sh TARGET=hermes, docs/xiaomi-hermes.md):
+# the Xiaomi Redmi Note 2 (hermes, MediaTek MT6795T) with its downstream kernel, modelled on pmaports'
+# archived device-leeco-x3 (the same SoC); DHCP on rndis0 (unudhcpd) as the S5 mini's. Bring-up: no
+# boot splash (postmarketos-base-nosplash) and loglevel=8 after postmarketos-base's "quiet"
+# (kernel-cmdline.conf): the kernel's messages on the screen instead of a black one
+# Reference: <https://postmarketos.org/devicepkg>
+maintainer=""
+pkgname=device-xiaomi-hermes
+pkgdesc="Xiaomi Redmi Note 2"
+pkgver=1
+pkgrel=1
+url="https://postmarketos.org"
+license="MIT"
+arch="aarch64"
+options="!check !archcheck"
+depends="
+	postmarketos-base
+	postmarketos-base-downstream-disable-udev-v4l
+	postmarketos-base-nosplash
+	linux-xiaomi-hermes
+	mkbootimg
+	unudhcpd-openrc
+"
+makedepends="devicepkg-dev"
+source="
+	deviceinfo
+	kernel-cmdline.conf
+	unudhcpd.rndis0.confd
+	"
+
+build() {
+	devicepkg_build $startdir $pkgname
+}
+
+package() {
+	devicepkg_package $startdir $pkgname
+	install -Dm644 "$srcdir"/unudhcpd.rndis0.confd "$pkgdir"/etc/conf.d/unudhcpd.rndis0
+	mkdir -p "$pkgdir"/etc/init.d
+	ln -s unudhcpd "$pkgdir"/etc/init.d/unudhcpd.rndis0
+}
+
+sha512sums="
+8702f884e75ff8c808b048ac05890602943bd965d072721dca2f56c92c42f848bb797d0a624d162467da79808cd19f9bf4c20c6a3d4d8187467981d442724cfb  deviceinfo
+1574898a6ec16f0c738fa61c4523c78fed68c27b19d00b5a703f677acc38eafcf1dcb40f9158627a2f35e26681ca1a18ea45d0c23bae7bc72075af33c629c4e1  kernel-cmdline.conf
+8b754637a0a4733c30d4a874ab4bd08a59fb58df4b66b339dd71cbb25912d0899cab73fc2f8b3c432f9b77f66d3824e161aef60710b8e703c94a1aaf3bc8a7c7  unudhcpd.rndis0.confd
+"

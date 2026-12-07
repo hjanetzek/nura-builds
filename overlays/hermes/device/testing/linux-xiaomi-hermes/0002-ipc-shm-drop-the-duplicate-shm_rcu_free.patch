@@ -1,0 +1,24 @@
+From: nura-builds
+Subject: [PATCH] ipc/shm: drop the duplicate shm_rcu_free()
+
+The tree defines shm_rcu_free() twice, identically (a merge leftover); hermes_defconfig has SYSVIPC
+off, so it never compiled. postmarketOS needs SYSVIPC: "redefinition of 'shm_rcu_free'".
+---
+--- a/ipc/shm.c
++++ b/ipc/shm.c
+@@ -176,15 +176,6 @@
+ 	ipc_rcu_free(head);
+ }
+ 
+-static void shm_rcu_free(struct rcu_head *head)
+-{
+-	struct ipc_rcu *p = container_of(head, struct ipc_rcu, rcu);
+-	struct shmid_kernel *shp = ipc_rcu_to_struct(p);
+-
+-	security_shm_free(shp);
+-	ipc_rcu_free(head);
+-}
+-
+ static inline void shm_rmid(struct ipc_namespace *ns, struct shmid_kernel *s)
+ {
+ 	ipc_rmid(&shm_ids(ns), &s->shm_perm);

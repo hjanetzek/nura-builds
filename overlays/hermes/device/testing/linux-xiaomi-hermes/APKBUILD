@@ -1,0 +1,59 @@
+# nura-builds overlay (overlays/hermes, tools/s3ve3g-builder.sh TARGET=hermes): the Xiaomi Redmi Note 2's
+# downstream kernel (3.10.108, ibilux' LineageOS 16.0 tree), as the baseline on the phone before a
+# mainline port (docs/xiaomi-hermes.md). Modelled on pmaports' archived linux-leeco-x3 (the LeEco Le 1s,
+# the same MT6795). Config: arch/arm64/configs/hermes_defconfig plus what postmarketOS needs (DEVTMPFS,
+# FHANDLE, DEVMEM, SYSVIPC, VT and the framebuffer console, IKCONFIG; ANDROID_PARANOID_NETWORK and
+# DEBUG_INFO off: its 1.8 GB of objects filled the builder VM at the link).
+# The kernel builds Image.gz-dtb (BUILD_ARM64_APPENDED_DTB_IMAGE, DTB "hermes"): LK wants the gzip
+# kernel with the DTB appended, and downstreamkernel_package installs that file as /boot/vmlinuz.
+maintainer=""
+pkgname=linux-xiaomi-hermes
+pkgver=3.10.108
+pkgrel=0
+pkgdesc="Xiaomi Redmi Note 2 kernel fork"
+arch="aarch64"
+_carch="arm64"
+_flavor="xiaomi-hermes"
+url="https://github.com/ibilux/android_kernel_xiaomi_hermes"
+license="GPL-2.0-only"
+options="!strip !check !tracedeps pmb:cross-native"
+makedepends="bash bc bison devicepkg-dev flex openssl-dev perl"
+
+# Source
+_repository="android_kernel_xiaomi_hermes"
+_commit="da55e26df621fe568ed5cd306640c0b4f6441c6f"
+_config="config-$_flavor.$arch"
+source="
+	$pkgname-$_commit.tar.gz::https://github.com/ibilux/$_repository/archive/$_commit.tar.gz
+	$_config
+	0001-loop-drop-O_DIRECT-of-the-backing-file.patch
+	0002-ipc-shm-drop-the-duplicate-shm_rcu_free.patch
+	linux3.7to4.5-ARM64-remove-Sun-Solaris-style-flag-on-section.patch
+"
+builddir="$srcdir/$_repository-$_commit"
+# an output directory, as leeco-x3: the MediaTek drivers include headers from their own directory
+# (cmdq/v2/mt6795/cmdq_engine.h), which only O= builds put into the include path (-I$(srctree)/$(src))
+_outdir="out"
+
+prepare() {
+	default_prepare
+	. downstreamkernel_prepare
+}
+
+build() {
+	unset LDFLAGS
+	make O="$_outdir" ARCH="$_carch" CC="${CC:-gcc}" \
+		KBUILD_BUILD_VERSION="$((pkgrel + 1 ))-postmarketOS"
+}
+
+package() {
+	downstreamkernel_package "$builddir" "$pkgdir" "$_carch" "$_flavor" "$_outdir"
+}
+
+sha512sums="
+5ac191a8cd16ffcddbebc27e0e29cd0780fc5bfe86453778f139ecf1496e7eb388deaef1c82fc82e53477130a244545f3e2566aa60ba8d0f58dbe262dd41a299  linux-xiaomi-hermes-da55e26df621fe568ed5cd306640c0b4f6441c6f.tar.gz
+d15228ff828c79b6798a422a0c83f71e1608895ad353c724de56198396623c3583fd9c1dc8cbc0dba2ad91445c9a0ade518089e571ab611462769134948ce2f5  config-xiaomi-hermes.aarch64
+40c9834349f2221733a20aacff5564d98fbb6dd097e3b08964178bc0bb65da0fba3ba1d3bbbf0c428806b29798b7838e20ce374c21a6f194703c10a5178f2fb6  0001-loop-drop-O_DIRECT-of-the-backing-file.patch
+1ce4d275a2e9f36aef02af01f615196eb7103fa096db66bb52b7d052dacea5e0763da97a98245ee27b33b83604ffb8c2e2162fd39acbd515bed9b44aed36c2fa  0002-ipc-shm-drop-the-duplicate-shm_rcu_free.patch
+75545ccd0082a119b9ad95fcef3523c939a5c946f8f3a5c3dde15cee1502f6c1011050a0ad5359426f018bb7ceea1c97a28c7665941bc89f365c8d11065ce0f6  linux3.7to4.5-ARM64-remove-Sun-Solaris-style-flag-on-section.patch
+"

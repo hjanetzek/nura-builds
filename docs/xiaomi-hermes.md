@@ -1,0 +1,113 @@
+# Xiaomi Redmi Note 2 (xiaomi-hermes)
+
+MediaTek MT6795T (Helio X10): 8x Cortex-A53 up to 2.158 GHz (aarch64), 2 GB LPDDR3, 32 GB eMMC
+(Toshiba), 1080x1920 LCD (NT35596, Tianma on this unit), PowerVR G6200. Not in pmaports; the
+nearest ports are pmaports' archived `device-leeco-x3` (LeEco Le 1s, the same SoC, downstream 3.10)
+and `device-sony-hollyss` (Xperia M5). Started 2026-12-07 on the branch `hermes`
+(worktree `../nura-builds-hermes`, local only).
+
+Plan: first the downstream kernel (3.10: display, touch, USB networking, internal audio work there),
+then mainline (7.3.x: the SoC base and the display pipeline are upstream for the Xperia M5; USB,
+audio, thermal, cpufreq, charger, GPU and Wi-Fi are not, and nothing for them was ever posted:
+`out/hermes/fastboot-and-lore-20261207.md`). Research report: `out/hermes/hermes-research-20261207.md`.
+
+## Hardware (from TWRP 3.3.1, OmniROM 9 kernel 3.10.108)
+
+| Part | Where | Notes |
+|---|---|---|
+| Touch | i2c-2 0x38 FocalTech FT5346 (bound); 0x4a Atmel mXT336T (other panel variant) | |
+| Panel bias | i2c-0 0x3e TPS65132 | panel GPIOs: reset 106, ENN 133, ENP 134, BL_EN 135 |
+| Sensors | i2c-3: BMI160 acc/gyro 0x68/0x66, AKM09911 0x0c, YAS537 0x2e, LTR-559 0x23, STK3x1x 0x48 | |
+| Fuel gauge | i2c-4 0x62 CW2015 | charger: MT6332 |
+| Regulators | i2c-1 0x68 DA9210 (Vproc?), 0x75 TPS6128x | |
+| Audio | MediaTek AFE + MT6331 codec (`mt-snd-card`), ACCDET jack detection | |
+| Wi-Fi/BT | MT6630 combo | no mainline driver |
+| USB | MediaTek SSUSB (downstream MU3D gadget + xHCI) | |
+
+LK passes `lcm=1-nt35596_fhd_tianma_phantom`; the downstream config knows three panels
+(NT35532 BOE, NT35596 AUO, NT35596 Tianma), so other units may differ.
+
+## Partitions, backup
+
+GPT on mmcblk0: proinfo, nvram, protect1/2, seccfg, lk, boot (16 MB), recovery (128 MB), secro,
+para, logo, expdb, tee1/2, system (2 GB), cache, userdata (26 GB), flashinfo; the preloader is in
+mmcblk0boot0. **Backup** (2026-12-07, every partition but system/cache/userdata, plus mmcblk0boot0/1
+and the GPT head, MD5-checked against the phone): `out/hermes/backup-20261207/`. TWRP's `dd` wants
+`bs=1048576` (not `1M`): `adb exec-out "dd if=/dev/block/mmcblk0pN bs=1048576" > file`.
+
+**Never write** preloader (mmcblk0boot0/1), lk, tee1/2, seccfg, proinfo, nvram (IMEI, calibration,
+MACs), protect1/2, secro, expdb or the GPT; never SP Flash Tool's "Format All". Nura goes to `boot`
+and `userdata` only; TWRP stays in `recovery` as the way back. Unbrick: mtkclient (MT6795 BROM).
+
+## Bootloader (LK, built 2018-08-01, "version 0.5")
+
+- Fastboot: from TWRP `adb reboot bootloader`, or Power + Volume Down; back with
+  `fastboot oem reboot-recovery`. The screen shows Xiaomi's Mitu (stock).
+- `getvar all`: unlocked: yes, secure: no, max-download-size 128 MB.
+- Commands: download, flash, erase, getvar, continue, reboot, reboot-bootloader, oem append-cmdline,
+  oem off-mode-charge, oem p2u, oem reboot-recovery. **No `boot`** (`fastboot boot` uploads, then
+  "unknown command"): kernels are tested by flashing `boot`. LK refuses to flash the preloader.
+  Sparse images: only RAW and DONT_CARE chunks ("Unknown chunk type" for libsparse's FILL chunks,
+  half of a pmbootstrap image): `tools/sparse-raw-split.py` makes pieces below 128 MB with FILL
+  expanded, flashed one after the other. The first transfer after `getvar all` once hung at
+  "Sending"; it worked after killing fastboot and the device re-enumerating.
+- **Power-off charging runs the kernel from `boot`** (MediaTek KPOC: "Kernel Power Off Charging
+  Detection", lk.img strings): a phone that is off and gets a charger boots that kernel in charging
+  mode. With a kernel that doesn't come up, plugging in loops (preloader, Mi logo, black, reset
+  every 25 s) and drains the battery instead of charging it. Before testing a kernel:
+  `fastboot oem off-mode-charge 0`; to charge, the original boot.img back (LineageOS charges).
+- The stock boot partition: Android boot image v0, page 2048, kernel at 0x40080000 (LK boots a
+  64-bit kernel only there), ramdisk 0x44000000, second 0x40f00000, tags 0x4e000000; the kernel is
+  Image.gz with the DTB appended; `bootopt=64S3,32N2,64N2` in the command line makes LK/ATF start
+  it in AArch64 (no bootshim).
+
+## The overlay (overlays/hermes, device/testing)
+
+- **linux-xiaomi-hermes** (3.10.108): ibilux/android_kernel_xiaomi_hermes, branch lineage-16.0 @
+  da55e26df621, modelled on pmaports' archived linux-leeco-x3. Config: `hermes_defconfig` plus
+  DEVTMPFS(_MOUNT), FHANDLE, DEVMEM, SYSVIPC, TMPFS_POSIX_ACL, VT/VT_CONSOLE/FRAMEBUFFER_CONSOLE,
+  IKCONFIG(_PROC), AUTOFS4, POSIX_MQUEUE, cgroups; ANDROID_PARANOID_NETWORK off. Patches: the loop
+  driver without O_DIRECT (from overlays/kminilte: postmarketOS' `losetup --direct-io=on` on a
+  pre-4.4 loop driver) and leeco-x3's ARM64 section-flag patch (its YYLOC patch is in this tree
+  already). Builds Image.gz-dtb (DTB "hermes"), which downstreamkernel_package installs as vmlinuz.
+- **device-xiaomi-hermes**: the offsets above (base 0x40000000), fastboot, rootfs to `userdata`,
+  gzip initramfs (the 3.10 kernel has no zstd), `kernel-cmdline.conf` with bootopt, DHCP on rndis0
+  (unudhcpd, as the S5 mini's: the Android gadget's interface is rndis0).
+
+## Build, flash
+
+    TARGET=hermes PMB_WORK=$PWD/out/hermes/pmb-dist tools/s3ve3g-builder.sh build   # packages only
+    tools/hermes-image.sh                                     # image: out/hermes/images
+    adb reboot bootloader                                     # from TWRP or Android
+    fastboot oem off-mode-charge 0                            # see the bootloader section
+    fastboot flash boot out/hermes/images/boot.img
+    for f in out/hermes/images/userdata-raw.*.img; do fastboot flash userdata "$f"; done
+    fastboot reboot
+
+The kernel tarball is kept in `out/hermes/pmb-dist/cache_distfiles` (the host's pmbootstrap
+distfiles directory belongs to root); the builder copies it to the VM. The image's user password
+is in `out/hermes/user-password.txt`; SSH over USB at 172.16.42.1.
+
+Back to Android/TWRP: `fastboot flash boot out/hermes/backup-20261207/boot.img`; TWRP is untouched
+in recovery (`fastboot oem reboot-recovery`, or Power + Volume Up).
+
+## Audio reference (LineageOS 15.1)
+
+`system` holds LineageOS 15.1 (unofficial, 2020-04-22), the backup's boot.img its kernel (ibilux,
+3.10.108-LOS-15.1). Register dumps of the AFE and the MT6331 codec (debugfs `mtksocaudio`,
+`mtksocanaaudio`, readable as shell: SELinux permissive) and tinymix, idle / speaker / microphone /
+headphones: `out/hermes/los-audio-20261207/` (README there). The speaker uses the codec's internal
+amplifier (Speaker_Amp_Switch, no GPIO); two microphones; the driver measures the headphones'
+impedance. Not dumped: the MT6332 speaker amp registers, a headset mic. Vendor firmware (MT6630
+Wi-Fi/BT, WMT configs, touch): `out/hermes/lineage151-vendor/`.
+
+## Status
+
+- 2026-12-07: inventory, backup, fastboot tested, overlay and image script written. Kernel builds
+  (after: the duplicate shm_rcu_free, O=out for the MediaTek include paths, DEBUG_INFO off). First
+  image flashed (boot + userdata in 11 pieces): **boot loop**, Mi logo, black after ~20 s, reset
+  every 25 s, no USB gadget; on the charger the same (power-off charging boots our kernel), the
+  battery ran empty, TWRP and fastboot became hard to reach (BootROM 0e8d:0003 still appeared
+  when keys were held). Recovered: fastboot, the original boot.img, LineageOS charges. Next: the
+  kernel's messages on screen (nosplash, loglevel=8: device r1), off-mode-charge 0, a full battery,
+  then `last_kmsg` from TWRP after a reset.
