@@ -9,10 +9,13 @@ Two reasons why the framebuffer console showed only its penguin logo on the Redm
   primary_display_trigger); Android's SurfaceFlinger pans every frame, fbcon never (the logo showed
   because fbcon's setup pans). Wrap cfb_fillrect/copyarea/imageblit: after drawing, a pan to the
   current page 30 ms later from a delayed work (debounced, safe from atomic context).
+- One framebuffer page (yres_virtual = yres) instead of Android's four: with more, fbcon scrolls
+  by panning and its drawing offset and the displayed page got out of step (text on page 2, the
+  display on page 0).
 (Note: mtkfb ignores the first pan after boot, first_update; the refresh's first call is that one.)
 ---
 --- a/drivers/misc/mediatek/video/mt6795/videox/mtkfb.c	2026-12-07 17:29:00.660676164 +0100
-+++ b/drivers/misc/mediatek/video/mt6795/videox/mtkfb.c	2026-12-07 17:29:00.674326013 +0100
++++ b/drivers/misc/mediatek/video/mt6795/videox/mtkfb.c	2026-12-07 17:57:35.899875474 +0100
 @@ -245,7 +245,12 @@
  	MSG_FUNC_ENTER();
  
@@ -83,3 +86,18 @@ Two reasons why the framebuffer console showed only its penguin logo on the Redm
  	.fb_cursor = mtkfb_soft_cursor,
  	.fb_check_var = mtkfb_check_var,
  	.fb_set_par = mtkfb_set_par,
+@@ -1812,7 +1854,13 @@
+ 	var.xres = MTK_FB_XRES;
+ 	var.yres = MTK_FB_YRES;
+ 	var.xres_virtual = MTK_FB_XRESV;
+-	var.yres_virtual = MTK_FB_YRESV;
++	/*
++	 * nura-builds: one page instead of MTK_FB_YRESV (4, Android's page flipping): with more,
++	 * fbcon scrolls by panning and drew on a page the display didn't show (the pans and its
++	 * offset got out of step); with one page it redraws in place and the refresh after drawing
++	 * always shows it
++	 */
++	var.yres_virtual = MTK_FB_YRES;
+ 	var.bits_per_pixel = 32;
+ 
+ 	var.transp.offset = 24;

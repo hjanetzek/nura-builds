@@ -161,3 +161,12 @@ Wi-Fi/BT, WMT configs, touch): `out/hermes/lineage151-vendor/`.
   (no change) and panning to another page (the noise appeared), and by reading back page 0 (only
   black and transparent black). Now the kernel log and the console show; with loglevel=8 the
   MediaTek drivers' messages (charger, battery, hotplug) fill it.
+- With a bigger font (setfont) the text landed on framebuffer page 2 while the display showed page
+  0: fbcon scrolled by panning across the 4 pages (Android's page flipping) and its offset and the
+  displayed page got out of step. Kernel r2: one page (yres_virtual = yres, patch 0003). Device r2:
+  `kernel.printk = 4 4 1 7` once up (/etc/sysctl.d, OpenRC sysctl; the boot keeps loglevel=8), and
+  Terminus bold 16x32 (font-terminus, OpenRC consolefont, set in post-install: 67 x 60 characters).
+  Readable through the camera (out/hermes/screens/redmi-13-crop.jpg).
+- Writing userdata while Nura runs from it doesn't work (the rootfs is on it): a boot image with
+  `pmos.debug-shell` (50 characters) stops the initramfs in the telnet shell before mounting
+  (`losetup -d /dev/loop0` first), then `tools/hermes-netflash.py` for userdata and boot.
