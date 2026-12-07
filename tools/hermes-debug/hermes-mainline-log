@@ -11,7 +11,11 @@ start() {
 	f=/var/log/mainline-dmesg-$(date +%s).txt
 	( while :; do dmesg > "$f.new" && mv "$f.new" "$f"; sync; sleep 5; done ) >/dev/null 2>&1 &
 	# registers to compare with the downstream kernel (regdump.py: 32-bit reads, /dev/mem mmap)
-	[ -f /etc/hermes-mainline-regs ] && ( sleep 15; python3 /usr/local/bin/regdump.py $(cat /etc/hermes-mainline-regs) > /var/log/mainline-regs.txt 2>&1; sync ) >/dev/null 2>&1 &
+	[ -f /etc/hermes-mainline-regs ] && ( sleep 5; python3 /usr/local/bin/regdump.py $(cat /etc/hermes-mainline-regs) > /var/log/mainline-regs.txt 2>&1; sync ) >/dev/null 2>&1 &
+	# PMIC registers (regmap debugfs of the PMIC wrapper): /etc/hermes-mainline-pmic, hex addresses
+	[ -f /etc/hermes-mainline-pmic ] && ( sleep 5; mount -t debugfs none /sys/kernel/debug 2>/dev/null; for d in /sys/kernel/debug/regmap/*pwrap*; do ls $d; for a in $(cat /etc/hermes-mainline-pmic); do grep "^0*$a:" $d/registers; done; done > /var/log/mainline-pmic.txt 2>&1; sync ) >/dev/null 2>&1 &
+	# the power key reboots (warm)
+	python3 /usr/local/bin/hermes-powerkey.py >/dev/null 2>&1 &
 	t=$(cat /etc/hermes-mainline-autoreboot 2>/dev/null || echo 120)
 	if [ "$t" -gt 0 ] 2>/dev/null; then
 		( sleep "$t"; echo "hermes-mainline-log: auto reboot after $t s" > /dev/kmsg; dmesg > "$f"; sync; reboot ) >/dev/null 2>&1 &
