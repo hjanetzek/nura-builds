@@ -167,6 +167,15 @@ Wi-Fi/BT, WMT configs, touch): `out/hermes/lineage151-vendor/`.
   `kernel.printk = 4 4 1 7` once up (/etc/sysctl.d, OpenRC sysctl; the boot keeps loglevel=8), and
   Terminus bold 16x32 (font-terminus, OpenRC consolefont, set in post-install: 67 x 60 characters).
   Readable through the camera (out/hermes/screens/redmi-13-crop.jpg).
+- The display then froze at the end of the boot (~33 s; the console's buffer, /dev/vcs1, had the
+  login prompt; a VT switch or a pan through sysfs showed it): the refresh work never ran, because
+  mtkfb's set_fb_fix() puts cfb_* back into the fb_ops at every mode set. Kernel r4: set_fb_fix()
+  sets the wrappers, and the work pans through the core's fb_pan_display() with the console locked
+  (as sysfs does); dmesg logs "mtkfb: console refresh N (kicks M)" at the first and every 256th
+  run. The login prompt and new output show live. Device r3: `debug.exception-trace = 0` (the
+  register dumps for each missing syscall filled the log buffer in minutes).
+- MediaTek's kernel logs "Dump cpuinfo" at error level for every read of /proc/cpuinfo (logins,
+  OpenRC), and the eMMC's HS400 tuning during the boot: harmless.
 - Writing userdata while Nura runs from it doesn't work (the rootfs is on it): a boot image with
   `pmos.debug-shell` (50 characters) stops the initramfs in the telnet shell before mounting
   (`losetup -d /dev/loop0` first), then `tools/hermes-netflash.py` for userdata and boot.

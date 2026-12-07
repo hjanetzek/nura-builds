@@ -8,15 +8,28 @@ Two reasons why the framebuffer console showed only its penguin logo on the Redm
 - The display takes a new frame only on a pan (mtkfb_pan_display_impl ->
   primary_display_trigger); Android's SurfaceFlinger pans every frame, fbcon never (the logo showed
   because fbcon's setup pans). Wrap cfb_fillrect/copyarea/imageblit: after drawing, a pan to the
-  current page 30 ms later from a delayed work (debounced, safe from atomic context).
+  current page 30 ms later from a delayed work (debounced, safe from atomic context), through the
+  core's fb_pan_display() with the console locked, as a pan through sysfs (calling
+  mtkfb_pan_display_impl() directly from the work didn't update the display after the boot);
+  the runs and kicks logged at the first and every 256th run. set_fb_fix() put cfb_* back into
+  the fb_ops at every mode set (the wrappers were gone after boot, the work never ran): it sets
+  the wrappers too.
 - One framebuffer page (yres_virtual = yres) instead of Android's four: with more, fbcon scrolls
   by panning and its drawing offset and the displayed page got out of step (text on page 2, the
   display on page 0).
 (Note: mtkfb ignores the first pan after boot, first_update; the refresh's first call is that one.)
 ---
 --- a/drivers/misc/mediatek/video/mt6795/videox/mtkfb.c	2026-12-07 17:29:00.660676164 +0100
-+++ b/drivers/misc/mediatek/video/mt6795/videox/mtkfb.c	2026-12-07 17:57:35.899875474 +0100
-@@ -245,7 +245,12 @@
++++ b/drivers/misc/mediatek/video/mt6795/videox/mtkfb.c	2026-12-07 18:20:01.247903140 +0100
+@@ -3,6 +3,7 @@
+ #include <linux/mm.h>
+ #include <linux/init.h>
+ #include <linux/fb.h>
++#include <linux/console.h>
+ #include <linux/delay.h>
+ #include <linux/device.h>
+ #include <linux/platform_device.h>
+@@ -245,7 +246,12 @@
  	MSG_FUNC_ENTER();
  
  	bpp = info->var.bits_per_pixel;
@@ -30,7 +43,32 @@ Two reasons why the framebuffer console showed only its penguin logo on the Redm
  	if (regno >= m) {
  		r = -EINVAL;
  		goto exit;
-@@ -1742,15 +1747,52 @@
+@@ -791,6 +797,11 @@
+ /* Set fb_info.fix fields and also updates fbdev.
+  * When calling this fb_info.var must be set up already.
+  */
++/* nura-builds: fbcon's drawing with a display refresh, see mtkfb_con_refresh_work() below */
++static void mtkfb_fillrect(struct fb_info *info, const struct fb_fillrect *rect);
++static void mtkfb_copyarea(struct fb_info *info, const struct fb_copyarea *area);
++static void mtkfb_imageblit(struct fb_info *info, const struct fb_image *image);
++
+ static void set_fb_fix(struct mtkfb_device *fbdev)
+ {
+ 	struct fb_info *fbi = fbdev->fb_info;
+@@ -825,9 +836,9 @@
+ 	fix->xpanstep = 0;
+ 	fix->ypanstep = 1;
+ 
+-	fbops->fb_fillrect = cfb_fillrect;
+-	fbops->fb_copyarea = cfb_copyarea;
+-	fbops->fb_imageblit = cfb_imageblit;
++	fbops->fb_fillrect = mtkfb_fillrect;	/* nura-builds: not cfb_* (no refresh) */
++	fbops->fb_copyarea = mtkfb_copyarea;
++	fbops->fb_imageblit = mtkfb_imageblit;
+ }
+ 
+ 
+@@ -1742,15 +1753,66 @@
  /* Callback table for the frame buffer framework. Some of these pointers
   * will be changed according to the current setting of fb_info->accel_flags.
   */
@@ -41,15 +79,29 @@ Two reasons why the framebuffer console showed only its penguin logo on the Redm
 + * schedule_delayed_work does nothing while one is pending; also safe from atomic context,
 + * where console output may come from).
 + */
++static atomic_t mtkfb_con_kicks = ATOMIC_INIT(0), mtkfb_con_runs = ATOMIC_INIT(0);
++
 +static void mtkfb_con_refresh_work(struct work_struct *work)
 +{
-+	if (mtkfb_fbi)
-+		mtkfb_pan_display_impl(&mtkfb_fbi->var, mtkfb_fbi);
++	struct fb_var_screeninfo var;
++	int runs = atomic_inc_return(&mtkfb_con_runs), ret;
++
++	if (!mtkfb_fbi)
++		return;
++	/* as a pan through sysfs does (that one works): the core's fb_pan_display, console locked */
++	console_lock();
++	var = mtkfb_fbi->var;
++	ret = fb_pan_display(mtkfb_fbi, &var);
++	console_unlock();
++	if (ret || (runs & 255) == 1)
++		pr_info("mtkfb: console refresh %d (kicks %d): %d\n", runs,
++			 atomic_read(&mtkfb_con_kicks), ret);
 +}
 +static DECLARE_DELAYED_WORK(mtkfb_con_refresh, mtkfb_con_refresh_work);
 +
 +static void mtkfb_con_kick(void)
 +{
++	atomic_inc(&mtkfb_con_kicks);
 +	schedule_delayed_work(&mtkfb_con_refresh, msecs_to_jiffies(30));
 +}
 +
@@ -86,7 +138,7 @@ Two reasons why the framebuffer console showed only its penguin logo on the Redm
  	.fb_cursor = mtkfb_soft_cursor,
  	.fb_check_var = mtkfb_check_var,
  	.fb_set_par = mtkfb_set_par,
-@@ -1812,7 +1854,13 @@
+@@ -1812,7 +1874,13 @@
  	var.xres = MTK_FB_XRES;
  	var.yres = MTK_FB_YRES;
  	var.xres_virtual = MTK_FB_XRESV;

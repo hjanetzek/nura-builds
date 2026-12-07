@@ -9,7 +9,7 @@ maintainer=""
 pkgname=device-xiaomi-hermes
 pkgdesc="Xiaomi Redmi Note 2"
 pkgver=1
-pkgrel=2
+pkgrel=3
 url="https://postmarketos.org"
 license="MIT"
 arch="aarch64"
@@ -48,5 +48,5 @@ sha512sums="
 8702f884e75ff8c808b048ac05890602943bd965d072721dca2f56c92c42f848bb797d0a624d162467da79808cd19f9bf4c20c6a3d4d8187467981d442724cfb  deviceinfo
 1574898a6ec16f0c738fa61c4523c78fed68c27b19d00b5a703f677acc38eafcf1dcb40f9158627a2f35e26681ca1a18ea45d0c23bae7bc72075af33c629c4e1  kernel-cmdline.conf
 8b754637a0a4733c30d4a874ab4bd08a59fb58df4b66b339dd71cbb25912d0899cab73fc2f8b3c432f9b77f66d3824e161aef60710b8e703c94a1aaf3bc8a7c7  unudhcpd.rndis0.confd
-2f7b79aeb533d272253b74d172011a85a1908120fe8349341ce5383f92515483b447ac6b5a07b6ca9f00ba26cee186809fda3428c12bf29e1822a35c927df231  hermes-printk.conf
+725e62a1a9a9cf4991b62dd770e4c1ec8fa29ec05cf09482f2b50b46edc2a8003df6d1ea6b23be0fcfae8802d1f8c71f08d0cdc4a9a5925846c9e51afd6ae4ab  hermes-printk.conf
 "
