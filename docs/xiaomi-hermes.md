@@ -60,6 +60,16 @@ and `userdata` only; TWRP stays in `recovery` as the way back. Unbrick: mtkclien
   64-bit kernel only there), ramdisk 0x44000000, second 0x40f00000, tags 0x4e000000; the kernel is
   Image.gz with the DTB appended; `bootopt=64S3,32N2,64N2` in the command line makes LK/ATF start
   it in AArch64 (no bootshim).
+- **The boot image's command line must stay short.** LK puts ~420 characters of its own in front
+  (console=ttyMT0, vmalloc, lcm=, fps=, vram=, bootprof.*, boot_reason, serialno, gpt=1) and
+  crashes when the total overflows its buffer: a watchdog reset before the kernel (next boot:
+  `boot_reason=4 ... wdt_by_pass_pwk`), the Mi logo, a loop every 25 s. And since LK reads
+  `boot`'s header on every start, recovery (TWRP) and charging then fail too: the whole phone
+  seems bricked while only `boot` is wrong. pmbootstrap's line (~170 characters: quiet, console,
+  pmos_boot_uuid, pmos_root_uuid, pmos_rootfsopts) does it; the stock 73 characters don't.
+  `tools/hermes-image.sh` rewrites it to `bootopt=64S3,32N2,64N2 loglevel=8` (33): the initramfs
+  finds `pmOS_boot`/`pmOS_root` by their labels. A kernel update on the phone (boot-deploy) writes
+  a long line into /boot/boot.img again: don't flash that one as it is.
 
 ## The overlay (overlays/hermes, device/testing)
 
@@ -88,8 +98,37 @@ The kernel tarball is kept in `out/hermes/pmb-dist/cache_distfiles` (the host's 
 distfiles directory belongs to root); the builder copies it to the VM. The image's user password
 is in `out/hermes/user-password.txt`; SSH over USB at 172.16.42.1.
 
-Back to Android/TWRP: `fastboot flash boot out/hermes/backup-20261207/boot.img`; TWRP is untouched
-in recovery (`fastboot oem reboot-recovery`, or Power + Volume Up).
+Back to Android/TWRP: `fastboot flash boot out/hermes/backup-20261207/boot.img` (with a broken
+`boot`, TWRP doesn't start either, see above), then `fastboot oem reboot-recovery`.
+
+Without fastboot: when the initramfs doesn't find its root, postmarketOS' debug shell is on telnet
+172.16.42.1:23 (USB network up, DHCP from the phone); `tools/hermes-netflash.py IMAGE /dev/mmcblk0pN`
+writes an image through it (`nc -l` on the phone) and compares MD5 sums: p7 = boot, p17 = userdata
+(`/sys/block/mmcblk0/mmcblk0pN/uevent` PARTNAME). 25 MB/s, no key presses, no sparse limits.
+
+## Debugging a boot that shows nothing
+
+- **TWRP's ramdisk with our kernel** (as on the S5 mini, `tools/kminilte-twrp-repack.py`): our
+  Image.gz-dtb plus TWRP's ramdisk and command line in an Android boot image. Too big for `boot`
+  (16 MB: TWRP's ramdisk alone is 11.9 MB, and our kernel unpacks only gzip), so it goes to
+  `recovery` (128 MB; the original TWRP: `out/hermes/recovery-twrp.img`, the backup's recovery
+  trimmed to its image size). If adb comes up (`uname -r`: 3.10.108-LOS-16.0 #1-postmarketOS), the
+  kernel is fine and the problem is in the initramfs or in front of the kernel. On the screen: 8
+  penguins (the framebuffer console's logo, one per CPU). That TWRP-on-our-kernel is in `recovery`
+  since 2026-12-07.
+- In that TWRP: postmarketOS' initramfs unpacked to /tmp and run through `chroot` (TWRP's toybox
+  `losetup` has no `-P`; util-linux' wants /dev/loopN: links to /dev/block/loopN), the
+  initramfs' stage 1 step by step with `set -x`; the kernel log streamed to the host (`adb shell cat
+  /proc/kmsg`); a test that could reset the phone logs to `/cache` instead (ext4, survives).
+- **A debug initramfs**: postmarketOS' one with a wrapper as `/init` that mounts `cache`
+  (mmcblk0p16), writes a marker and `dmesg` there every second (synced), then execs the real init
+  (`init.pmos`, with the hook `10-verbose-initfs.sh` for `set -x`). No marker after a reset: the
+  kernel never ran `/init` (that was the command line).
+- The kernel logs every syscall it doesn't have (`do_ni_syscall`, e.g. 278 = getrandom: 3.17;
+  TWRP's bionic tools fall back). Useful to see what 2026 userspace asks of 3.10.
+- `/proc/last_kmsg` (TWRP): empty after these resets ("ram console header ... corrupted").
+- LineageOS' encryption leaves a crypto footer at the end of `userdata`; TWRP tries to decrypt it
+  at start. Zeros over the last 16 MB of `userdata` (55172096 sectors) remove it.
 
 ## Audio reference (LineageOS 15.1)
 
@@ -108,6 +147,10 @@ Wi-Fi/BT, WMT configs, touch): `out/hermes/lineage151-vendor/`.
   image flashed (boot + userdata in 11 pieces): **boot loop**, Mi logo, black after ~20 s, reset
   every 25 s, no USB gadget; on the charger the same (power-off charging boots our kernel), the
   battery ran empty, TWRP and fastboot became hard to reach (BootROM 0e8d:0003 still appeared
-  when keys were held). Recovered: fastboot, the original boot.img, LineageOS charges. Next: the
-  kernel's messages on screen (nosplash, loglevel=8: device r1), off-mode-charge 0, a full battery,
-  then `last_kmsg` from TWRP after a reset.
+  when keys were held). Recovered: fastboot, the original boot.img, LineageOS charges.
+  Found with TWRP's ramdisk on our kernel (it boots: penguins, adb), stage 1 of the initramfs in a
+  chroot there (partitions, /boot, the RNDIS gadget all work), and the debug initramfs (no marker):
+  **LK crashed on the long command line** before starting the kernel. With 33 characters: the
+  initramfs runs, the USB network comes up; image and boot written through the debug shell
+  (`tools/hermes-netflash.py`). **Nura edge boots** (3.10.108, OpenRC, SSH over USB after 82 s,
+  the rootfs grown to 25 GB). off-mode-charge is 0 (power-off charging would boot Nura).

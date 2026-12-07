@@ -85,6 +85,19 @@ for f in /tmp/hermes-export/boot.img /home/user/pmb-work-hermes/chroot_native/ho
 	scp -q -P "$PORT" -o BatchMode=yes -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR "user@127.0.0.1:$f" "$OUT/" || exit 1
 done
 mv "$OUT/xiaomi-hermes.img" "$OUT/xiaomi-hermes-sparse.img"
+# LK puts ~420 characters of its own in front of the boot image's command line and crashes (a watchdog
+# reset, before the kernel; TWRP then fails too: LK reads boot's header on every start) when the total
+# overflows its buffer: pmbootstrap's ~170 characters (quiet, console, pmos_*_uuid, rootfsopts) do, the
+# stock 73 don't. A short one; the initramfs finds pmOS_boot/pmOS_root by their labels.
+python3 - "$OUT/boot.img" <<'PYEOF' || exit 1
+import sys
+p = sys.argv[1]; d = bytearray(open(p, 'rb').read())
+assert d[:8] == b'ANDROID!'
+cmd = b'bootopt=64S3,32N2,64N2 loglevel=8'
+print('boot.img command line:', bytes(d[64:576]).split(b'\0')[0].decode(), '->', cmd.decode())
+d[64:576] = cmd + b'\0' * (512 - len(cmd)); d[576:608] = b'\0' * 32
+open(p, 'wb').write(d)
+PYEOF
 # pieces with RAW and DONT_CARE chunks only, each below LK's 128 MB download limit
 rm -f "$OUT"/userdata-raw.*.img
 python3 "$here/tools/sparse-raw-split.py" "$OUT/xiaomi-hermes-sparse.img" "$OUT/userdata-raw" 120 || exit 1
