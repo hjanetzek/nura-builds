@@ -1,0 +1,85 @@
+From: nura-builds
+Subject: [PATCH] mtkfb: fbcon text visible: the palette for 32 bpp, a refresh after fbcon drawing
+
+Two reasons why the framebuffer console showed only its penguin logo on the Redmi Note 2 (MT6795):
+- mtkfb_setcolreg() checked regno against "1 << bpp", undefined for bpp 32 (arm64: 1), so it refused
+  every colour but 0: fbcon drew its text in 0x00000000, transparent black (the framebuffer held
+  only black and those). Check against the 16 pseudo palette entries for truecolor.
+- The display takes a new frame only on a pan (mtkfb_pan_display_impl ->
+  primary_display_trigger); Android's SurfaceFlinger pans every frame, fbcon never (the logo showed
+  because fbcon's setup pans). Wrap cfb_fillrect/copyarea/imageblit: after drawing, a pan to the
+  current page 30 ms later from a delayed work (debounced, safe from atomic context).
+(Note: mtkfb ignores the first pan after boot, first_update; the refresh's first call is that one.)
+---
+--- a/drivers/misc/mediatek/video/mt6795/videox/mtkfb.c	2026-12-07 17:29:00.660676164 +0100
++++ b/drivers/misc/mediatek/video/mt6795/videox/mtkfb.c	2026-12-07 17:29:00.674326013 +0100
+@@ -245,7 +245,12 @@
+ 	MSG_FUNC_ENTER();
+ 
+ 	bpp = info->var.bits_per_pixel;
+-	m = 1 << bpp;
++	/*
++	 * nura-builds: the truecolor pseudo palette has 16 entries (fbcon's colours); "1 << bpp" is
++	 * undefined for bpp 32 (arm64: 1), which refused every colour but 0 and left fbcon drawing
++	 * its text in 0x00000000 (transparent black)
++	 */
++	m = (bpp >= 16) ? 16 : (1U << bpp);
+ 	if (regno >= m) {
+ 		r = -EINVAL;
+ 		goto exit;
+@@ -1742,15 +1747,52 @@
+ /* Callback table for the frame buffer framework. Some of these pointers
+  * will be changed according to the current setting of fb_info->accel_flags.
+  */
++/*
++ * nura-builds: fbcon draws into the framebuffer with cfb_* only; the display takes a new frame
++ * just on a pan (primary_display_trigger), which Android's SurfaceFlinger does for every frame
++ * but fbcon never. So after fbcon drawing: a pan to the current page 30 ms later (debounced:
++ * schedule_delayed_work does nothing while one is pending; also safe from atomic context,
++ * where console output may come from).
++ */
++static void mtkfb_con_refresh_work(struct work_struct *work)
++{
++	if (mtkfb_fbi)
++		mtkfb_pan_display_impl(&mtkfb_fbi->var, mtkfb_fbi);
++}
++static DECLARE_DELAYED_WORK(mtkfb_con_refresh, mtkfb_con_refresh_work);
++
++static void mtkfb_con_kick(void)
++{
++	schedule_delayed_work(&mtkfb_con_refresh, msecs_to_jiffies(30));
++}
++
++static void mtkfb_fillrect(struct fb_info *info, const struct fb_fillrect *rect)
++{
++	cfb_fillrect(info, rect);
++	mtkfb_con_kick();
++}
++
++static void mtkfb_copyarea(struct fb_info *info, const struct fb_copyarea *area)
++{
++	cfb_copyarea(info, area);
++	mtkfb_con_kick();
++}
++
++static void mtkfb_imageblit(struct fb_info *info, const struct fb_image *image)
++{
++	cfb_imageblit(info, image);
++	mtkfb_con_kick();
++}
++
+ static struct fb_ops mtkfb_ops = {
+ 	.owner = THIS_MODULE,
+ 	.fb_open = mtkfb_open,
+ 	.fb_release = mtkfb_release,
+ 	.fb_setcolreg = mtkfb_setcolreg,
+ 	.fb_pan_display = mtkfb_pan_display_proxy,
+-	.fb_fillrect = cfb_fillrect,
+-	.fb_copyarea = cfb_copyarea,
+-	.fb_imageblit = cfb_imageblit,
++	.fb_fillrect = mtkfb_fillrect,
++	.fb_copyarea = mtkfb_copyarea,
++	.fb_imageblit = mtkfb_imageblit,
+ 	.fb_cursor = mtkfb_soft_cursor,
+ 	.fb_check_var = mtkfb_check_var,
+ 	.fb_set_par = mtkfb_set_par,

@@ -154,3 +154,10 @@ Wi-Fi/BT, WMT configs, touch): `out/hermes/lineage151-vendor/`.
   initramfs runs, the USB network comes up; image and boot written through the debug shell
   (`tools/hermes-netflash.py`). **Nura edge boots** (3.10.108, OpenRC, SSH over USB after 82 s,
   the rootfs grown to 25 GB). off-mode-charge is 0 (power-off charging would boot Nura).
+- Framebuffer console: only the 8 penguins, then nothing. Two mtkfb bugs (kernel r1, patch 0003):
+  mtkfb_setcolreg() refused every colour but 0 (`1 << bpp` with bpp 32), so fbcon drew in
+  0x00000000; and the display takes a new frame only on a pan (Android pans every frame, fbcon
+  never; mtkfb also ignores the first pan after boot). Found by filling /dev/fb0 with random data
+  (no change) and panning to another page (the noise appeared), and by reading back page 0 (only
+  black and transparent black). Now the kernel log and the console show; with loglevel=8 the
+  MediaTek drivers' messages (charger, battery, hotplug) fill it.
