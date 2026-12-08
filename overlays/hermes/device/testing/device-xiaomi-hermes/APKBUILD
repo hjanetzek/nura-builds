@@ -14,6 +14,8 @@ url="https://postmarketos.org"
 license="MIT"
 arch="aarch64"
 options="!check !archcheck"
+# pmbootstrap adds the user to these (audio: the mainline sound card)
+_pmb_groups="audio"
 depends="
 	postmarketos-base
 	postmarketos-base-downstream-disable-udev-v4l
@@ -30,6 +32,8 @@ source="
 	kernel-cmdline.conf
 	unudhcpd.rndis0.confd
 	hermes-printk.conf
+	ucm-mt6795-mt6331.conf
+	ucm-mt6795-mt6331-HiFi.conf
 	"
 
 build() {
@@ -42,6 +46,11 @@ package() {
 	mkdir -p "$pkgdir"/etc/init.d
 	ln -s unudhcpd "$pkgdir"/etc/init.d/unudhcpd.rndis0
 	install -Dm644 "$srcdir"/hermes-printk.conf "$pkgdir"/etc/sysctl.d/50-xiaomi-hermes-printk.conf
+	# ALSA UCM for the mainline kernel's sound card (MT6795 AFE + MT6331 codec)
+	install -Dm644 "$srcdir"/ucm-mt6795-mt6331.conf \
+		"$pkgdir"/usr/share/alsa/ucm2/conf.d/mt6795-mt6331/mt6795-mt6331.conf
+	install -Dm644 "$srcdir"/ucm-mt6795-mt6331-HiFi.conf \
+		"$pkgdir"/usr/share/alsa/ucm2/MediaTek/mt6795-mt6331/HiFi.conf
 }
 
 sha512sums="
@@ -49,4 +58,6 @@ sha512sums="
 1574898a6ec16f0c738fa61c4523c78fed68c27b19d00b5a703f677acc38eafcf1dcb40f9158627a2f35e26681ca1a18ea45d0c23bae7bc72075af33c629c4e1  kernel-cmdline.conf
 8b754637a0a4733c30d4a874ab4bd08a59fb58df4b66b339dd71cbb25912d0899cab73fc2f8b3c432f9b77f66d3824e161aef60710b8e703c94a1aaf3bc8a7c7  unudhcpd.rndis0.confd
 725e62a1a9a9cf4991b62dd770e4c1ec8fa29ec05cf09482f2b50b46edc2a8003df6d1ea6b23be0fcfae8802d1f8c71f08d0cdc4a9a5925846c9e51afd6ae4ab  hermes-printk.conf
+34f320a8094f36752c345e85b552de3ed9a42464a34f21b213be76c2db03469e0bc286a5595ccdde5a9a9fbaf65a58245b728a858df7254005655d344c86e87d  ucm-mt6795-mt6331.conf
+972e5681c8454340e429b6465977d80a8df7d43c27850381d4b33952375501c606fe33f2742227cedb7cf0de7c44d5db9de6904a0917c099dadc758537ceb1a3  ucm-mt6795-mt6331-HiFi.conf
 "
