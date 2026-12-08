@@ -1,7 +1,7 @@
-From fcac1f49350c70f7763a70f6d3254a7eba684b25 Mon Sep 17 00:00:00 2001
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Hannes Janetzek <hannes.janetzek@gmail.com>
 Date: Tue, 1 Dec 2026 23:28:41 +0100
-Subject: [PATCH 47/47] drm/exynos, drm/bridge: samsung-dsim: keep the display
+Subject: [PATCH] drm/exynos, drm/bridge: samsung-dsim: keep the display
  pipeline over suspend to idle
 
 On the Galaxy S5 mini (Exynos 3470, FIMD + DSIM + EA8061V) the pipeline
@@ -30,7 +30,7 @@ Claude-Session: https://claude.ai/code/session_01FXkgPtVwnAb7GhgWvGh7Jb
  3 files changed, 56 insertions(+), 2 deletions(-)
 
 diff --git a/drivers/gpu/drm/bridge/samsung-dsim.c b/drivers/gpu/drm/bridge/samsung-dsim.c
-index 0062d6cf826c..fdd8edb9668b 100644
+index 0062d6cf8..fdd8edb96 100644
 --- a/drivers/gpu/drm/bridge/samsung-dsim.c
 +++ b/drivers/gpu/drm/bridge/samsung-dsim.c
 @@ -21,6 +21,7 @@
@@ -84,7 +84,7 @@ index 0062d6cf826c..fdd8edb9668b 100644
  EXPORT_SYMBOL_GPL(samsung_dsim_pm_ops);
  
 diff --git a/drivers/gpu/drm/exynos/exynos_drm_drv.c b/drivers/gpu/drm/exynos/exynos_drm_drv.c
-index 9ee30086879f..ae5dcbb90d32 100644
+index 9ee300868..ae5dcbb90 100644
 --- a/drivers/gpu/drm/exynos/exynos_drm_drv.c
 +++ b/drivers/gpu/drm/exynos/exynos_drm_drv.c
 @@ -11,6 +11,7 @@
@@ -134,7 +134,7 @@ index 9ee30086879f..ae5dcbb90d32 100644
  }
  
 diff --git a/include/drm/bridge/samsung-dsim.h b/include/drm/bridge/samsung-dsim.h
-index 03005e474704..1d0f8d153f03 100644
+index 03005e474..1d0f8d153 100644
 --- a/include/drm/bridge/samsung-dsim.h
 +++ b/include/drm/bridge/samsung-dsim.h
 @@ -131,6 +131,9 @@ struct samsung_dsim {
@@ -147,6 +147,3 @@ index 03005e474704..1d0f8d153f03 100644
  };
  
  extern int samsung_dsim_probe(struct platform_device *pdev);
--- 
-2.56.1
-

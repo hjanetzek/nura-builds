@@ -1,8 +1,7 @@
-From 9a1a33c7830853ee566babb92c86eb4a5942565a Mon Sep 17 00:00:00 2001
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Hannes Janetzek <hannes.janetzek@gmail.com>
 Date: Sun, 29 Nov 2026 22:46:06 +0100
-Subject: [PATCH 17/47] thermal: exynos: Exynos 3470 TMU; kminilte: CPU thermal
- zone
+Subject: [PATCH] thermal: exynos: Exynos 3470 TMU; kminilte: CPU thermal zone
 
 The 3470's TMU is the 3250's (0x100c0000, SPI 216, one-point trimming,
 reference 16, efuse 55) with gain 5 (downstream board-kmini-power.c):
@@ -22,7 +21,7 @@ Claude-Session: https://claude.ai/code/session_01FXkgPtVwnAb7GhgWvGh7Jb
  3 files changed, 44 insertions(+)
 
 diff --git a/arch/arm/boot/dts/samsung/exynos3470-kminilte.dts b/arch/arm/boot/dts/samsung/exynos3470-kminilte.dts
-index 5c370393af8f..4fd4f1e0ebe1 100644
+index 5c370393a..4fd4f1e0e 100644
 --- a/arch/arm/boot/dts/samsung/exynos3470-kminilte.dts
 +++ b/arch/arm/boot/dts/samsung/exynos3470-kminilte.dts
 @@ -11,6 +11,7 @@
@@ -72,7 +71,7 @@ index 5c370393af8f..4fd4f1e0ebe1 100644
 +	status = "okay";
 +};
 diff --git a/arch/arm/boot/dts/samsung/exynos3470.dtsi b/arch/arm/boot/dts/samsung/exynos3470.dtsi
-index 011b419e53fe..c32f24701e00 100644
+index 011b419e5..c32f24701 100644
 --- a/arch/arm/boot/dts/samsung/exynos3470.dtsi
 +++ b/arch/arm/boot/dts/samsung/exynos3470.dtsi
 @@ -197,6 +197,16 @@ i2c_0: i2c@13860000 {
@@ -93,7 +92,7 @@ index 011b419e53fe..c32f24701e00 100644
  		mshc_0: mmc@12510000 {
  			compatible = "samsung,exynos5420-dw-mshc";
 diff --git a/drivers/thermal/samsung/exynos_tmu.c b/drivers/thermal/samsung/exynos_tmu.c
-index 56717bb50d60..63f8dd4054fd 100644
+index 56717bb50..63f8dd405 100644
 --- a/drivers/thermal/samsung/exynos_tmu.c
 +++ b/drivers/thermal/samsung/exynos_tmu.c
 @@ -809,6 +809,10 @@ static const struct of_device_id exynos_tmu_match[] = {
@@ -116,6 +115,3 @@ index 56717bb50d60..63f8dd4054fd 100644
  		break;
  	case SOC_ARCH_EXYNOS5433:
  		data->tmu_set_low_temp = exynos5433_tmu_set_low_temp;
--- 
-2.56.1
-

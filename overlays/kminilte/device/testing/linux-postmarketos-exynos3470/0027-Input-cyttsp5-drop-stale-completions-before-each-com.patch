@@ -1,8 +1,7 @@
-From d4d3317bb6a5444d5d3b7428c88313b4f979fec7 Mon Sep 17 00:00:00 2001
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Hannes Janetzek <hannes.janetzek@gmail.com>
 Date: Mon, 30 Nov 2026 00:18:14 +0100
-Subject: [PATCH 27/47] Input: cyttsp5 - drop stale completions before each
- command
+Subject: [PATCH] Input: cyttsp5 - drop stale completions before each command
 
 Every interrupt completes cmd_done. The reset sentinel the controller
 sends at power-on was still counted when the launch-app command waited,
@@ -23,7 +22,7 @@ Claude-Session: https://claude.ai/code/session_01FXkgPtVwnAb7GhgWvGh7Jb
  1 file changed, 8 insertions(+)
 
 diff --git a/drivers/input/touchscreen/cyttsp5.c b/drivers/input/touchscreen/cyttsp5.c
-index e878a02dc9b7..8c4f36dce131 100644
+index e878a02dc..8c4f36dce 100644
 --- a/drivers/input/touchscreen/cyttsp5.c
 +++ b/drivers/input/touchscreen/cyttsp5.c
 @@ -548,6 +548,8 @@ static int cyttsp5_hid_output_get_sysinfo(struct cyttsp5 *ts)
@@ -62,6 +61,3 @@ index e878a02dc9b7..8c4f36dce131 100644
  	rc = cyttsp5_write(ts, HID_DESC_REG, NULL, 0);
  	if (rc) {
  		dev_err(dev, "Failed to get HID descriptor, rc=%d\n", rc);
--- 
-2.56.1
-

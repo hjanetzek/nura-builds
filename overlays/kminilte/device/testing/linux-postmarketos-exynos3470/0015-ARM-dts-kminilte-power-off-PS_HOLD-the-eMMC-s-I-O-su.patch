@@ -1,7 +1,7 @@
-From dad1545c334a9ac484a1041d30ed0c34dc43ad58 Mon Sep 17 00:00:00 2001
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Hannes Janetzek <hannes.janetzek@gmail.com>
 Date: Sun, 29 Nov 2026 22:21:05 +0100
-Subject: [PATCH 15/47] ARM: dts: kminilte: power off (PS_HOLD), the eMMC's I/O
+Subject: [PATCH] ARM: dts: kminilte: power off (PS_HOLD), the eMMC's I/O
  supply on LDO4
 
 - syscon-poweroff on PS_HOLD_CONTROL (PMU + 0x330c, its reset value
@@ -19,7 +19,7 @@ Claude-Session: https://claude.ai/code/session_01FXkgPtVwnAb7GhgWvGh7Jb
  1 file changed, 11 insertions(+)
 
 diff --git a/arch/arm/boot/dts/samsung/exynos3470-kminilte.dts b/arch/arm/boot/dts/samsung/exynos3470-kminilte.dts
-index 1710f0be3631..7bfb1452c5bc 100644
+index 1710f0be3..7bfb1452c 100644
 --- a/arch/arm/boot/dts/samsung/exynos3470-kminilte.dts
 +++ b/arch/arm/boot/dts/samsung/exynos3470-kminilte.dts
 @@ -127,6 +127,13 @@ reboot: syscon-reboot {
@@ -56,6 +56,3 @@ index 1710f0be3631..7bfb1452c5bc 100644
  				regulator-always-on;
  			};
  
--- 
-2.56.1
-

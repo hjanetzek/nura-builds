@@ -1,7 +1,7 @@
-From a3e89f217e78b563251daf2cc5150dde21cc182e Mon Sep 17 00:00:00 2001
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Hannes Janetzek <hannes.janetzek@gmail.com>
 Date: Tue, 1 Dec 2026 21:48:49 +0100
-Subject: [PATCH 45/47] ARM: dts: exynos3470: I2C7; kminilte: motion, light and
+Subject: [PATCH] ARM: dts: exynos3470: I2C7; kminilte: motion, light and
  proximity sensors
 
 exynos3470: I2C7 as the 3250's (0x138d0000, SPI 120, gpd0-2/3
@@ -30,7 +30,7 @@ Claude-Session: https://claude.ai/code/session_01FXkgPtVwnAb7GhgWvGh7Jb
  3 files changed, 95 insertions(+), 1 deletion(-)
 
 diff --git a/arch/arm/boot/dts/samsung/exynos3470-kminilte.dts b/arch/arm/boot/dts/samsung/exynos3470-kminilte.dts
-index bf2699410681..2b179c074ba6 100644
+index bf2699410..2b179c074 100644
 --- a/arch/arm/boot/dts/samsung/exynos3470-kminilte.dts
 +++ b/arch/arm/boot/dts/samsung/exynos3470-kminilte.dts
 @@ -260,7 +260,8 @@ codec {
@@ -144,7 +144,7 @@ index bf2699410681..2b179c074ba6 100644
  		samsung,pins = "gpx0-5";
  		samsung,pin-function = <EXYNOS_PIN_FUNC_EINT>;
 diff --git a/arch/arm/boot/dts/samsung/exynos3470-pinctrl.dtsi b/arch/arm/boot/dts/samsung/exynos3470-pinctrl.dtsi
-index ab6c2f4fad8a..52b8ddcd2940 100644
+index ab6c2f4fa..52b8ddcd2 100644
 --- a/arch/arm/boot/dts/samsung/exynos3470-pinctrl.dtsi
 +++ b/arch/arm/boot/dts/samsung/exynos3470-pinctrl.dtsi
 @@ -139,6 +139,14 @@ i2c1_bus: i2c1-bus-pins {
@@ -163,7 +163,7 @@ index ab6c2f4fad8a..52b8ddcd2940 100644
  	i2c6_bus: i2c6-bus-pins {
  		samsung,pins = "gpc1-3", "gpc1-4";
 diff --git a/arch/arm/boot/dts/samsung/exynos3470.dtsi b/arch/arm/boot/dts/samsung/exynos3470.dtsi
-index 8c6a3baf1a6f..b55c4677421d 100644
+index 8c6a3baf1..b55c46774 100644
 --- a/arch/arm/boot/dts/samsung/exynos3470.dtsi
 +++ b/arch/arm/boot/dts/samsung/exynos3470.dtsi
 @@ -362,6 +362,19 @@ i2c_6: i2c@138c0000 {
@@ -186,6 +186,3 @@ index 8c6a3baf1a6f..b55c4677421d 100644
  		/* the audio block's pins: gpz (downstream EXYNOS4_PA_GPIO3), as the 4x12's pinctrl_2 */
  		pinctrl_2: pinctrl@3860000 {
  			compatible = "samsung,exynos3470-pinctrl";
--- 
-2.56.1
-

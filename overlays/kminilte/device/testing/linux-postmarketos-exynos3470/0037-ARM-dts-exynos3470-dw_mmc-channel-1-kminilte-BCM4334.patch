@@ -1,8 +1,8 @@
-From 409a15a1b9c03eff54afb7b43832fcebb4ae47f5 Mon Sep 17 00:00:00 2001
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Hannes Janetzek <hannes.janetzek@gmail.com>
 Date: Mon, 30 Nov 2026 01:53:20 +0100
-Subject: [PATCH 37/47] ARM: dts: exynos3470: dw_mmc channel 1; kminilte:
- BCM4334 Wi-Fi on SDIO
+Subject: [PATCH] ARM: dts: exynos3470: dw_mmc channel 1; kminilte: BCM4334
+ Wi-Fi on SDIO
 
 exynos3470: mshc_1 as the 3250's (0x12520000, SPI 143).
 
@@ -25,7 +25,7 @@ Claude-Session: https://claude.ai/code/session_01FXkgPtVwnAb7GhgWvGh7Jb
  2 files changed, 80 insertions(+)
 
 diff --git a/arch/arm/boot/dts/samsung/exynos3470-kminilte.dts b/arch/arm/boot/dts/samsung/exynos3470-kminilte.dts
-index 85689feb9097..286cdbd06fc9 100644
+index 85689feb9..286cdbd06 100644
 --- a/arch/arm/boot/dts/samsung/exynos3470-kminilte.dts
 +++ b/arch/arm/boot/dts/samsung/exynos3470-kminilte.dts
 @@ -347,6 +347,12 @@ battery: battery {
@@ -118,7 +118,7 @@ index 85689feb9097..286cdbd06fc9 100644
  	if_pmic_int: if-pmic-int-pins {
  		samsung,pins = "gpx0-3";
 diff --git a/arch/arm/boot/dts/samsung/exynos3470.dtsi b/arch/arm/boot/dts/samsung/exynos3470.dtsi
-index ca2df9776cf6..9c7438993513 100644
+index ca2df9776..9c7438993 100644
 --- a/arch/arm/boot/dts/samsung/exynos3470.dtsi
 +++ b/arch/arm/boot/dts/samsung/exynos3470.dtsi
 @@ -403,6 +403,18 @@ mshc_0: mmc@12510000 {
@@ -140,6 +140,3 @@ index ca2df9776cf6..9c7438993513 100644
  		gic: interrupt-controller@10481000 {
  			compatible = "arm,cortex-a15-gic";
  			#interrupt-cells = <3>;
--- 
-2.56.1
-

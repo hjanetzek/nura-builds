@@ -1,8 +1,8 @@
-From ab2b08a40892c1c2e0ff8b51b5c6ac735e8b1e06 Mon Sep 17 00:00:00 2001
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Hannes Janetzek <hannes.janetzek@gmail.com>
 Date: Mon, 30 Nov 2026 00:46:54 +0100
-Subject: [PATCH 31/47] ARM: dts: exynos3470: PDMA, AUDSS, I2S0, I2C1;
- kminilte: WM1811 sound card
+Subject: [PATCH] ARM: dts: exynos3470: PDMA, AUDSS, I2S0, I2C1; kminilte:
+ WM1811 sound card
 
 exynos3470: PDMA0/1 (as the 3250), the Exynos 4 style audio subsystem
 (AUDSS clocks at 0x03810000 with fin_pll as root for now, I2S0 at
@@ -30,7 +30,7 @@ Claude-Session: https://claude.ai/code/session_01FXkgPtVwnAb7GhgWvGh7Jb
  3 files changed, 227 insertions(+)
 
 diff --git a/arch/arm/boot/dts/samsung/exynos3470-kminilte.dts b/arch/arm/boot/dts/samsung/exynos3470-kminilte.dts
-index 9b98156b47a2..2099ad7d9876 100644
+index 9b98156b4..2099ad7d9 100644
 --- a/arch/arm/boot/dts/samsung/exynos3470-kminilte.dts
 +++ b/arch/arm/boot/dts/samsung/exynos3470-kminilte.dts
 @@ -195,6 +195,89 @@ key-volume-down {
@@ -174,7 +174,7 @@ index 9b98156b47a2..2099ad7d9876 100644
 +	status = "okay";
 +};
 diff --git a/arch/arm/boot/dts/samsung/exynos3470-pinctrl.dtsi b/arch/arm/boot/dts/samsung/exynos3470-pinctrl.dtsi
-index d2d5ce6184f1..84aad0756aa8 100644
+index d2d5ce618..84aad0756 100644
 --- a/arch/arm/boot/dts/samsung/exynos3470-pinctrl.dtsi
 +++ b/arch/arm/boot/dts/samsung/exynos3470-pinctrl.dtsi
 @@ -130,6 +130,14 @@ i2c3_bus: i2c3-bus-pins {
@@ -212,7 +212,7 @@ index d2d5ce6184f1..84aad0756aa8 100644
 +	};
 +};
 diff --git a/arch/arm/boot/dts/samsung/exynos3470.dtsi b/arch/arm/boot/dts/samsung/exynos3470.dtsi
-index 8c5bb48edada..75d41069f2e9 100644
+index 8c5bb48ed..75d41069f 100644
 --- a/arch/arm/boot/dts/samsung/exynos3470.dtsi
 +++ b/arch/arm/boot/dts/samsung/exynos3470.dtsi
 @@ -7,6 +7,7 @@
@@ -318,6 +318,3 @@ index 8c5bb48edada..75d41069f2e9 100644
  		/* dw_mmc channel 0 (the eMMC), as the 3250's mshc_0 (downstream: S3C_PA_HSMMC0, SPI 142, no SMU) */
  		mshc_0: mmc@12510000 {
  			compatible = "samsung,exynos5420-dw-mshc";
--- 
-2.56.1
-

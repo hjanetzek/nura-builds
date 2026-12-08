@@ -1,8 +1,7 @@
-From 30b9eb70a9d5510cde57f0f38d0a26d4d774e7ed Mon Sep 17 00:00:00 2001
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Hannes Janetzek <hannes.janetzek@gmail.com>
 Date: Mon, 30 Nov 2026 00:18:15 +0100
-Subject: [PATCH 28/47] ARM: dts: exynos3470: I2C3; kminilte: the CYTTSP5
- touchscreen
+Subject: [PATCH] ARM: dts: exynos3470: I2C3; kminilte: the CYTTSP5 touchscreen
 
 I2C3 as the 3250's (0x13890000, SPI 116, GPA1(2)/(3) function 3:
 downstream's TSP_SDA/SCL). kminilte: the touch controller at 0x24,
@@ -23,7 +22,7 @@ Claude-Session: https://claude.ai/code/session_01FXkgPtVwnAb7GhgWvGh7Jb
  3 files changed, 71 insertions(+)
 
 diff --git a/arch/arm/boot/dts/samsung/exynos3470-kminilte.dts b/arch/arm/boot/dts/samsung/exynos3470-kminilte.dts
-index 5bdb36771166..9b98156b47a2 100644
+index 5bdb36771..9b98156b4 100644
 --- a/arch/arm/boot/dts/samsung/exynos3470-kminilte.dts
 +++ b/arch/arm/boot/dts/samsung/exynos3470-kminilte.dts
 @@ -437,6 +437,19 @@ ldo30_reg: LDO30 {
@@ -88,7 +87,7 @@ index 5bdb36771166..9b98156b47a2 100644
 +	};
 +};
 diff --git a/arch/arm/boot/dts/samsung/exynos3470-pinctrl.dtsi b/arch/arm/boot/dts/samsung/exynos3470-pinctrl.dtsi
-index 2859dadd3432..d2d5ce6184f1 100644
+index 2859dadd3..d2d5ce618 100644
 --- a/arch/arm/boot/dts/samsung/exynos3470-pinctrl.dtsi
 +++ b/arch/arm/boot/dts/samsung/exynos3470-pinctrl.dtsi
 @@ -122,6 +122,14 @@ i2c0_bus: i2c0-bus-pins {
@@ -107,7 +106,7 @@ index 2859dadd3432..d2d5ce6184f1 100644
  
  &pinctrl_1 {
 diff --git a/arch/arm/boot/dts/samsung/exynos3470.dtsi b/arch/arm/boot/dts/samsung/exynos3470.dtsi
-index 935644fd3df4..8c5bb48edada 100644
+index 935644fd3..8c5bb48ed 100644
 --- a/arch/arm/boot/dts/samsung/exynos3470.dtsi
 +++ b/arch/arm/boot/dts/samsung/exynos3470.dtsi
 @@ -289,6 +289,19 @@ gpu: gpu@13000000 {
@@ -130,6 +129,3 @@ index 935644fd3df4..8c5bb48edada 100644
  		/* dw_mmc channel 0 (the eMMC), as the 3250's mshc_0 (downstream: S3C_PA_HSMMC0, SPI 142, no SMU) */
  		mshc_0: mmc@12510000 {
  			compatible = "samsung,exynos5420-dw-mshc";
--- 
-2.56.1
-

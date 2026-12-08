@@ -1,7 +1,7 @@
-From 23c56ee0d93af0ea603105b364170f3ce5337f92 Mon Sep 17 00:00:00 2001
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Hannes Janetzek <hannes.janetzek@gmail.com>
 Date: Sun, 29 Nov 2026 20:43:41 +0100
-Subject: [PATCH 09/47] pinctrl: samsung: exynos3470: mask the EINTs before
+Subject: [PATCH] pinctrl: samsung: exynos3470: mask the EINTs before
  requesting their interrupts
 
 S-Boot can leave EINTs unmasked and pending. Once the summary interrupt
@@ -17,7 +17,7 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
  1 file changed, 27 insertions(+)
 
 diff --git a/drivers/pinctrl/samsung/pinctrl-exynos.c b/drivers/pinctrl/samsung/pinctrl-exynos.c
-index 81fe0b08a9af..4ff5ec70dac7 100644
+index 81fe0b08a..4ff5ec70d 100644
 --- a/drivers/pinctrl/samsung/pinctrl-exynos.c
 +++ b/drivers/pinctrl/samsung/pinctrl-exynos.c
 @@ -411,6 +411,30 @@ static void exynos_eint_set_filter(struct samsung_pin_bank *bank, int filter)
@@ -68,6 +68,3 @@ index 81fe0b08a9af..4ff5ec70dac7 100644
  	bank = d->pin_banks;
  	for (i = 0; i < d->nr_banks; ++i, ++bank) {
  		if (bank->eint_type != EINT_TYPE_WKUP)
--- 
-2.56.1
-

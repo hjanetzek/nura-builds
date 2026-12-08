@@ -1,8 +1,8 @@
-From 0a03141b1fc8eca2ac55a871318840096b17ae7d Mon Sep 17 00:00:00 2001
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Hannes Janetzek <hannes.janetzek@gmail.com>
 Date: Mon, 30 Nov 2026 01:25:01 +0100
-Subject: [PATCH 33/47] ASoC: samsung: midas_wm1811: kminilte: 16-bit samples
- only; kminilte DT jack options
+Subject: [PATCH] ASoC: samsung: midas_wm1811: kminilte: 16-bit samples only;
+ kminilte DT jack options
 
 On the Galaxy S5 mini (Exynos 3470) 24-bit playback comes out garbled.
 With the codec as clock master at 256 fs the frame has 51 BCLKs (and
@@ -32,7 +32,7 @@ Claude-Session: https://claude.ai/code/session_01FXkgPtVwnAb7GhgWvGh7Jb
  3 files changed, 31 insertions(+), 2 deletions(-)
 
 diff --git a/Documentation/devicetree/bindings/sound/samsung,midas-audio.yaml b/Documentation/devicetree/bindings/sound/samsung,midas-audio.yaml
-index 69ddfd4afdcd..0db00e5003c0 100644
+index 69ddfd4af..0db00e500 100644
 --- a/Documentation/devicetree/bindings/sound/samsung,midas-audio.yaml
 +++ b/Documentation/devicetree/bindings/sound/samsung,midas-audio.yaml
 @@ -14,7 +14,14 @@ allOf:
@@ -52,7 +52,7 @@ index 69ddfd4afdcd..0db00e5003c0 100644
    cpu:
      type: object
 diff --git a/arch/arm/boot/dts/samsung/exynos3470-kminilte.dts b/arch/arm/boot/dts/samsung/exynos3470-kminilte.dts
-index 2099ad7d9876..2acc1dcd921a 100644
+index 2099ad7d9..2acc1dcd9 100644
 --- a/arch/arm/boot/dts/samsung/exynos3470-kminilte.dts
 +++ b/arch/arm/boot/dts/samsung/exynos3470-kminilte.dts
 @@ -216,7 +216,7 @@ sub_mic_bias: regulator-sub-mic-bias {
@@ -75,7 +75,7 @@ index 2099ad7d9876..2acc1dcd921a 100644
  		wlf,ldoena-always-driven;
  
 diff --git a/sound/soc/samsung/midas_wm1811.c b/sound/soc/samsung/midas_wm1811.c
-index 11466dd3539e..60f65d22780d 100644
+index 11466dd35..60f65d227 100644
 --- a/sound/soc/samsung/midas_wm1811.c
 +++ b/sound/soc/samsung/midas_wm1811.c
 @@ -258,7 +258,26 @@ static int midas_aif1_hw_params(struct snd_pcm_substream *substream,
@@ -105,6 +105,3 @@ index 11466dd3539e..60f65d22780d 100644
  	.hw_params = midas_aif1_hw_params,
  };
  
--- 
-2.56.1
-

@@ -1,7 +1,7 @@
-From 717886a1637fe00fed1724cfd79faa9cce161df5 Mon Sep 17 00:00:00 2001
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Hannes Janetzek <hannes.janetzek@gmail.com>
 Date: Sun, 29 Nov 2026 21:51:14 +0100
-Subject: [PATCH 13/47] ARM: dts: exynos3470: i2c_0 (the PMIC's bus); kminilte:
+Subject: [PATCH] ARM: dts: exynos3470: i2c_0 (the PMIC's bus); kminilte:
  enabled, no PMIC node yet
 
 The 3250's I2C0 (0x13860000, SPI 113, GPD1(0)/(1)), downstream's
@@ -17,7 +17,7 @@ Claude-Session: https://claude.ai/code/session_01FXkgPtVwnAb7GhgWvGh7Jb
  3 files changed, 28 insertions(+)
 
 diff --git a/arch/arm/boot/dts/samsung/exynos3470-kminilte.dts b/arch/arm/boot/dts/samsung/exynos3470-kminilte.dts
-index abfcbe99f1bb..a1cb440ea666 100644
+index abfcbe99f..a1cb440ea 100644
 --- a/arch/arm/boot/dts/samsung/exynos3470-kminilte.dts
 +++ b/arch/arm/boot/dts/samsung/exynos3470-kminilte.dts
 @@ -149,3 +149,10 @@ &mshc_0 {
@@ -32,7 +32,7 @@ index abfcbe99f1bb..a1cb440ea666 100644
 +	status = "okay";
 +};
 diff --git a/arch/arm/boot/dts/samsung/exynos3470-pinctrl.dtsi b/arch/arm/boot/dts/samsung/exynos3470-pinctrl.dtsi
-index 7ad4106d9880..2859dadd3432 100644
+index 7ad4106d9..2859dadd3 100644
 --- a/arch/arm/boot/dts/samsung/exynos3470-pinctrl.dtsi
 +++ b/arch/arm/boot/dts/samsung/exynos3470-pinctrl.dtsi
 @@ -114,6 +114,14 @@ gpf3: gpf3-gpio-bank {
@@ -51,7 +51,7 @@ index 7ad4106d9880..2859dadd3432 100644
  
  &pinctrl_1 {
 diff --git a/arch/arm/boot/dts/samsung/exynos3470.dtsi b/arch/arm/boot/dts/samsung/exynos3470.dtsi
-index f6762165f430..011b419e53fe 100644
+index f6762165f..011b419e5 100644
 --- a/arch/arm/boot/dts/samsung/exynos3470.dtsi
 +++ b/arch/arm/boot/dts/samsung/exynos3470.dtsi
 @@ -184,6 +184,19 @@ pinctrl_0: pinctrl@11400000 {
@@ -74,6 +74,3 @@ index f6762165f430..011b419e53fe 100644
  		/* dw_mmc channel 0 (the eMMC), as the 3250's mshc_0 (downstream: S3C_PA_HSMMC0, SPI 142, no SMU) */
  		mshc_0: mmc@12510000 {
  			compatible = "samsung,exynos5420-dw-mshc";
--- 
-2.56.1
-

@@ -1,7 +1,7 @@
-From f7064fa71f54562ac013e716ad3d96bb0087041c Mon Sep 17 00:00:00 2001
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Hannes Janetzek <hannes.janetzek@gmail.com>
 Date: Sun, 29 Nov 2026 20:43:41 +0100
-Subject: [PATCH 10/47] ARM: dts: exynos3470: CMU; kminilte: eMMC in DDR52 with
+Subject: [PATCH] ARM: dts: exynos3470: CMU; kminilte: eMMC in DDR52 with
  downstream's timing
 
 The clock tree from the CMU (3470 variant of the 3250 driver) instead of
@@ -22,7 +22,7 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
  2 files changed, 42 insertions(+), 23 deletions(-)
 
 diff --git a/arch/arm/boot/dts/samsung/exynos3470-kminilte.dts b/arch/arm/boot/dts/samsung/exynos3470-kminilte.dts
-index d79f4017a921..3aeb75ab6372 100644
+index d79f4017a..3aeb75ab6 100644
 --- a/arch/arm/boot/dts/samsung/exynos3470-kminilte.dts
 +++ b/arch/arm/boot/dts/samsung/exynos3470-kminilte.dts
 @@ -124,19 +124,22 @@ reboot: syscon-reboot {
@@ -56,7 +56,7 @@ index d79f4017a921..3aeb75ab6372 100644
  	status = "okay";
  };
 diff --git a/arch/arm/boot/dts/samsung/exynos3470.dtsi b/arch/arm/boot/dts/samsung/exynos3470.dtsi
-index 648707ce19fd..4278635e5830 100644
+index 648707ce1..4278635e5 100644
 --- a/arch/arm/boot/dts/samsung/exynos3470.dtsi
 +++ b/arch/arm/boot/dts/samsung/exynos3470.dtsi
 @@ -6,6 +6,7 @@
@@ -167,6 +167,3 @@ index 648707ce19fd..4278635e5830 100644
  			clock-names = "biu", "ciu";
  			fifo-depth = <0x80>;
  			#address-cells = <1>;
--- 
-2.56.1
-

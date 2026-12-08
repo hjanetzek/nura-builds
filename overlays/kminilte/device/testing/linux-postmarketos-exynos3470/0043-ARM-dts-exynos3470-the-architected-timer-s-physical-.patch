@@ -1,7 +1,7 @@
-From 66619596f8c7032414c65e80b2976ba1f4c4aacd Mon Sep 17 00:00:00 2001
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Hannes Janetzek <hannes.janetzek@gmail.com>
 Date: Mon, 30 Nov 2026 12:21:19 +0100
-Subject: [PATCH 43/47] ARM: dts: exynos3470: the architected timer's physical
+Subject: [PATCH] ARM: dts: exynos3470: the architected timer's physical
  counter; kminilte: as the clocksource
 
 exynos3470: the architected timer with clock-frequency (S-Boot leaves
@@ -24,7 +24,7 @@ Claude-Session: https://claude.ai/code/session_01FXkgPtVwnAb7GhgWvGh7Jb
  2 files changed, 19 insertions(+), 1 deletion(-)
 
 diff --git a/arch/arm/boot/dts/samsung/exynos3470-kminilte.dts b/arch/arm/boot/dts/samsung/exynos3470-kminilte.dts
-index 7849ad19c889..3ce3c4f0ba53 100644
+index 7849ad19c..3ce3c4f0b 100644
 --- a/arch/arm/boot/dts/samsung/exynos3470-kminilte.dts
 +++ b/arch/arm/boot/dts/samsung/exynos3470-kminilte.dts
 @@ -30,7 +30,7 @@ chosen {
@@ -37,7 +37,7 @@ index 7849ad19c889..3ce3c4f0ba53 100644
  		/* the bootloader's splash (downstream s3cfb.bootloaderfb=0x9ec00000: 720x1280, 32 bpp) */
  		/* S-Boot's splash; off since exynos-drm drives the panel (it doesn't take simplefb over) */
 diff --git a/arch/arm/boot/dts/samsung/exynos3470.dtsi b/arch/arm/boot/dts/samsung/exynos3470.dtsi
-index 045badad38c7..8c6a3baf1a6f 100644
+index 045badad3..8c6a3baf1 100644
 --- a/arch/arm/boot/dts/samsung/exynos3470.dtsi
 +++ b/arch/arm/boot/dts/samsung/exynos3470.dtsi
 @@ -82,6 +82,24 @@ xxti: clock-xxti {
@@ -65,6 +65,3 @@ index 045badad38c7..8c6a3baf1a6f 100644
  	/* the cores' performance monitors: one interrupt each (downstream EXYNOS3_IRQ_KFC_PMU0..3) */
  	pmu {
  		compatible = "arm,cortex-a7-pmu";
--- 
-2.56.1
-

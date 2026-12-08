@@ -1,8 +1,8 @@
-From 8822574914bc444fc8b26b21739857eb44521101 Mon Sep 17 00:00:00 2001
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Hannes Janetzek <hannes.janetzek@gmail.com>
 Date: Sun, 29 Nov 2026 23:54:09 +0100
-Subject: [PATCH 22/47] drm/bridge: samsung-dsim: Exynos 3250/3470 PLL as
- downstream (order, AFC, timer)
+Subject: [PATCH] drm/bridge: samsung-dsim: Exynos 3250/3470 PLL as downstream
+ (order, AFC, timer)
 
 On the Galaxy S5 mini (Exynos 3470) the DSI PLL never locked ("PLL
 failed to stabilize"), with the PHY on, the same P/M/S, band and clocks
@@ -24,7 +24,7 @@ Claude-Session: https://claude.ai/code/session_01FXkgPtVwnAb7GhgWvGh7Jb
  1 file changed, 24 insertions(+), 1 deletion(-)
 
 diff --git a/drivers/gpu/drm/bridge/samsung-dsim.c b/drivers/gpu/drm/bridge/samsung-dsim.c
-index 4694241f4d22..0062d6cf826c 100644
+index 4694241f4..0062d6cf8 100644
 --- a/drivers/gpu/drm/bridge/samsung-dsim.c
 +++ b/drivers/gpu/drm/bridge/samsung-dsim.c
 @@ -486,7 +486,7 @@ static const struct samsung_dsim_driver_data exynos3_dsi_driver_data = {
@@ -87,6 +87,3 @@ index 4694241f4d22..0062d6cf826c 100644
  	dsi->hs_clock = fout;
  
  	return fout;
--- 
-2.56.1
-

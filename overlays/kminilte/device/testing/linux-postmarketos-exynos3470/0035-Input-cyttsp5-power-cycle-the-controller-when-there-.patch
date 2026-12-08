@@ -1,8 +1,8 @@
-From 82315addcfa352cf657ed5fbc15403bc025257a0 Mon Sep 17 00:00:00 2001
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Hannes Janetzek <hannes.janetzek@gmail.com>
 Date: Mon, 30 Nov 2026 01:37:30 +0100
-Subject: [PATCH 35/47] Input: cyttsp5 - power cycle the controller when there
- is no reset line
+Subject: [PATCH] Input: cyttsp5 - power cycle the controller when there is no
+ reset line
 
 The Galaxy S5 mini's TT21000 has no reset line, and the bootloader
 leaves its supplies on with the application running: the probe's
@@ -19,7 +19,7 @@ Claude-Session: https://claude.ai/code/session_01FXkgPtVwnAb7GhgWvGh7Jb
  1 file changed, 16 insertions(+)
 
 diff --git a/drivers/input/touchscreen/cyttsp5.c b/drivers/input/touchscreen/cyttsp5.c
-index 8c4f36dce131..8dd5ed4d5be5 100644
+index 8c4f36dce..8dd5ed4d5 100644
 --- a/drivers/input/touchscreen/cyttsp5.c
 +++ b/drivers/input/touchscreen/cyttsp5.c
 @@ -886,6 +886,22 @@ static int cyttsp5_probe(struct device *dev, struct regmap *regmap, int irq,
@@ -45,6 +45,3 @@ index 8c4f36dce131..8dd5ed4d5be5 100644
  	fsleep(10); /* Ensure long-enough reset pulse (minimum 10us). */
  
  	gpiod_set_value_cansleep(ts->reset_gpio, 0);
--- 
-2.56.1
-

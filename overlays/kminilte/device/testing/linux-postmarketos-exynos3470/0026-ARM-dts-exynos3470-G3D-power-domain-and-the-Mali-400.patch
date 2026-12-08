@@ -1,8 +1,8 @@
-From 2a0057e4fdd0b8e70b8000794e01ce1f95eab997 Mon Sep 17 00:00:00 2001
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Hannes Janetzek <hannes.janetzek@gmail.com>
 Date: Mon, 30 Nov 2026 00:06:58 +0100
-Subject: [PATCH 26/47] ARM: dts: exynos3470: G3D power domain and the Mali-400
- MP4; kminilte: GPU at 266 MHz
+Subject: [PATCH] ARM: dts: exynos3470: G3D power domain and the Mali-400 MP4;
+ kminilte: GPU at 266 MHz
 
 The 3250's GPU node (the same interrupts on the 3470, downstream: GP,
 PP0-3, their MMUs, PMU) and its power domain (PMU + 0x3c60, downstream
@@ -21,7 +21,7 @@ Claude-Session: https://claude.ai/code/session_01FXkgPtVwnAb7GhgWvGh7Jb
  2 files changed, 41 insertions(+)
 
 diff --git a/arch/arm/boot/dts/samsung/exynos3470-kminilte.dts b/arch/arm/boot/dts/samsung/exynos3470-kminilte.dts
-index 76b9c5827c18..5bdb36771166 100644
+index 76b9c5827..5bdb36771 100644
 --- a/arch/arm/boot/dts/samsung/exynos3470-kminilte.dts
 +++ b/arch/arm/boot/dts/samsung/exynos3470-kminilte.dts
 @@ -506,3 +506,13 @@ panel@0 {
@@ -39,7 +39,7 @@ index 76b9c5827c18..5bdb36771166 100644
 +	status = "okay";
 +};
 diff --git a/arch/arm/boot/dts/samsung/exynos3470.dtsi b/arch/arm/boot/dts/samsung/exynos3470.dtsi
-index ebf35b3bb005..935644fd3df4 100644
+index ebf35b3bb..935644fd3 100644
 --- a/arch/arm/boot/dts/samsung/exynos3470.dtsi
 +++ b/arch/arm/boot/dts/samsung/exynos3470.dtsi
 @@ -258,6 +258,37 @@ dsi_0: dsi@11c80000 {
@@ -80,6 +80,3 @@ index ebf35b3bb005..935644fd3df4 100644
  		/* dw_mmc channel 0 (the eMMC), as the 3250's mshc_0 (downstream: S3C_PA_HSMMC0, SPI 142, no SMU) */
  		mshc_0: mmc@12510000 {
  			compatible = "samsung,exynos5420-dw-mshc";
--- 
-2.56.1
-

@@ -1,8 +1,8 @@
-From af83297ad1f64ee84623c8f026b5084bdafa833f Mon Sep 17 00:00:00 2001
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Hannes Janetzek <hannes.janetzek@gmail.com>
 Date: Sun, 29 Nov 2026 23:54:10 +0100
-Subject: [PATCH 24/47] ARM: dts: exynos3470: FIMD, DSIM, MIPI PHY, sysreg;
- kminilte: the EA8061V panel
+Subject: [PATCH] ARM: dts: exynos3470: FIMD, DSIM, MIPI PHY, sysreg; kminilte:
+ the EA8061V panel
 
 The 3250's display path (same addresses/interrupts on the 3470): FIMD0,
 MIPI DSIM0, the MIPI video PHY as a child of the PMU (+0x710), sysreg.
@@ -22,7 +22,7 @@ Claude-Session: https://claude.ai/code/session_01FXkgPtVwnAb7GhgWvGh7Jb
  2 files changed, 61 insertions(+)
 
 diff --git a/arch/arm/boot/dts/samsung/exynos3470-kminilte.dts b/arch/arm/boot/dts/samsung/exynos3470-kminilte.dts
-index 27eecc8bf89d..80bc1e9b319c 100644
+index 27eecc8bf..80bc1e9b3 100644
 --- a/arch/arm/boot/dts/samsung/exynos3470-kminilte.dts
 +++ b/arch/arm/boot/dts/samsung/exynos3470-kminilte.dts
 @@ -33,8 +33,10 @@ chosen {
@@ -61,7 +61,7 @@ index 27eecc8bf89d..80bc1e9b319c 100644
 +	};
 +};
 diff --git a/arch/arm/boot/dts/samsung/exynos3470.dtsi b/arch/arm/boot/dts/samsung/exynos3470.dtsi
-index c064ea1e6eaf..ebf35b3bb005 100644
+index c064ea1e6..ebf35b3bb 100644
 --- a/arch/arm/boot/dts/samsung/exynos3470.dtsi
 +++ b/arch/arm/boot/dts/samsung/exynos3470.dtsi
 @@ -139,6 +139,12 @@ chipid@10000000 {
@@ -117,6 +117,3 @@ index c064ea1e6eaf..ebf35b3bb005 100644
  		/* dw_mmc channel 0 (the eMMC), as the 3250's mshc_0 (downstream: S3C_PA_HSMMC0, SPI 142, no SMU) */
  		mshc_0: mmc@12510000 {
  			compatible = "samsung,exynos5420-dw-mshc";
--- 
-2.56.1
-

@@ -1,8 +1,8 @@
-From 77b80b24601059be7ce7da8b58d2ab7df25ca353 Mon Sep 17 00:00:00 2001
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Hannes Janetzek <hannes.janetzek@gmail.com>
 Date: Tue, 1 Dec 2026 21:56:32 +0100
-Subject: [PATCH 46/47] ARM: dts: exynos3470-kminilte: the flip cover's Hall
- sensor as a lid switch
+Subject: [PATCH] ARM: dts: exynos3470-kminilte: the flip cover's Hall sensor
+ as a lid switch
 
 GPX0(2) (downstream GPIO_HALL_SENSOR_INT, no pull, low with a magnet),
 in gpio-keys as SW_LID, a wakeup source.
@@ -16,7 +16,7 @@ Claude-Session: https://claude.ai/code/session_01FXkgPtVwnAb7GhgWvGh7Jb
  1 file changed, 17 insertions(+), 1 deletion(-)
 
 diff --git a/arch/arm/boot/dts/samsung/exynos3470-kminilte.dts b/arch/arm/boot/dts/samsung/exynos3470-kminilte.dts
-index 2b179c074ba6..0899cdd35be7 100644
+index 2b179c074..0899cdd35 100644
 --- a/arch/arm/boot/dts/samsung/exynos3470-kminilte.dts
 +++ b/arch/arm/boot/dts/samsung/exynos3470-kminilte.dts
 @@ -168,7 +168,7 @@ map3 {
@@ -58,6 +58,3 @@ index 2b179c074ba6..0899cdd35be7 100644
  	proxi_int: proxi-int-pins {
  		samsung,pins = "gpx2-7";
  		samsung,pin-function = <EXYNOS_PIN_FUNC_EINT>;
--- 
-2.56.1
-

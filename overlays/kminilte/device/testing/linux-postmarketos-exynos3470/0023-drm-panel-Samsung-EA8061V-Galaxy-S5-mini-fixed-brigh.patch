@@ -1,8 +1,7 @@
-From f208fa6491adf675e9101522b9bede1aac5aa46a Mon Sep 17 00:00:00 2001
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Hannes Janetzek <hannes.janetzek@gmail.com>
 Date: Sun, 29 Nov 2026 23:54:09 +0100
-Subject: [PATCH 23/47] drm/panel: Samsung EA8061V (Galaxy S5 mini), fixed
- brightness
+Subject: [PATCH] drm/panel: Samsung EA8061V (Galaxy S5 mini), fixed brightness
 
 720x1280 AMOLED, MIPI DSI video mode, 4 lanes. Init sequence as the
 downstream driver (LineageOS 14.1 ea8061v_mipi_lcd.c); brightness fixed
@@ -24,7 +23,7 @@ Claude-Session: https://claude.ai/code/session_01FXkgPtVwnAb7GhgWvGh7Jb
  create mode 100644 drivers/gpu/drm/panel/panel-samsung-ea8061v.c
 
 diff --git a/drivers/gpu/drm/panel/Kconfig b/drivers/gpu/drm/panel/Kconfig
-index 67fc67134100..7e98fc5594a1 100644
+index 67fc67134..7e98fc559 100644
 --- a/drivers/gpu/drm/panel/Kconfig
 +++ b/drivers/gpu/drm/panel/Kconfig
 @@ -1033,6 +1033,15 @@ config DRM_PANEL_SAMSUNG_S6E3HA8
@@ -44,7 +43,7 @@ index 67fc67134100..7e98fc5594a1 100644
  	tristate "Samsung S6E63J0X03 DSI command mode panel"
  	depends on OF
 diff --git a/drivers/gpu/drm/panel/Makefile b/drivers/gpu/drm/panel/Makefile
-index 3b523cf37833..2ab42e549f0d 100644
+index 3b523cf37..2ab42e549 100644
 --- a/drivers/gpu/drm/panel/Makefile
 +++ b/drivers/gpu/drm/panel/Makefile
 @@ -99,6 +99,7 @@ obj-$(CONFIG_DRM_PANEL_SAMSUNG_S6E3FA7) += panel-samsung-s6e3fa7.o
@@ -57,7 +56,7 @@ index 3b523cf37833..2ab42e549f0d 100644
  obj-$(CONFIG_DRM_PANEL_SAMSUNG_S6E63M0_SPI) += panel-samsung-s6e63m0-spi.o
 diff --git a/drivers/gpu/drm/panel/panel-samsung-ea8061v.c b/drivers/gpu/drm/panel/panel-samsung-ea8061v.c
 new file mode 100644
-index 000000000000..90d5ff29630c
+index 000000000..90d5ff296
 --- /dev/null
 +++ b/drivers/gpu/drm/panel/panel-samsung-ea8061v.c
 @@ -0,0 +1,256 @@
@@ -317,6 +316,3 @@ index 000000000000..90d5ff29630c
 +
 +MODULE_DESCRIPTION("Samsung EA8061V AMOLED panel (Galaxy S5 mini)");
 +MODULE_LICENSE("GPL");
--- 
-2.56.1
-
