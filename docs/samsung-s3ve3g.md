@@ -39,8 +39,8 @@ but with the serial port only. Both are overlays here (`overlays/s3ve3g`, copied
   small"), so `deviceinfo_create_initfs_extra` (filesystem tools, udev, the FDE unlocker in
   initramfs-extra on the rootfs' boot partition) and `lzma` compression.
 
-Each run uploads the `.apk` files (artifact `apks-s3ve3g-kernel`) and the package repository for a
-local image (`packages-s3ve3g-kernel`, `packages.tar`).
+Each run (`.github/workflows/galaxy-s3-neo.yml`, build-target.yml on top of the published armv7
+repository) uploads the new `.apk` files with their index (artifact `new-s3ve3g-armv7`, kept 3 days).
 
 Status 2026-11-12: flashing works (heimdall, BOOT and USERDATA). With an appended device tree the
 bootloader went back to download mode; with QCDT it starts the kernel ("KERNEL IS NOT SEANDROID
@@ -257,20 +257,19 @@ pmbootstrap -c $C install --sdcard=/dev/sdX     # the rootfs on an SD card
 pmbootstrap -c $C flasher flash_kernel          # boot image to BOOT, phone in download mode
 ```
 
-Instead of the kernel build: the CI's packages (artifact `apks-s3ve3g-kernel`, signed with the CI
+Instead of the kernel build: the CI's packages (artifact `new-s3ve3g-armv7`, signed with the CI
 key) into pmbootstrap's local repository:
 
 ```sh
-gh run download <run id> -n apks-s3ve3g-kernel -D /tmp/s3ve3g
+gh run download <run id> -n new-s3ve3g-armv7 -D /tmp/s3ve3g
 W=$(pmbootstrap -c $C config work)
 sudo cp keys/nura-builds-ci.rsa.pub "$W/config_apk_keys/"
-sudo cp /tmp/s3ve3g/packages/edge/armv7/*.apk "$W/packages/edge/armv7/"
+sudo cp /tmp/s3ve3g/*.apk "$W/packages/edge/armv7/"
 pmbootstrap -c $C index
 ```
 
 With this repository's scripts (CI's way, its own work dir, UI `none`): `TARGET=s3ve3g
-NURA_ARCH=armv7 scripts/setup.sh` (with `packages-s3ve3g-kernel` in `$NURA_OUT`, or
-`scripts/build.sh kernel`), then `scripts/image.sh samsung-s3ve3g`: `$NURA_OUT/s3ve3g-samsung-s3ve3g.img.zst`
+NURA_ARCH=armv7 scripts/setup.sh`, `scripts/build.sh kernel`, then `scripts/image.sh samsung-s3ve3g`: `$NURA_OUT/s3ve3g-samsung-s3ve3g.img.zst`
 and `-boot.img.zst`. setup.sh copies the overlays into the pmaports checkout it uses (CI's way).
 
 ## The command line limit
@@ -669,7 +668,7 @@ with heimdall (or Odin).
   The official TWRP (3.3.1-1-s3ve3g, https://twrp.me/samsung/samsunggalaxys3neo.html) has neither:
   its prebuilt 3.4 kernel lacks the ram_console and /dev/mem. Hence a repacked TWRP: CI's
   `recovery` stage builds pmaports' archived downstream kernel (`linux-samsung-s3ve3g`, overlay
-  with `CONFIG_DEVMEM=y`; artifact `apks-s3ve3g-recovery`), and
+  with `CONFIG_DEVMEM=y`; in the artifact `new-s3ve3g-armv7`), and
   `tools/s3ve3g-twrp-repack.py twrp-3.3.1-1-s3ve3g.img linux-samsung-s3ve3g-*.apk twrp-ramconsole.img`
   puts its kernel and dt.img into TWRP (ramdisk and command line kept); `heimdall flash
   --RECOVERY twrp-ramconsole.img`. After a reset (no battery pull): Volume Up + Home + Power,

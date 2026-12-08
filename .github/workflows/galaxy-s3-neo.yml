@@ -1,7 +1,8 @@
 # Samsung Galaxy S III Neo (targets/s3ve3g.sh, docs/samsung-s3ve3g.md): the mainline kernel with
-# the phone's device tree and the device package, from overlays of pmaports' recipes, as .apk files
-# (artifact apks-s3ve3g-kernel; packages-s3ve3g-kernel: the package repository for a local
-# image). Runs on pushes to galaxy-s3-neo* branches and by hand; images are built locally.
+# the phone's device tree and the device package (stage kernel), and the downstream kernel for the
+# repacked TWRP (stage recovery), from overlays of pmaports' recipes, on top of the published armv7
+# repository (build-target.yml); the .apk files as the artifact new-s3ve3g-armv7. Runs on pushes to
+# galaxy-s3-neo* branches and by hand; nothing is published, images are built locally.
 name: galaxy-s3-neo
 
 on:
@@ -14,17 +15,7 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  kernel:
-    uses: ./.github/workflows/stage.yml
-    with: { target: s3ve3g, arch: armv7, stage: kernel }
+  build:
+    uses: ./.github/workflows/build-target.yml
+    with: { target: s3ve3g, arch: armv7 }
     secrets: inherit
-    permissions: { contents: read, actions: write }
-
-  # The downstream kernel for a repacked TWRP (artifact apks-s3ve3g-recovery), see
-  # tools/s3ve3g-twrp-repack.py; after the kernel stage, whose packages it carries on
-  recovery:
-    needs: kernel
-    uses: ./.github/workflows/stage.yml
-    with: { target: s3ve3g, arch: armv7, stage: recovery, previous: kernel, previous-key: "${{ needs.kernel.outputs.key }}" }
-    secrets: inherit
-    permissions: { contents: read, actions: write }
