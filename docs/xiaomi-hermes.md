@@ -102,9 +102,10 @@ and `userdata` only; TWRP stays in `recovery` as the way back. Unbrick: mtkclien
   chosen at `pmbootstrap init`: `kernel-downstream` (linux-xiaomi-hermes) and `kernel-mainline`
   (linux-postmarketos-mediatek-mt6795 with the sound card's UCM, hermes-powerkey, the hermes-mdt
   session, alsa-utils, pipewire-jack).
-- **CI**: `.github/workflows/xiaomi-hermes.yml` (`targets/hermes.sh`) builds both kernels and the
-  device package on pushes to `hermes*` branches; the .apk files are the run's artifacts
-  (`apks-hermes-kernel`, `apks-hermes-downstream`).
+- **CI**: `.github/workflows/xiaomi-hermes.yml` (`targets/hermes.sh`, build-target.yml) builds
+  the mainline kernel and the device package on pushes to `hermes*` branches; the .apk files are
+  the run's artifact `new-hermes-aarch64`. The downstream kernel is built locally only (its tree
+  runs a prebuilt x86 tool, tools/dct/DrvGen, which GitHub's arm64 runners can't run).
 
 ## Build, flash
 
