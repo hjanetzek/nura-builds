@@ -12,7 +12,8 @@ version:
   (`linux-mt6795`, `linux-exynos3470`, `linux-msm8226-q6asm`). Never make it blobless again. No
   `gc`/`repack`/`refetch` while another session works in a worktree: tell it first.
 - **Fork** (remote `fork`): `upstream-<version>` = the upstream tag; `linux-<device>-<version>` =
-  the device's series on it, fast-forward pushes only; one draft PR per device branch against its
+  the device's series on it, fast-forward pushes preferred (rewrites allowed when needed:
+  `kernel-fork-push.sh --force`); one draft PR per device branch against its
   base (a reading view, never merged). A new kernel release = a new branch and a new draft PR.
 - **When to push:** during bring-up nothing; work and build locally. Push a state that works and
   should be packaged, and the rebase onto a new release.

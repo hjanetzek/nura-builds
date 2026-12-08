@@ -39,9 +39,10 @@ series (commits, files, the diff). Never merged. Its description says what works
 branch is packaged. hermes: <https://github.com/hjanetzek/linux/pull/1>.
 
 A new kernel release is a **new branch** (`linux-xiaomi-hermes-7.3.7` or `-7.4.2`) with a new
-draft PR; the old branch and PR stay (old recipes name their commits in `_fork_commit`). On a
-device branch, push **fast-forward only**: every commit a recipe was built from must stay
-reachable. A cleanup that rewrites history (squash, reorder) goes into the next release's branch.
+draft PR; the old branch and PR stay. On a device branch, prefer **fast-forward** pushes. Rewriting
+its history (squash, reorder, reword) is allowed when needed (`kernel-fork-push.sh --force`): the
+recipes keep their patches, and every packaged series stays as an asset of the release
+`series/<branch>`; only an old recipe's `_fork_commit` may then name a commit no branch has.
 
 ## Development: locally
 
@@ -57,7 +58,7 @@ nura-builds-hermes). Nothing is pushed. Push to the fork only:
 tools/kernel-fork-push.sh linux-xiaomi-hermes-7.3.6 mt6795-hermes-smp
 ```
 
-It pushes the local branch to the fork's device branch (refuses anything but a fast-forward),
+It pushes the local branch to the fork's device branch (a fast-forward; `--force` for a rewrite),
 then force-pushes `build/linux-xiaomi-hermes-7.3.6` = that commit merged with the fork's `nura-ci`
 strand (made from objects: no worktree is touched). That push starts the fork's CI
 (`kernel.yml`, <https://github.com/hjanetzek/linux/actions>):
@@ -143,4 +144,4 @@ new options matter, `make savedefconfig` on the new tree and commit it on the br
 |---|---|---|---|---|
 | Xiaomi Redmi Note 2 (hermes) | `linux-xiaomi-hermes-7.3.6` ([#1](https://github.com/hjanetzek/linux/pull/1)) | `mt6795-hermes-smp`, `linux-mt6795` | `linux-postmarketos-mediatek-mt6795` | `hermes`, `xiaomi-hermes.yml` |
 | Galaxy S III Neo (s3ve3g) | not yet (patches in `overlays/s3ve3g`) | `linux-msm8226-next` | `linux-postmarketos-qcom-msm8226` | `main`, `galaxy-s3-neo.yml` |
-| Galaxy S5 mini (kminilte) | `linux-samsung-kminilte-7.3.6` (draft PR: once pushed) | `exynos3470`, `linux-exynos3470` | `linux-postmarketos-exynos3470` | `main`, `samsung-kminilte.yml` (started by kernel-fork.yml) |
+| Galaxy S5 mini (kminilte) | `linux-samsung-kminilte-7.3.6` ([#2](https://github.com/hjanetzek/linux/pull/2)) | `exynos3470`, `linux-exynos3470` | `linux-postmarketos-exynos3470` | `main`, `samsung-kminilte.yml` (started by kernel-fork.yml) |
