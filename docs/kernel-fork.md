@@ -13,7 +13,9 @@ Note 2 (hermes) is the first on this scheme; the Galaxy S III Neo (msm8226) and 
 | Build output, per tree | `linux-<tree>-out` (`make O=...`) |
 | The fork | <https://github.com/hjanetzek/linux> (remote `fork`) |
 | Upstream bases | remote `stable` (kernel.org stable tree: the `vX.Y.Z` tags), `origin` (msm8226-mainline) |
-| Recipe tool | `tools/kernel-fork-patches.py` (nura-builds) |
+| Recipe tool, push helper | `tools/kernel-fork-patches.py`, `tools/kernel-fork-push.sh` (nura-builds) |
+| The fork's CI strand | branch `nura-ci` (local repo `~/bastel/github/linux-nura-ci`): `kernel.yml`, `nura-ci/devices/*.conf` |
+| Recipe updates from the fork | `.github/workflows/kernel-fork.yml` (nura-builds main, repository_dispatch) |
 | Recipes | `overlays/<device>/device/testing/linux-postmarketos-<soc>` on the device's overlay branch |
 | CI | the overlay branch's workflow (hermes: `.github/workflows/xiaomi-hermes.yml`, on `hermes*` pushes) |
 
@@ -28,6 +30,8 @@ another session works in a worktree without telling it.
 |---|---|
 | `upstream-<version>` | exactly the upstream tag (`upstream-7.3.6` = `v7.3.6`), the base of the device branches |
 | `linux-<device>-<version>` | the device's series on `upstream-<version>`, one commit per change, no merges |
+| `nura-ci` | orphan: the fork's CI only (never merged into a device branch) |
+| `build/linux-<device>-<version>` | the device branch merged with `nura-ci`, force-pushed by `kernel-fork-push.sh`; its pushes run the CI |
 | `master` | the fork's default, from torvalds; left alone |
 
 Every device branch has a **draft PR** against its `upstream-<version>`: the reading view of the
@@ -50,26 +54,51 @@ nura-builds-hermes). Nothing is pushed. Push to the fork only:
 ## Publishing a stable state (same release)
 
 ```sh
-cd ~/bastel/github/linux-mt6795
-git push fork mt6795-hermes-smp:refs/heads/linux-xiaomi-hermes-7.3.6   # fast-forward
+tools/kernel-fork-push.sh linux-xiaomi-hermes-7.3.6 mt6795-hermes-smp
+```
 
+It pushes the local branch to the fork's device branch (refuses anything but a fast-forward),
+then force-pushes `build/linux-xiaomi-hermes-7.3.6` = that commit merged with the fork's `nura-ci`
+strand (made from objects: no worktree is touched). That push starts the fork's CI
+(`kernel.yml`, <https://github.com/hjanetzek/linux/actions>):
+
+1. **series**: `git format-patch` of the device branch (`--zero-commit --no-numbered
+   --no-signature`), published as `<branch>-<sha12>.tar.gz` in the fork's release
+   `series/<branch>` (public);
+2. **build**: the kernel with the in-tree defconfig on an arm64 runner (clang, ccache); artifact
+   `kernel-<device>-<sha>`: Image, DTB, the boot image's `vmlinuz`, `.config`, System.map;
+3. **package**: dispatches nura-builds' `kernel-fork.yml` with the series' URL and watches it.
+
+nura-builds' `kernel-fork.yml` puts the series into the recipe (`tools/kernel-fork-patches.py
+--patches --bump`: pkgver from the branch name, pkgrel +1 for a new commit, 0 for a new release),
+commits it to the overlay branch as `github-actions[bot]`, starts that branch's workflow, waits for
+it and fails unless the new kernel package is in its artifact. Pull the overlay branch before your
+next local change to the recipe.
+
+What each device needs is in the strand: `nura-ci/devices/<device>.conf` (defconfig, DTB, the
+boot-image step, and the nura-builds recipe, overlay branch, workflow and artifact). The fork
+needs the secret `NURA_DISPATCH_TOKEN` (fine-grained token, hjanetzek/nura-builds: Contents
+read/write, Actions read); without it the fork's CI builds but doesn't package.
+
+By hand (no fork CI, or a test build of an unpushed branch with `--local`):
+
+```sh
 cd ~/bastel/github/nura-builds-hermes
 tools/kernel-fork-patches.py overlays/hermes/device/testing/linux-postmarketos-mediatek-mt6795 \
-    linux-xiaomi-hermes-7.3.6 --ref mt6795-hermes-smp --tree ~/bastel/github/linux-mt6795
-# pkgrel + 1 in the APKBUILD, then:
+    linux-xiaomi-hermes-7.3.6 --ref mt6795-hermes-smp --tree ~/bastel/github/linux-mt6795 --bump
 git add -A overlays/hermes/device/testing/linux-postmarketos-mediatek-mt6795
 git commit -m "linux-postmarketos-mediatek-mt6795 7.3.6-rN: fork linux-xiaomi-hermes-7.3.6 <sha12>"
 git push origin hermes                                                   # starts CI
 ```
 
-The tool refuses a tip that isn't on the fork (`--local` only for a test build of an unpushed
-branch, never for a commit you push). It rewrites the numbered patches (`git format-patch
---zero-commit --no-numbered`: only new or changed commits show up in the diff), the `.patch`
-lines of `source=`, `sha512sums`, `_fork_branch` and `_fork_commit`.
+The tool refuses a tip that isn't on the fork. It rewrites the numbered patches (only new or
+changed commits show up in the diff), the `.patch` lines of `source=`, `sha512sums`,
+`_fork_branch` and `_fork_commit`; `--bump` sets pkgrel (and exits 3 when the recipe is at that
+commit already).
 
-Then check the CI run, not just its colour: the artifact (hermes: `new-hermes-aarch64`) has to
-contain the kernel package with the new pkgrel. Flash from it to test (hermes: `/boot/vmlinuz`
-of the package is the boot image's kernel: shim + Image, gzipped, DTB appended).
+Then check the artifact (hermes: `new-hermes-aarch64`) for the kernel package with the new pkgrel,
+and flash from it to test (hermes: the package's `/boot/vmlinuz` is the boot image's kernel: shim +
+Image, gzipped, DTB appended).
 
 Update the draft PR's description when the "what works" list changes (`gh pr edit N -R
 hjanetzek/linux --body-file ...`); the commit list updates itself.
@@ -84,7 +113,7 @@ git push fork 'v7.3.7^{commit}:refs/heads/upstream-7.3.7'
 cd ~/bastel/github/linux-mt6795
 git checkout -b mt6795-hermes-7.3.7 mt6795-hermes-smp
 git rebase --onto v7.3.7 v7.3.6                   # resolve, build, flash, test locally
-git push fork mt6795-hermes-7.3.7:refs/heads/linux-xiaomi-hermes-7.3.7
+~/bastel/github/nura-builds/tools/kernel-fork-push.sh linux-xiaomi-hermes-7.3.7 mt6795-hermes-7.3.7
 gh pr create -R hjanetzek/linux --draft --base upstream-7.3.7 --head linux-xiaomi-hermes-7.3.7 \
     --title "Xiaomi Redmi Note 2 (hermes) on v7.3.7: bring-up series" --body-file ...
 ```
@@ -92,18 +121,20 @@ gh pr create -R hjanetzek/linux --draft --base upstream-7.3.7 --head linux-xiaom
 The first push of a new release also sends the stable commits since the last tag the fork has
 (it has torvalds' `vX.Y`, not the stable `vX.Y.Z`); from the full clone that takes seconds.
 
-In the recipe: `pkgver=7.3.7`, `pkgrel=0`, then the tool with `linux-xiaomi-hermes-7.3.7` (and
-`--ref mt6795-hermes-7.3.7`). It downloads the new kernel.org tarball once to compute its sha512
-(or `--sums-from` another recipe that has the same tarball). The config: after `make olddefconfig`
-on the new tree, copy the result into the recipe's `config-*.aarch64` if new options matter.
+The fork's CI packages it like any push: pkgver from the branch name (7.3.7), pkgrel 0; the tool
+downloads the new kernel.org tarball once for its sha512. The defconfig is part of the series: if
+new options matter, `make savedefconfig` on the new tree and commit it on the branch.
 
 ## Adding a device
 
 1. Its series as a local branch on an upstream tag in a worktree of the store.
 2. `upstream-<version>` in the fork if missing; push `linux-<device>-<version>`; draft PR.
-3. A recipe in the device's overlay (copy hermes' APKBUILD: tarball, `$_config`, `_fork_branch`,
+3. Its defconfig as a commit on the branch (`arch/<arch>/configs/<device>_defconfig`).
+4. A recipe in the device's overlay (copy hermes' APKBUILD: tarball, `_defconfig`, `_fork_branch`,
    `_fork_commit`, the device's build/package steps), then the tool.
-4. A target file and workflow for the overlay branch (`targets/hermes.sh`,
+5. `nura-ci/devices/<device>.conf` (+ a boot-image step if needed) on the fork's `nura-ci` strand
+   (`~/bastel/github/linux-nura-ci`, pushed to the fork's `nura-ci`).
+6. A target file and workflow for the overlay branch (`targets/hermes.sh`,
    `xiaomi-hermes.yml`: build-target.yml), a row in the table below.
 
 ## Devices
@@ -113,10 +144,3 @@ on the new tree, copy the result into the recipe's `config-*.aarch64` if new opt
 | Xiaomi Redmi Note 2 (hermes) | `linux-xiaomi-hermes-7.3.6` ([#1](https://github.com/hjanetzek/linux/pull/1)) | `mt6795-hermes-smp`, `linux-mt6795` | `linux-postmarketos-mediatek-mt6795` | `hermes`, `xiaomi-hermes.yml` |
 | Galaxy S III Neo (s3ve3g) | not yet (patches in `overlays/s3ve3g`) | `linux-msm8226-next` | `linux-postmarketos-qcom-msm8226` | `main`, `galaxy-s3-neo.yml` |
 | Galaxy S5 mini (kminilte) | not yet (patches in `overlays/kminilte`) | `exynos3470`, `linux-exynos3470` | `linux-postmarketos-exynos3470` | `main` (no CI yet) |
-
-## Planned: CI in the fork
-
-A `nura-ci` strand (an orphan branch with only `.github/` and build scripts) merged into
-`build/<device branch>` branches, whose pushes build the kernel on GitHub's arm64 runners (flashable
-artifacts) and then dispatch nura-builds to run the tool, commit the recipe and build the
-packages. Not built yet.

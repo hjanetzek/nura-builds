@@ -16,9 +16,11 @@ version:
   base (a reading view, never merged). A new kernel release = a new branch and a new draft PR.
 - **When to push:** during bring-up nothing; work and build locally. Push a state that works and
   should be packaged, and the rebase onto a new release.
-- **Recipe update** (nura-builds, the device's overlay branch):
-  `tools/kernel-fork-patches.py <recipe dir> <fork branch> --ref <local branch> --tree <worktree>`,
-  pkgrel + 1 (new release: pkgver, pkgrel 0), commit, push: CI builds it. Check the artifact for
-  the new package, not just a green run. `--local` only for a test build of an unpushed branch.
+- **Publishing:** `tools/kernel-fork-push.sh <fork branch> <local branch>` (nura-builds): pushes
+  the device branch and `build/<branch>` (merged with the fork's `nura-ci` strand); the fork's CI
+  makes the patch series, builds the kernel and dispatches nura-builds' `kernel-fork.yml`, which
+  commits the recipe to the overlay branch and builds the packages. By hand instead:
+  `tools/kernel-fork-patches.py <recipe dir> <fork branch> --ref <local branch> --tree <worktree>
+  --bump`, commit, push. Either way: check the artifact for the new package, not just a green run.
 - **Devices** and their branches, recipes and workflows: the table in `docs/kernel-fork.md`; add a
   row when a device moves to the fork.

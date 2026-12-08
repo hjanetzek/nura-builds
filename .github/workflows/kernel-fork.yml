@@ -1,0 +1,108 @@
+# A kernel fork branch's new state into its recipe and packages (docs/kernel-fork.md): started by
+# the fork's CI (github.com/hjanetzek/linux, nura-ci strand, kernel.yml) after it built the kernel,
+# with the patch series it published (a public release asset of the fork), or by hand.
+# - downloads the series and puts it into the recipe on the overlay branch
+#   (tools/kernel-fork-patches.py --patches --bump: pkgver from the branch name, pkgrel 0 for a new
+#   release, +1 for a new commit; the same commit: nothing to do, success)
+# - commits the recipe to the overlay branch (a push by this token starts no workflows, so:)
+# - starts that branch's workflow, waits for it, and checks its artifact for the new kernel package
+#
+#   POST /repos/hjanetzek/nura-builds/dispatches
+#   {"event_type": "kernel-fork", "client_payload": {"branch": "linux-xiaomi-hermes-7.3.6",
+#    "sha": "<40 hex>", "series": "<URL of the .tar.gz>", "recipe": "overlays/hermes/...",
+#    "nura_branch": "hermes", "workflow": "xiaomi-hermes.yml", "artifact": "new-hermes-aarch64"}}
+name: kernel-fork
+# the fork's CI finds (and watches) its run by this title
+run-name: kernel-fork ${{ inputs.branch || github.event.client_payload.branch }} ${{ inputs.sha || github.event.client_payload.sha }}
+
+on:
+  repository_dispatch:
+    types: [kernel-fork]
+  workflow_dispatch:
+    inputs:
+      branch: { description: "fork branch (linux-<device>-<version>)", required: true }
+      sha: { description: "its commit (40 hex)", required: true }
+      series: { description: "URL of the series .tar.gz (the fork's release asset)", required: true }
+      recipe: { description: "recipe directory", required: true }
+      nura_branch: { description: "overlay branch", required: true }
+      workflow: { description: "that branch's workflow", required: true }
+      artifact: { description: "that workflow's artifact with the packages", required: true }
+
+# one recipe update at a time per overlay branch, queued (each commit must land)
+concurrency:
+  group: kernel-fork-${{ inputs.nura_branch || github.event.client_payload.nura_branch }}
+  cancel-in-progress: false
+
+permissions: { contents: read }
+
+jobs:
+  recipe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    permissions: { contents: write, actions: write }
+    env:
+      GH_TOKEN: ${{ github.token }}
+      BRANCH: ${{ inputs.branch || github.event.client_payload.branch }}
+      SHA: ${{ inputs.sha || github.event.client_payload.sha }}
+      SERIES: ${{ inputs.series || github.event.client_payload.series }}
+      RECIPE: ${{ inputs.recipe || github.event.client_payload.recipe }}
+      NURA_BRANCH: ${{ inputs.nura_branch || github.event.client_payload.nura_branch }}
+      WORKFLOW: ${{ inputs.workflow || github.event.client_payload.workflow }}
+      ARTIFACT: ${{ inputs.artifact || github.event.client_payload.artifact }}
+    steps:
+      # the tools from main, the recipe on the overlay branch
+      - uses: actions/checkout@v7
+        with: { path: main, persist-credentials: false }
+      - uses: actions/checkout@v7
+        with: { path: overlay, ref: "${{ env.NURA_BRANCH }}" }
+      - name: The series into the recipe
+        id: recipe
+        run: |
+          case $SHA in *[!0-9a-f]*|"") echo "bad sha $SHA"; exit 1 ;; esac
+          [ ${#SHA} = 40 ] || { echo "bad sha $SHA"; exit 1; }
+          case $SERIES in https://github.com/hjanetzek/linux/releases/download/*) ;; *) echo "series not from the fork: $SERIES"; exit 1 ;; esac
+          mkdir -p "$RUNNER_TEMP/series"
+          curl -sfL "$SERIES" | tar -xz -C "$RUNNER_TEMP/series"
+          grep -qx "SHA=$SHA" "$RUNNER_TEMP/series/series.env" || { echo "the series isn't $SHA"; exit 1; }
+          cd overlay
+          rc=0
+          python3 ../main/tools/kernel-fork-patches.py "$RECIPE" "$BRANCH" \
+            --patches "$RUNNER_TEMP/series/patches" --commit "$SHA" --pkgver "${BRANCH##*-}" --bump || rc=$?
+          case $rc in
+            0) ;;
+            3) echo "the recipe is at $SHA already" | tee -a "$GITHUB_STEP_SUMMARY"; echo "skip=1" >> "$GITHUB_OUTPUT"; exit 0 ;;
+            *) exit $rc ;;
+          esac
+          pkg=$(sed -n 's/^pkgname=//p' "$RECIPE/APKBUILD")
+          ver=$(sed -n 's/^pkgver=//p' "$RECIPE/APKBUILD")-r$(sed -n 's/^pkgrel=//p' "$RECIPE/APKBUILD")
+          printf 'pkg=%s\nver=%s\n' "$pkg" "$ver" >> "$GITHUB_OUTPUT"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A "$RECIPE"
+          git commit -q -m "$pkg $ver: fork $BRANCH ${SHA:0:12} (kernel-fork)"
+          for i in 1 2 3 4 5; do
+            git pull --rebase -q origin "$NURA_BRANCH" && git push -q origin "HEAD:$NURA_BRANCH" && break
+            sleep 10
+          done
+          git log -1 --format='%h %s' | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Build (the overlay branch's workflow)
+        if: steps.recipe.outputs.skip != '1'
+        run: |
+          start=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+          gh workflow run "$WORKFLOW" --ref "$NURA_BRANCH"
+          id=
+          for i in $(seq 1 30); do
+            id=$(gh run list --workflow "$WORKFLOW" --event workflow_dispatch --branch "$NURA_BRANCH" --limit 10 \
+              --json databaseId,createdAt --jq "[.[] | select(.createdAt >= \"$start\")][-1].databaseId // empty")
+            [ -n "$id" ] && break
+            sleep 10
+          done
+          [ -n "$id" ] || { echo "the $WORKFLOW run didn't appear"; exit 1; }
+          echo "build: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$id" | tee -a "$GITHUB_STEP_SUMMARY"
+          gh run watch "$id" --interval 60 --exit-status > /dev/null
+          # green isn't enough: the new package has to be in the artifact
+          mkdir -p "$RUNNER_TEMP/art"
+          gh run download "$id" -n "$ARTIFACT" -D "$RUNNER_TEMP/art"
+          f="${{ steps.recipe.outputs.pkg }}-${{ steps.recipe.outputs.ver }}.apk"
+          [ -f "$RUNNER_TEMP/art/$f" ] || { echo "$f not in $ARTIFACT"; ls "$RUNNER_TEMP/art"; exit 1; }
+          echo "$f built (artifact $ARTIFACT of run $id)" | tee -a "$GITHUB_STEP_SUMMARY"
