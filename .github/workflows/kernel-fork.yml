@@ -42,6 +42,7 @@ jobs:
     permissions: { contents: write, actions: write }
     env:
       GH_TOKEN: ${{ github.token }}
+      # the checkouts are in main/ and overlay/: gh calls name the repository (-R)
       BRANCH: ${{ inputs.branch || github.event.client_payload.branch }}
       SHA: ${{ inputs.sha || github.event.client_payload.sha }}
       SERIES: ${{ inputs.series || github.event.client_payload.series }}
@@ -89,20 +90,20 @@ jobs:
         if: steps.recipe.outputs.skip != '1'
         run: |
           start=$(date -u +%Y-%m-%dT%H:%M:%SZ)
-          gh workflow run "$WORKFLOW" --ref "$NURA_BRANCH"
+          gh workflow run "$WORKFLOW" -R "$GITHUB_REPOSITORY" --ref "$NURA_BRANCH"
           id=
           for i in $(seq 1 30); do
-            id=$(gh run list --workflow "$WORKFLOW" --event workflow_dispatch --branch "$NURA_BRANCH" --limit 10 \
+            id=$(gh run list -R "$GITHUB_REPOSITORY" --workflow "$WORKFLOW" --event workflow_dispatch --branch "$NURA_BRANCH" --limit 10 \
               --json databaseId,createdAt --jq "[.[] | select(.createdAt >= \"$start\")][-1].databaseId // empty")
             [ -n "$id" ] && break
             sleep 10
           done
           [ -n "$id" ] || { echo "the $WORKFLOW run didn't appear"; exit 1; }
           echo "build: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$id" | tee -a "$GITHUB_STEP_SUMMARY"
-          gh run watch "$id" --interval 60 --exit-status > /dev/null
+          gh run watch "$id" -R "$GITHUB_REPOSITORY" --interval 60 --exit-status > /dev/null
           # green isn't enough: the new package has to be in the artifact
           mkdir -p "$RUNNER_TEMP/art"
-          gh run download "$id" -n "$ARTIFACT" -D "$RUNNER_TEMP/art"
+          gh run download "$id" -R "$GITHUB_REPOSITORY" -n "$ARTIFACT" -D "$RUNNER_TEMP/art"
           f="${{ steps.recipe.outputs.pkg }}-${{ steps.recipe.outputs.ver }}.apk"
           [ -f "$RUNNER_TEMP/art/$f" ] || { echo "$f not in $ARTIFACT"; ls "$RUNNER_TEMP/art"; exit 1; }
           echo "$f built (artifact $ARTIFACT of run $id)" | tee -a "$GITHUB_STEP_SUMMARY"
