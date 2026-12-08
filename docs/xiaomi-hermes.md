@@ -83,7 +83,7 @@ and `userdata` only; TWRP stays in `recovery` as the way back. Unbrick: mtkclien
 - **linux-postmarketos-mediatek-mt6795** (mainline 7.3.6): kernel.org's tarball plus the bring-up
   series of the kernel fork, <https://github.com/hjanetzek/linux> branch `linux-xiaomi-hermes-7.3.6`
   (developed in `~/bastel/github/linux-mt6795`, branch `mt6795-hermes-smp`), as numbered patches;
-  `_fork_branch`/`_fork_commit` in the APKBUILD name the tree. Config: the bring-up's working config
+  `_fork_branch`/`_fork_commit` in the APKBUILD name the tree. Config: `xiaomi_hermes_defconfig`, in the series
   (clang, LLVM=1; command line built in with CMDLINE_FORCE). The kernel in the boot image is
   `hermes-bootshim.sh`'s stub + Image, gzipped, with the DTB appended (/boot/vmlinuz): LK loads
   it at 0x40080000, the stub moves the Image to a 2 MB aligned address (`bootshim.S`).

@@ -12,7 +12,7 @@ maintainer=""
 pkgname=device-xiaomi-hermes
 pkgdesc="Xiaomi Redmi Note 2"
 pkgver=1
-pkgrel=4
+pkgrel=5
 url="https://postmarketos.org"
 license="MIT"
 arch="aarch64"
@@ -63,13 +63,14 @@ package() {
 
 kernel_downstream() {
 	pkgdesc="Downstream kernel (3.10, ibilux' LineageOS tree)"
-	depends="linux-xiaomi-hermes"
+	# the other kernel out: both install /boot/vmlinuz and a kernel.release (mkinitfs takes one)
+	depends="linux-xiaomi-hermes !linux-postmarketos-mediatek-mt6795"
 	devicepkg_subpackage_kernel $startdir $pkgname $subpkgname
 }
 
 kernel_mainline() {
 	pkgdesc="Mainline kernel (7.3, bring-up: eMMC, SMP, cpufreq, thermal, USB, display, touch, audio, charger, RTC, keys)"
-	depends="linux-postmarketos-mediatek-mt6795 alsa-ucm-conf alsa-utils pipewire-jack"
+	depends="linux-postmarketos-mediatek-mt6795 !linux-xiaomi-hermes alsa-ucm-conf alsa-utils pipewire-jack"
 	devicepkg_subpackage_kernel $startdir $pkgname $subpkgname
 	# ALSA UCM for the mainline kernel's sound card (MT6795 AFE + MT6331 codec)
 	install -Dm644 "$srcdir"/ucm-mt6795-mt6331.conf \

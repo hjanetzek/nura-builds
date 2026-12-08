@@ -26,7 +26,7 @@ Usage: kernel-fork-patches.py RECIPE_DIR BRANCH [--ref LOCAL_REF] [--base v7.3.6
 BRANCH is the fork's branch; --ref the same commits in TREE under another name (default BRANCH);
 BASE defaults to the recipe's pkgver as a tag (v<pkgver>); TREE to the current directory.
 """
-import argparse, hashlib, os, re, subprocess, sys, urllib.request
+import argparse, hashlib, os, re, shutil, subprocess, sys, urllib.request
 
 FORK = "https://github.com/hjanetzek/linux"
 
@@ -69,14 +69,36 @@ def main():
     ap.add_argument("--fork", default=FORK)
     ap.add_argument("--local", action="store_true")
     ap.add_argument("--sums-from")
+    ap.add_argument("--patches", help="a series made elsewhere (the fork's CI): its *.patch files")
+    ap.add_argument("--commit", help="with --patches: the commit the series ends at")
+    ap.add_argument("--pkgver", help="set pkgver (the base release of the branch)")
+    ap.add_argument("--bump", action="store_true",
+                    help="pkgrel: 0 for a new pkgver, +1 for a new commit; nothing to do: exit 3")
     a = ap.parse_args()
 
     apkbuild = os.path.join(a.recipe, "APKBUILD")
     s = open(apkbuild).read()
-    pkgver = field(s, r"^pkgver=(\S+)", "pkgver=")
-    base = a.base or f"v{pkgver}"
-    tip = git(a.tree, "rev-parse", f"{a.ref or a.branch}^{{commit}}")
-    git(a.tree, "merge-base", "--is-ancestor", base, tip)  # fails if BRANCH isn't on BASE
+    oldver = field(s, r"^pkgver=(\S+)", "pkgver=")
+    oldcommit = (re.search(r"^_fork_commit=(\S+)", s, re.M) or [None, ""])[1]
+    pkgver = a.pkgver or oldver
+    if a.patches:
+        if not a.commit:
+            sys.exit("--patches needs --commit")
+        tip = a.commit
+    else:
+        base = a.base or f"v{pkgver}"
+        tip = git(a.tree, "rev-parse", f"{a.ref or a.branch}^{{commit}}")
+        git(a.tree, "merge-base", "--is-ancestor", base, tip)  # fails if BRANCH isn't on BASE
+    if a.bump:
+        if pkgver != oldver:
+            rel = "0"
+        elif tip != oldcommit:
+            rel = str(int(field(s, r"^pkgrel=(\d+)", "pkgrel=")) + 1)
+        else:
+            print(f"{apkbuild}: already at {tip[:12]}")
+            sys.exit(3)
+        s = re.sub(r"^pkgrel=.*$", f"pkgrel={rel}", s, count=1, flags=re.M)
+    s = re.sub(r"^pkgver=.*$", f"pkgver={pkgver}", s, count=1, flags=re.M)
 
     if not a.local:
         remote = subprocess.run(["git", "ls-remote", a.fork, f"refs/heads/{a.branch}"],
@@ -90,11 +112,16 @@ def main():
     for f in os.listdir(a.recipe):
         if re.match(r"^\d{4}-.*\.patch$", f):
             os.remove(os.path.join(a.recipe, f))
-    git(a.tree, "format-patch", "--zero-commit", "--no-signature", "--no-numbered", "--quiet",
-        "-o", os.path.abspath(a.recipe), f"{base}..{tip}")
+    if a.patches:
+        for f in sorted(os.listdir(a.patches)):
+            if re.match(r"^\d{4}-.*\.patch$", f):
+                shutil.copy(os.path.join(a.patches, f), a.recipe)
+    else:
+        git(a.tree, "format-patch", "--zero-commit", "--no-signature", "--no-numbered", "--quiet",
+            "-o", os.path.abspath(a.recipe), f"{base}..{tip}")
     patches = sorted(f for f in os.listdir(a.recipe) if re.match(r"^\d{4}-.*\.patch$", f))
     if not patches:
-        sys.exit(f"no commits in {base}..{a.branch}")
+        sys.exit(f"no patches for {a.branch} ({tip[:12]})")
 
     # source=: the series where the old one was (or after the first line: the tarball)
     st, en, src = block(s, "source")
@@ -152,7 +179,8 @@ def main():
     st, en, _ = block(s, "sha512sums")
     s = s[:st] + "\n" + "\n".join(sums) + "\n" + s[en:]
     open(apkbuild, "w").write(s)
-    print(f"{apkbuild}: {len(patches)} patches {base}..{a.branch} ({tip[:12]})")
+    rel = field(s, r"^pkgrel=(\d+)", "pkgrel=")
+    print(f"{apkbuild}: {pkgver}-r{rel}, {len(patches)} patches of {a.branch} ({tip[:12]})")
 
 
 if __name__ == "__main__":
