@@ -74,8 +74,12 @@ secure-only).
 ## Mainline (linux-postmarketos-exynos3470)
 
 v7.3.6 plus the series from `~/bastel/github/linux-exynos3470` (branch `exynos3470`, built there
-with `make O=../linux-exynos3470-out ARCH=arm LLVM=1`; the package's patches are
-`git format-patch v7.3.6..exynos3470`, its config that tree's). Build and flash:
+with `make O=../linux-exynos3470-out ARCH=arm LLVM=1`). Published on the kernel fork as
+`linux-samsung-kminilte-7.3.6` (docs/kernel-fork.md): `tools/kernel-fork-push.sh
+linux-samsung-kminilte-7.3.6 exynos3470` pushes it, the fork's CI makes the series and builds the
+kernel, and nura-builds' `kernel-fork.yml` puts the series into the recipe on main and builds the
+packages (`samsung-kminilte.yml`, artifact `new-kminilte-armv7`). The config is the series'
+`kminilte_defconfig`. Build and flash locally:
 
     KERNEL=mainline tools/kminilte-image.sh
     heimdall flash --BOOT out/kminilte/images-mainline/boot.img \

@@ -1,8 +1,8 @@
 # Kernel branches: the fork, the local trees, the recipes, CI
 
 How the mainline kernels of our devices are developed, published and packaged. The Xiaomi Redmi
-Note 2 (hermes) is the first on this scheme; the Galaxy S III Neo (msm8226) and S5 mini
-(exynos3470) still keep their series only as patches in their nura-builds overlays.
+Note 2 (hermes) was the first on this scheme, the S5 mini (exynos3470) follows; the Galaxy S III
+Neo (msm8226) still keeps its series only as patches in its nura-builds overlay.
 
 ## The pieces
 
@@ -143,4 +143,4 @@ new options matter, `make savedefconfig` on the new tree and commit it on the br
 |---|---|---|---|---|
 | Xiaomi Redmi Note 2 (hermes) | `linux-xiaomi-hermes-7.3.6` ([#1](https://github.com/hjanetzek/linux/pull/1)) | `mt6795-hermes-smp`, `linux-mt6795` | `linux-postmarketos-mediatek-mt6795` | `hermes`, `xiaomi-hermes.yml` |
 | Galaxy S III Neo (s3ve3g) | not yet (patches in `overlays/s3ve3g`) | `linux-msm8226-next` | `linux-postmarketos-qcom-msm8226` | `main`, `galaxy-s3-neo.yml` |
-| Galaxy S5 mini (kminilte) | not yet (patches in `overlays/kminilte`) | `exynos3470`, `linux-exynos3470` | `linux-postmarketos-exynos3470` | `main` (no CI yet) |
+| Galaxy S5 mini (kminilte) | `linux-samsung-kminilte-7.3.6` (draft PR: once pushed) | `exynos3470`, `linux-exynos3470` | `linux-postmarketos-exynos3470` | `main`, `samsung-kminilte.yml` (started by kernel-fork.yml) |

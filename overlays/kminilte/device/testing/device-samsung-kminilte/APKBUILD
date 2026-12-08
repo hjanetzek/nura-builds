@@ -10,7 +10,7 @@ pkgname=device-samsung-kminilte
 pkgdesc="Samsung Galaxy S5 Mini"
 pkgver=5
 # nura-builds: pmaports' pkgrel + 100
-pkgrel=115
+pkgrel=116
 url="https://postmarketos.org"
 license="MIT"
 arch="armv7"
@@ -62,13 +62,14 @@ package() {
 
 kernel_downstream() {
 	pkgdesc="Downstream kernel (3.4, Samsung's)"
-	depends="linux-samsung-kminilte"
+	# the other kernel out: both install /boot/vmlinuz and a kernel.release (mkinitfs takes one)
+	depends="linux-samsung-kminilte !linux-postmarketos-exynos3470"
 	devicepkg_subpackage_kernel $startdir $pkgname $subpkgname
 }
 
 kernel_mainline() {
 	pkgdesc="Mainline kernel (7.3, bring-up: eMMC, SMP, cpufreq, display, GPU, touch, audio, charger, Wi-Fi)"
-	depends="linux-postmarketos-exynos3470 alsa-ucm-conf alsa-utils pipewire-jack"
+	depends="linux-postmarketos-exynos3470 !linux-samsung-kminilte alsa-ucm-conf alsa-utils pipewire-jack"
 	devicepkg_subpackage_kernel $startdir $pkgname $subpkgname
 	# nura-builds: the ALSA UCM profile of the mainline sound card (WM1811, midas-audio machine
 	# driver; card driver "Galaxy_S5_mini", long name "Galaxy S5 mini"): speaker, earpiece,

@@ -1,0 +1,19 @@
+# Samsung Galaxy S5 mini (targets/kminilte.sh, docs/samsung-kminilte.md): the mainline kernel
+# (kernel.org + the kernel fork's linux-samsung-kminilte-<version> series) and the device package
+# from overlays/kminilte, on top of the published armv7 repository; the .apk files as the artifact
+# new-kminilte-armv7. Started by kernel-fork.yml after the fork's CI (docs/kernel-fork.md) and by
+# hand; nothing is published, images are built locally.
+name: samsung-kminilte
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: samsung-kminilte-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    uses: ./.github/workflows/build-target.yml
+    with: { target: kminilte, arch: armv7 }
+    secrets: inherit
