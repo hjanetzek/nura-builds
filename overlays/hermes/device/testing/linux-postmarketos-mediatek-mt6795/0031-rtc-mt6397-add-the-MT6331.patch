@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Hannes Janetzek <hannes.janetzek@gmail.com>
 Date: Tue, 8 Dec 2026 20:10:03 +0100
-Subject: [PATCH 31/36] rtc: mt6397: add the MT6331
+Subject: [PATCH] rtc: mt6397: add the MT6331
 
 The MT6331's RTC (MT6397 MFD, base 0x4000) has the MT6397's layout
 (BBPU, TC_SEC 0x0a, POWERKEY1 0x28, WRTGR 0x3c: MediaTek's MT6795

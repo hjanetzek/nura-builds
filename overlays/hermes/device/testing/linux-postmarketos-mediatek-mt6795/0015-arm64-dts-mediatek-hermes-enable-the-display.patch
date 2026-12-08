@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Hannes Janetzek <hannes.janetzek@gmail.com>
 Date: Tue, 8 Dec 2026 04:26:24 +0100
-Subject: [PATCH 15/36] arm64: dts: mediatek: hermes: enable the display
+Subject: [PATCH] arm64: dts: mediatek: hermes: enable the display
 
 TPS65132 LCD bias on I2C0, DSI0 with the Tianma NT35596 panel, the
 MIPI TX PHY and disp pwm0 (part of the main display path).

@@ -1,8 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Hannes Janetzek <hannes.janetzek@gmail.com>
 Date: Tue, 8 Dec 2026 19:24:37 +0100
-Subject: [PATCH 26/36] arm64: dts: mediatek: mt6795: keypad; hermes: Volume
- Down
+Subject: [PATCH] arm64: dts: mediatek: mt6795: keypad; hermes: Volume Down
 
 The MT6795 keypad (0x10010000, SPI 162) works with the mt6779-keypad
 driver: the same registers (16 used bits per KP_MEM word, KP_SEL,

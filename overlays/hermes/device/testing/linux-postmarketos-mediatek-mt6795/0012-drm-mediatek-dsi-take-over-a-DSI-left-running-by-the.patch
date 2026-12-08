@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Hannes Janetzek <hannes.janetzek@gmail.com>
 Date: Tue, 8 Dec 2026 04:26:23 +0100
-Subject: [PATCH 12/36] drm/mediatek: dsi: take over a DSI left running by the
+Subject: [PATCH] drm/mediatek: dsi: take over a DSI left running by the
  bootloader
 
 MediaTek's LK on the MT6795 leaves DSI0 streaming in video mode with

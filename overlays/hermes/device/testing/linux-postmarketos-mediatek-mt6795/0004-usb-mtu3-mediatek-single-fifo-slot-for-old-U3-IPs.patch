@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Hannes Janetzek <hannes.janetzek@gmail.com>
 Date: Tue, 8 Dec 2026 02:54:51 +0100
-Subject: [PATCH 04/36] usb: mtu3: mediatek,single-fifo-slot for old U3 IPs
+Subject: [PATCH] usb: mtu3: mediatek,single-fifo-slot for old U3 IPs
 
 The MT6795's SSUSB (IP version 0x0) doesn't double-buffer bulk endpoints correctly: with the
 U3 IP's default of two FIFO slots, bulk transfers of more than one packet arrived broken

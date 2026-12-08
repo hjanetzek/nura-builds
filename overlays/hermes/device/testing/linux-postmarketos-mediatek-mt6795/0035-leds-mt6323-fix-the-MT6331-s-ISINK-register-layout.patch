@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Hannes Janetzek <hannes.janetzek@gmail.com>
 Date: Tue, 8 Dec 2026 20:39:22 +0100
-Subject: [PATCH 35/36] leds: mt6323: fix the MT6331's ISINK register layout
+Subject: [PATCH] leds: mt6323: fix the MT6331's ISINK register layout
 
 The MT6331's ISINKx_CON blocks are 10 bytes apart (ISINK0_CON0 0x40c,
 ISINK1_CON0 0x416, ISINK2_CON0 0x420: MediaTek's MT6795 upmu_hw.h), not

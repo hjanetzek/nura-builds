@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Hannes Janetzek <hannes.janetzek@gmail.com>
 Date: Tue, 8 Dec 2026 20:15:42 +0100
-Subject: [PATCH 32/36] iio: adc: add the MediaTek MT6332 AUXADC
+Subject: [PATCH] iio: adc: add the MediaTek MT6332 AUXADC
 
 The MT6332 PMIC's AUXADC (MT6795 phones): battery voltage, current
 sense, VBIF, the battery NTC (BATON), the PMIC's temperature sensor and

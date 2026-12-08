@@ -1,8 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Hannes Janetzek <hannes.janetzek@gmail.com>
 Date: Tue, 8 Dec 2026 20:39:23 +0100
-Subject: [PATCH 36/36] arm64: dts: mediatek: hermes: vibrator and notification
- LED
+Subject: [PATCH] arm64: dts: mediatek: hermes: vibrator and notification LED
 
 The vibrator on the MT6331's VIBR LDO at 3.0 V (downstream vib_vol 6)
 as a regulator-haptic force feedback device; the notification LED's

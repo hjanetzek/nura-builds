@@ -1,8 +1,8 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Hannes Janetzek <hannes.janetzek@gmail.com>
 Date: Tue, 8 Dec 2026 19:54:23 +0100
-Subject: [PATCH 29/36] power: supply: mt6332-charger: USB charger type
- detection (BC1.2)
+Subject: [PATCH] power: supply: mt6332-charger: USB charger type detection
+ (BC1.2)
 
 At boot and at each plug in, the MT6332's BC1.2 circuit tells the port
 type, with D+/D- switched to it in the USB PHY's U2 port

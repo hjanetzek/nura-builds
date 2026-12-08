@@ -1,8 +1,8 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Hannes Janetzek <hannes.janetzek@gmail.com>
 Date: Tue, 8 Dec 2026 05:06:46 +0100
-Subject: [PATCH 23/36] ASoC: mediatek: mt8173-afe: cache the interconnect
- while suspended
+Subject: [PATCH] ASoC: mediatek: mt8173-afe: cache the interconnect while
+ suspended
 
 Mixer controls (the interconnect switches) can be written at any time,
 also while the AFE is runtime suspended with its clocks and power

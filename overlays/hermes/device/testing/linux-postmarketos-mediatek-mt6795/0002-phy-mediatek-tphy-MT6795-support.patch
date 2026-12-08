@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Hannes Janetzek <hannes.janetzek@gmail.com>
 Date: Tue, 8 Dec 2026 02:54:14 +0100
-Subject: [PATCH 02/36] phy: mediatek: tphy: MT6795 support
+Subject: [PATCH] phy: mediatek: tphy: MT6795 support
 
 MT6795 (Helio X10) has the T-PHY v1 of the MT8173 with three differences, found against the
 downstream kernel (ibilux/android_kernel_xiaomi_hermes, mu3d_hal_hw.h, mtk-phy-asic.c):

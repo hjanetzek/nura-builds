@@ -1,7 +1,7 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Hannes Janetzek <hannes.janetzek@gmail.com>
 Date: Tue, 8 Dec 2026 04:26:24 +0100
-Subject: [PATCH 13/36] drm/mediatek: add the MT6795 MMSYS
+Subject: [PATCH] drm/mediatek: add the MT6795 MMSYS
 
 The MT6795 display path is the MT8173 one (ovl0, color0, aal, od,
 rdma0, ufoe, dsi0, pwm0), and mtk-mmsys already uses the MT8173

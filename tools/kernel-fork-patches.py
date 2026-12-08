@@ -9,7 +9,8 @@ this, commit the recipe.
 
 What it does to RECIPE_DIR/APKBUILD:
 - removes the old NNNN-*.patch files of the recipe and writes `git format-patch BASE..BRANCH`
-  (zero commit ids and no signature, so the same commits give the same files)
+  (zero commit ids, no signature, "[PATCH]" without n/m: the same commits give the same files,
+  and a new commit doesn't touch the others)
 - replaces the .patch lines of source= with the new series (other sources stay where they are)
 - sets _fork_branch= and _fork_commit= (the branch's tip: which tree the package was built from)
 - recomputes sha512sums: local files hashed here; downloads (the kernel tarball) keep the sum
@@ -89,7 +90,7 @@ def main():
     for f in os.listdir(a.recipe):
         if re.match(r"^\d{4}-.*\.patch$", f):
             os.remove(os.path.join(a.recipe, f))
-    git(a.tree, "format-patch", "--zero-commit", "--no-signature", "--quiet",
+    git(a.tree, "format-patch", "--zero-commit", "--no-signature", "--no-numbered", "--quiet",
         "-o", os.path.abspath(a.recipe), f"{base}..{tip}")
     patches = sorted(f for f in os.listdir(a.recipe) if re.match(r"^\d{4}-.*\.patch$", f))
     if not patches:
