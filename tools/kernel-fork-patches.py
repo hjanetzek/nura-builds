@@ -1,0 +1,159 @@
+#!/usr/bin/env python3
+"""Refresh a kernel recipe's patch series from a branch of the kernel fork.
+
+The kernel trees live in the fork github.com/hjanetzek/linux, one branch per device and kernel
+release, named after it (linux-xiaomi-hermes-7.3.6: the Redmi Note 2 on v7.3.6; a rebase is a new
+branch). The recipes keep building from kernel.org's tarball (cached, shared by all devices) plus
+the branch's commits as numbered patches, so a kernel update is: push the branch to the fork, run
+this, commit the recipe.
+
+What it does to RECIPE_DIR/APKBUILD:
+- removes the old NNNN-*.patch files of the recipe and writes `git format-patch BASE..BRANCH`
+  (zero commit ids, no signature, "[PATCH]" without n/m: the same commits give the same files,
+  and a new commit doesn't touch the others)
+- replaces the .patch lines of source= with the new series (other sources stay where they are)
+- sets _fork_branch= and _fork_commit= (the branch's tip: which tree the package was built from)
+- recomputes sha512sums: local files hashed here; downloads (the kernel tarball) keep the sum
+  already in the recipe, or take it from another recipe with the same file (--sums-from), or
+  download it once and hash it (a new kernel release: kernel.org's tarball, ~150 MB)
+
+The tip must be on the fork (git ls-remote), so every packaged tree can be found again; --local
+skips that check for a test build of an unpushed branch.
+
+Usage: kernel-fork-patches.py RECIPE_DIR BRANCH [--ref LOCAL_REF] [--base v7.3.6]
+           [--tree ~/src/linux] [--fork https://github.com/hjanetzek/linux] [--local]
+           [--sums-from OTHER/APKBUILD]
+BRANCH is the fork's branch; --ref the same commits in TREE under another name (default BRANCH);
+BASE defaults to the recipe's pkgver as a tag (v<pkgver>); TREE to the current directory.
+"""
+import argparse, hashlib, os, re, subprocess, sys, urllib.request
+
+FORK = "https://github.com/hjanetzek/linux"
+
+
+def git(tree, *args):
+    return subprocess.run(["git", "-C", tree, *args], check=True, capture_output=True,
+                          text=True).stdout.strip()
+
+
+def sha512(path):
+    h = hashlib.sha512()
+    with open(path, "rb") as f:
+        for b in iter(lambda: f.read(1 << 20), b""):
+            h.update(b)
+    return h.hexdigest()
+
+
+def field(s, pattern, what):
+    m = re.search(pattern, s, re.M)
+    if not m:
+        sys.exit(f"no {what} in the recipe")
+    return m.group(1)
+
+
+def block(s, name):
+    """the "..." block of a shell variable: (start, end, content)"""
+    m = re.search(rf'^{name}="(.*?)"', s, re.M | re.S)
+    if not m:
+        sys.exit(f"no {name}= in the recipe")
+    return m.start(1), m.end(1), m.group(1)
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("recipe")
+    ap.add_argument("branch")
+    ap.add_argument("--ref")
+    ap.add_argument("--base")
+    ap.add_argument("--tree", default=".")
+    ap.add_argument("--fork", default=FORK)
+    ap.add_argument("--local", action="store_true")
+    ap.add_argument("--sums-from")
+    a = ap.parse_args()
+
+    apkbuild = os.path.join(a.recipe, "APKBUILD")
+    s = open(apkbuild).read()
+    pkgver = field(s, r"^pkgver=(\S+)", "pkgver=")
+    base = a.base or f"v{pkgver}"
+    tip = git(a.tree, "rev-parse", f"{a.ref or a.branch}^{{commit}}")
+    git(a.tree, "merge-base", "--is-ancestor", base, tip)  # fails if BRANCH isn't on BASE
+
+    if not a.local:
+        remote = subprocess.run(["git", "ls-remote", a.fork, f"refs/heads/{a.branch}"],
+                                check=True, capture_output=True, text=True).stdout.split()
+        if not remote:
+            sys.exit(f"{a.branch} isn't on {a.fork} (push it, or --local for a test build)")
+        if remote[0] != tip:
+            sys.exit(f"{a.fork} {a.branch} is at {remote[0][:12]}, the tree at {tip[:12]}: "
+                     "push (or fetch) first")
+
+    for f in os.listdir(a.recipe):
+        if re.match(r"^\d{4}-.*\.patch$", f):
+            os.remove(os.path.join(a.recipe, f))
+    git(a.tree, "format-patch", "--zero-commit", "--no-signature", "--no-numbered", "--quiet",
+        "-o", os.path.abspath(a.recipe), f"{base}..{tip}")
+    patches = sorted(f for f in os.listdir(a.recipe) if re.match(r"^\d{4}-.*\.patch$", f))
+    if not patches:
+        sys.exit(f"no commits in {base}..{a.branch}")
+
+    # source=: the series where the old one was (or after the first line: the tarball)
+    st, en, src = block(s, "source")
+    def is_patch(l):
+        return re.search(r"\d{4}-.*\.patch\s*$", l)
+    lines = src.split("\n")
+    keep = [l for l in lines if not is_patch(l)]
+    first = next((i for i, l in enumerate(lines) if is_patch(l)), None)
+    if first is not None:
+        at = len([l for l in lines[:first] if not is_patch(l)])
+    else:
+        at = next(i for i, l in enumerate(keep) if l.strip()) + 1
+    keep[at:at] = [f"\t{p}" for p in patches]
+    s = s[:st] + "\n".join(keep) + s[en:]
+
+    for var, val in (("_fork_branch", a.branch), ("_fork_commit", tip)):
+        if re.search(rf"^{var}=", s, re.M):
+            s = re.sub(rf"^{var}=.*$", f"{var}={val}", s, count=1, flags=re.M)
+        else:
+            s = re.sub(r"^(pkgrel=.*)$", rf"\1\n{var}={val}", s, count=1, flags=re.M)
+
+    # sha512sums
+    known = {}
+    for f in [apkbuild] + ([a.sums_from] if a.sums_from else []):
+        t = open(f).read() if f != apkbuild else s
+        m = re.search(r'^sha512sums="(.*?)"', t, re.M | re.S)
+        for l in (m.group(1) if m else "").split("\n"):
+            if l.strip():
+                h, n = l.split(None, 1)
+                known.setdefault(n.strip(), h)
+    pv = {"pkgver": pkgver, "pkgver%%.*": pkgver.split(".")[0]}
+    flavor = field(s, r"^pkgname=linux-(\S+)", "pkgname=linux-*")
+    arch = field(s, r'^arch="?(\w+)', "arch=")
+    sums = []
+    for l in block(s, "source")[2].split("\n"):
+        l = l.strip()
+        if not l:
+            continue
+        l = re.sub(r"\$\{(pkgver%%\.\*|pkgver)\}|\$(pkgver)", lambda m: pv[m.group(1) or m.group(2)], l)
+        l = l.replace("$_config", f"config-{flavor}.{arch}").replace("$_flavor", flavor)
+        name = l.split("::")[0] if "::" in l else os.path.basename(l)
+        local = os.path.join(a.recipe, name)
+        if "://" not in l:
+            sums.append(f"{sha512(local)}  {name}")
+        elif name in known:
+            sums.append(f"{known[name]}  {name}")
+        else:
+            url = l.split("::", 1)[1] if "::" in l else l
+            print(f"downloading {url} for its sha512")
+            h = hashlib.sha512()
+            with urllib.request.urlopen(url) as r:
+                for b in iter(lambda: r.read(1 << 20), b""):
+                    h.update(b)
+            sums.append(f"{h.hexdigest()}  {name}")
+    st, en, _ = block(s, "sha512sums")
+    s = s[:st] + "\n" + "\n".join(sums) + "\n" + s[en:]
+    open(apkbuild, "w").write(s)
+    print(f"{apkbuild}: {len(patches)} patches {base}..{a.branch} ({tip[:12]})")
+
+
+if __name__ == "__main__":
+    main()
