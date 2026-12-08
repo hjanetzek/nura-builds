@@ -1,5 +1,5 @@
 # Xiaomi Redmi Note 2 (targets/hermes.sh, docs/xiaomi-hermes.md): the mainline kernel (kernel.org +
-# the kernel fork's linux-xiaomi-hermes series) with the device package, and the downstream kernel,
+# the kernel fork's linux-xiaomi-hermes-<version> series) with the device package, and the downstream kernel,
 # from overlays/hermes, as .apk files (artifacts apks-hermes-<stage>; packages-hermes-<stage>: the
 # package repository for a local image). Runs on pushes to hermes* branches and by hand; images are
 # built locally.

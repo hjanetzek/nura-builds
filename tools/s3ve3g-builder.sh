@@ -33,7 +33,7 @@ TARGET=${TARGET:-s3ve3g}
 case $TARGET in
 	s3ve3g) device=samsung-s3ve3g hostname=s3neo default_pkgs="linux-postmarketos-qcom-msm8226 device-samsung-s3ve3g" arch=armv7 ;;
 	kminilte) device=samsung-kminilte hostname=s5mini default_pkgs="linux-samsung-kminilte device-samsung-kminilte" arch=armv7 ;;
-	hermes) device=xiaomi-hermes hostname=redmi default_pkgs="linux-xiaomi-hermes device-xiaomi-hermes" arch=aarch64 ;;
+	hermes) device=xiaomi-hermes hostname=redmi default_pkgs="linux-postmarketos-mediatek-mt6795 linux-xiaomi-hermes device-xiaomi-hermes" arch=aarch64 ;;
 	*) echo "unknown TARGET $TARGET" >&2; exit 1 ;;
 esac
 OUT=${OUT:-$here/out/$TARGET/packages}

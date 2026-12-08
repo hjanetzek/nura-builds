@@ -1,6 +1,6 @@
 # Target: Xiaomi Redmi Note 2 (xiaomi-hermes, MediaTek MT6795T, aarch64), see docs/xiaomi-hermes.md.
 # The mainline kernel (linux-postmarketos-mediatek-mt6795: kernel.org + the patch series of the
-# kernel fork's branch linux-xiaomi-hermes, tools/kernel-fork-patches.py) and the device package,
+# kernel fork's branch linux-xiaomi-hermes-7.3.6, tools/kernel-fork-patches.py) and the device package,
 # plus the downstream kernel (3.10) in a stage of its own, from overlays/hermes. Sourced by
 # scripts/*.sh with NURA_ARCH=aarch64; built by .github/workflows/xiaomi-hermes.yml on pushes to
 # hermes* branches. Images are built locally (tools/s3ve3g-builder.sh TARGET=hermes).

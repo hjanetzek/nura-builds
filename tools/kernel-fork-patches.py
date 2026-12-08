@@ -2,9 +2,10 @@
 """Refresh a kernel recipe's patch series from a branch of the kernel fork.
 
 The kernel trees live in the fork github.com/hjanetzek/linux, one branch per device and kernel
-series (linux-xiaomi-hermes: the Redmi Note 2 on v7.3.6). The recipes keep building from
-kernel.org's tarball (cached, shared by all devices) plus the branch's commits as numbered
-patches, so a kernel update is: push the branch to the fork, run this, commit the recipe.
+release, named after it (linux-xiaomi-hermes-7.3.6: the Redmi Note 2 on v7.3.6; a rebase is a new
+branch). The recipes keep building from kernel.org's tarball (cached, shared by all devices) plus
+the branch's commits as numbered patches, so a kernel update is: push the branch to the fork, run
+this, commit the recipe.
 
 What it does to RECIPE_DIR/APKBUILD:
 - removes the old NNNN-*.patch files of the recipe and writes `git format-patch BASE..BRANCH`

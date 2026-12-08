@@ -81,7 +81,7 @@ and `userdata` only; TWRP stays in `recovery` as the way back. Unbrick: mtkclien
   pre-4.4 loop driver) and leeco-x3's ARM64 section-flag patch (its YYLOC patch is in this tree
   already). Builds Image.gz-dtb (DTB "hermes"), which downstreamkernel_package installs as vmlinuz.
 - **linux-postmarketos-mediatek-mt6795** (mainline 7.3.6): kernel.org's tarball plus the bring-up
-  series of the kernel fork, <https://github.com/hjanetzek/linux> branch `linux-xiaomi-hermes`
+  series of the kernel fork, <https://github.com/hjanetzek/linux> branch `linux-xiaomi-hermes-7.3.6`
   (developed in `~/bastel/github/linux-mt6795`, branch `mt6795-hermes-smp`), as numbered patches;
   `_fork_branch`/`_fork_commit` in the APKBUILD name the tree. Config: the bring-up's working config
   (clang, LLVM=1; command line built in with CMDLINE_FORCE). The kernel in the boot image is
@@ -90,11 +90,12 @@ and `userdata` only; TWRP stays in `recovery` as the way back. Unbrick: mtkclien
   Kernel update: push the branch to the fork, then
 
       tools/kernel-fork-patches.py overlays/hermes/device/testing/linux-postmarketos-mediatek-mt6795 \
-          linux-xiaomi-hermes --ref mt6795-hermes-smp --tree ~/bastel/github/linux-mt6795
+          linux-xiaomi-hermes-7.3.6 --ref mt6795-hermes-smp --tree ~/bastel/github/linux-mt6795
 
   (rewrites the patches, source=, sha512sums, `_fork_commit`; it refuses a tip that isn't on the
-  fork, `--local` for a test build), raise pkgrel and commit. A new kernel series: rebase onto the
-  new tag in a new fork branch, set pkgver, run the tool with that branch.
+  fork, `--local` for a test build), raise pkgrel and commit. Fork branches carry the kernel
+  release they're based on (`linux-<device>-<version>`): a rebase onto a newer release is a new
+  branch (old ones stay, so older recipes still resolve); set pkgver, run the tool with it.
 - **device-xiaomi-hermes**: the offsets above (base 0x40000000), fastboot, rootfs to `userdata`,
   gzip initramfs (the 3.10 kernel has no zstd), `kernel-cmdline.conf` with bootopt, DHCP on rndis0
   (unudhcpd, as the S5 mini's: the Android gadget's interface is rndis0). Two kernel subpackages,
