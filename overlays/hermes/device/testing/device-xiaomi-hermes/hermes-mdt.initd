@@ -1,0 +1,73 @@
+#!/sbin/openrc-run
+# Xiaomi Redmi Note 2: MicroDexed-touch as the session (/usr/bin/hermes-mdt, on the display with
+# MDT's DRM backend, through PipeWire's JACK; settings in /etc/conf.d/hermes-mdt). Not started
+# by default: "rc-update add hermes-mdt default" makes it the phone's session. Mainline kernel.
+
+description="MicroDexed-touch session (DRM, PipeWire/JACK)"
+supervisor=supervise-daemon
+command=/usr/bin/hermes-mdt
+respawn_delay=5
+respawn_max=5
+
+# the phone's user (postmarketOS: uid 10000), with its groups (audio, video, input)
+: "${MDT_USER:=$(getent passwd 10000 | cut -d: -f1)}"
+command_user="$MDT_USER"
+
+_policy=/sys/devices/system/cpu/cpufreq/policy0
+_bl() { ls -d /sys/class/backlight/* 2>/dev/null | head -n 1; }
+
+depend() {
+	after hermes-powerkey udev-settle
+}
+
+start_pre() {
+	if ! command -v microdexed-touch >/dev/null; then
+		eerror "microdexed-touch isn't installed"
+		return 1
+	fi
+	if [ -z "$MDT_USER" ]; then
+		eerror "no user for MicroDexed-touch (MDT_USER in /etc/conf.d/hermes-mdt)"
+		return 1
+	fi
+	local home bl
+	home=$(getent passwd "$MDT_USER" | cut -d: -f6)
+	export HOME="$home" USER="$MDT_USER" LOGNAME="$MDT_USER"
+	export XDG_RUNTIME_DIR="/tmp/runtime-$MDT_USER"
+	checkpath -d -m 0700 -o "$MDT_USER" "$XDG_RUNTIME_DIR"
+	# the CPU clock fixed for the audio (all 8 cores share one policy)
+	if [ -w "$_policy/scaling_governor" ]; then
+		cat "$_policy/scaling_governor" > /run/hermes-mdt.governor
+		echo "${MDT_GOVERNOR:-performance}" > "$_policy/scaling_governor"
+	fi
+	# with the display: the screen on at the session's brightness
+	case " ${MDT_ARGS:-} " in
+	*" --headless "*) ;;
+	*)
+		bl=$(_bl)
+		if [ -n "$bl" ]; then
+			echo "${MDT_BRIGHTNESS:-64}" > "$bl/brightness"
+			echo 0 > "$bl/bl_power"
+		fi
+		;;
+	esac
+}
+
+stop_post() {
+	# what the launcher started besides MDT: the key relay, PipeWire and WirePlumber (waited for up
+	# to 10 s, then killed; MDT itself ignores SIGTERM)
+	local i=0 p
+	_mdt_pids() { pgrep -x mdt; pgrep -x wireplumber; pgrep -x pipewire; }
+	for p in $(pgrep -f 'python3 (/usr)?/bin/hermes-mdt-keys') $(pgrep -x mdt); do
+		kill -9 "$p" 2>/dev/null
+	done
+	for p in $(_mdt_pids); do kill "$p" 2>/dev/null; done
+	while [ -n "$(_mdt_pids)" ] && [ $i -lt 20 ]; do
+		sleep 0.5; i=$((i + 1))
+	done
+	for p in $(_mdt_pids); do kill -9 "$p" 2>/dev/null; done
+	if [ -f /run/hermes-mdt.governor ] && [ -w "$_policy/scaling_governor" ]; then
+		cat /run/hermes-mdt.governor > "$_policy/scaling_governor"
+		rm -f /run/hermes-mdt.governor
+	fi
+	return 0
+}

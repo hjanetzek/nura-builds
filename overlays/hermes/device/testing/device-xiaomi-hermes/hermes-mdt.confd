@@ -1,0 +1,21 @@
+# Xiaomi Redmi Note 2: MicroDexed-touch as the session (hermes-mdt)
+# the user MDT runs as (default: the phone's user, uid 10000)
+#MDT_USER=user
+# PipeWire and MDT's audio threads: real-time priority and locked memory
+rc_ulimit="-r 95 -l unlimited"
+# the CPU governor while the session runs (schedutil clocks down to 1482 MHz with MDT's light
+# load and the audio threads' share doubles; restored when the service stops)
+#MDT_GOVERNOR=performance
+# the backlight while the session runs (0-255; mainline doesn't charge beyond LK's 450 mA: a
+# bright panel and full load drain the battery even on USB)
+#MDT_BRIGHTNESS=64
+# settings read by the launcher (see /usr/bin/hermes-mdt)
+# the options (default "--audio --display drm --rotate $MDT_ROTATE"; "--headless --audio": no display)
+#export MDT_ARGS="--audio --display drm --rotate 90"
+# the panel rotation of MDT's landscape UI (90: as tested; 270, 0, 180)
+#export MDT_ROTATE=90
+# the period/quantum in frames (default 128 = 2.7 ms, MDT's audio block; multiples of 128 fit it
+# without buffering: 256; 64 needs an MDT built with 64-frame blocks)
+#export JACK_PERIOD=128
+# MDT's audio threads
+#export MDT_THREADS=3

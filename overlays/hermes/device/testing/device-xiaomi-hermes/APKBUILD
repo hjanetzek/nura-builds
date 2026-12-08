@@ -24,6 +24,7 @@ depends="
 	linux-xiaomi-hermes
 	mkbootimg
 	unudhcpd-openrc
+	pipewire-jack
 "
 makedepends="devicepkg-dev"
 install="$pkgname.post-install"
@@ -34,6 +35,13 @@ source="
 	hermes-printk.conf
 	ucm-mt6795-mt6331.conf
 	ucm-mt6795-mt6331-HiFi.conf
+	hermes-powerkey.sh
+	hermes-powerkey.initd
+	hermes-powerkey-logind.conf
+	hermes-mdt.sh
+	hermes-mdt.initd
+	hermes-mdt.confd
+	hermes-mdt-keys.py
 	"
 
 build() {
@@ -51,6 +59,22 @@ package() {
 		"$pkgdir"/usr/share/alsa/ucm2/conf.d/mt6795-mt6331/mt6795-mt6331.conf
 	install -Dm644 "$srcdir"/ucm-mt6795-mt6331-HiFi.conf \
 		"$pkgdir"/usr/share/alsa/ucm2/MediaTek/mt6795-mt6331/HiFi.conf
+	# mainline: the power key switches the screen (5 min timeout; held: reboot, power off), in the
+	# default runlevel (post-install; it doesn't start under the downstream kernel); logind
+	# ignores the key
+	install -Dm755 "$srcdir"/hermes-powerkey.sh "$pkgdir"/usr/bin/hermes-powerkey
+	install -Dm755 "$srcdir"/hermes-powerkey.initd "$pkgdir"/etc/init.d/hermes-powerkey
+	install -Dm644 "$srcdir"/hermes-powerkey-logind.conf \
+		"$pkgdir"/etc/elogind/logind.conf.d/50-hermes-powerkey.conf
+	install -Dm644 "$srcdir"/hermes-powerkey-logind.conf \
+		"$pkgdir"/etc/systemd/logind.conf.d/50-hermes-powerkey.conf
+	# mainline: MicroDexed-touch as the phone's session (hermes-mdt, OpenRC, not enabled by
+	# default: "rc-update add hermes-mdt default"; microdexed-touch isn't a dependency), with the
+	# keys relayed to its control port (hermes-mdt-keys, python3)
+	install -Dm755 "$srcdir"/hermes-mdt.sh "$pkgdir"/usr/bin/hermes-mdt
+	install -Dm755 "$srcdir"/hermes-mdt-keys.py "$pkgdir"/usr/bin/hermes-mdt-keys
+	install -Dm755 "$srcdir"/hermes-mdt.initd "$pkgdir"/etc/init.d/hermes-mdt
+	install -Dm644 "$srcdir"/hermes-mdt.confd "$pkgdir"/etc/conf.d/hermes-mdt
 }
 
 sha512sums="
@@ -60,4 +84,11 @@ sha512sums="
 725e62a1a9a9cf4991b62dd770e4c1ec8fa29ec05cf09482f2b50b46edc2a8003df6d1ea6b23be0fcfae8802d1f8c71f08d0cdc4a9a5925846c9e51afd6ae4ab  hermes-printk.conf
 34f320a8094f36752c345e85b552de3ed9a42464a34f21b213be76c2db03469e0bc286a5595ccdde5a9a9fbaf65a58245b728a858df7254005655d344c86e87d  ucm-mt6795-mt6331.conf
 972e5681c8454340e429b6465977d80a8df7d43c27850381d4b33952375501c606fe33f2742227cedb7cf0de7c44d5db9de6904a0917c099dadc758537ceb1a3  ucm-mt6795-mt6331-HiFi.conf
+f84c1cc5f42dc37a75dc63f4b50294160d3a04cdce04af7c658f36c1f4a4240cf65e86355128848e93daa2beaf2ee0416722f22f42da4b9cf8912ed955a8ef93  hermes-powerkey.sh
+07ced7ff3828e58db85bba4468caa60198b92dcf80babbff9bee1f22b1240756ad0276382760b301191d2d2ef33739fc8e653f306abdb4f34ac322134c3b9a50  hermes-powerkey.initd
+93f05f0874842e837525cfac50c10236df275e264f119ca0ba428810e548bf61144afe543635ed63780854ee7a1a978c2d15e270a8f850406f72ddb4e7741d6d  hermes-powerkey-logind.conf
+182b602e1c3126429a9144d29447e49b55f48e5a2f2f7487c351a1dfbdf856e9717bba89db804b1d75258f74b0d0ff2441013208a5f1845b8a668cf2fae1c108  hermes-mdt.sh
+cd5e0e3a0ab5ef86253103ade24e4be61c2831e6187494ff99b1c6e8a9aced8f2624c6cc96df5671167e49e039dc904e92801959e2f326816ed790fb24e2d781  hermes-mdt.initd
+1e7e635e0f9e112659aecb7d44ed91012bdb4c79753539e7301cd8cb8ab2c61ccd78806714758f37af9a5c50ddee8172dc824ab7a7a7081bb1b969c5c018c61a  hermes-mdt.confd
+1e1abe71d4ef3f9ea65af6c32a8bb9f5da117ce91bb28dcaa481a7408e898728179989320cd0499fecffcb97684ca1c381c4933c99c760dc9a0aef27c90a7e05  hermes-mdt-keys.py
 "

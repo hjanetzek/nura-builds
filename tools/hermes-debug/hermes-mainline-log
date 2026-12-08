@@ -19,7 +19,8 @@ start() {
 	# gadget reconfiguration (debug): after the register replay
 	[ -f /etc/hermes-mainline-gadget ] && ( sleep 20; sh /usr/local/bin/hermes-gadget.sh ) >/dev/null 2>&1 &
 	# the power key reboots (warm)
-	python3 /usr/local/bin/hermes-powerkey.py >/dev/null 2>&1 &
+	# (unless the device package's hermes-powerkey has the key: screen, reboot, power off)
+	[ -x /usr/bin/hermes-powerkey ] || python3 /usr/local/bin/hermes-powerkey.py >/dev/null 2>&1 &
 	t=$(cat /etc/hermes-mainline-autoreboot 2>/dev/null || echo 120)
 	if [ "$t" -gt 0 ] 2>/dev/null; then
 		( sleep "$t"; echo "hermes-mainline-log: auto reboot after $t s" > /dev/kmsg; dmesg > "$f"; sync; reboot ) >/dev/null 2>&1 &
