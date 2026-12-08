@@ -14,8 +14,8 @@ What it does to RECIPE_DIR/APKBUILD:
 - replaces the .patch lines of source= with the new series (other sources stay where they are)
 - sets _fork_branch= and _fork_commit= (the branch's tip: which tree the package was built from)
 - recomputes sha512sums: local files hashed here; downloads (the kernel tarball) keep the sum
-  already in the recipe, or take it from --tarball-sum / another recipe with the same file
-  (--sums-from)
+  already in the recipe, or take it from another recipe with the same file (--sums-from), or
+  download it once and hash it (a new kernel release: kernel.org's tarball, ~150 MB)
 
 The tip must be on the fork (git ls-remote), so every packaged tree can be found again; --local
 skips that check for a test build of an unpushed branch.
@@ -26,7 +26,7 @@ Usage: kernel-fork-patches.py RECIPE_DIR BRANCH [--ref LOCAL_REF] [--base v7.3.6
 BRANCH is the fork's branch; --ref the same commits in TREE under another name (default BRANCH);
 BASE defaults to the recipe's pkgver as a tag (v<pkgver>); TREE to the current directory.
 """
-import argparse, hashlib, os, re, subprocess, sys
+import argparse, hashlib, os, re, subprocess, sys, urllib.request
 
 FORK = "https://github.com/hjanetzek/linux"
 
@@ -142,7 +142,13 @@ def main():
         elif name in known:
             sums.append(f"{known[name]}  {name}")
         else:
-            sys.exit(f"no sha512 for {name}: pass --sums-from a recipe that has it")
+            url = l.split("::", 1)[1] if "::" in l else l
+            print(f"downloading {url} for its sha512")
+            h = hashlib.sha512()
+            with urllib.request.urlopen(url) as r:
+                for b in iter(lambda: r.read(1 << 20), b""):
+                    h.update(b)
+            sums.append(f"{h.hexdigest()}  {name}")
     st, en, _ = block(s, "sha512sums")
     s = s[:st] + "\n" + "\n".join(sums) + "\n" + s[en:]
     open(apkbuild, "w").write(s)
