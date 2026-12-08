@@ -13,9 +13,11 @@ start() {
 	# registers to compare with the downstream kernel (regdump.py: 32-bit reads, /dev/mem mmap)
 	[ -f /etc/hermes-mainline-regs ] && ( sleep 5; python3 /usr/local/bin/regdump.py $(cat /etc/hermes-mainline-regs) > /var/log/mainline-regs.txt 2>&1; sync ) >/dev/null 2>&1 &
 	# PMIC registers (regmap debugfs of the PMIC wrapper): /etc/hermes-mainline-pmic, hex addresses
-	[ -f /etc/hermes-mainline-pmic ] && ( sleep 5; mount -t debugfs none /sys/kernel/debug 2>/dev/null; for d in /sys/kernel/debug/regmap/*pwrap*; do ls $d; for a in $(cat /etc/hermes-mainline-pmic); do grep "^0*$a:" $d/registers; done; done > /var/log/mainline-pmic.txt 2>&1; sync ) >/dev/null 2>&1 &
+	[ -f /etc/hermes-mainline-pmic ] && ( sleep 5; mount -t debugfs none /sys/kernel/debug 2>/dev/null; for d in /sys/kernel/debug/regmap/*pwrap*; do ls $d; for a in $(cat /etc/hermes-mainline-pmic); do grep "^0*$a:" $d/registers; done; cat $d/registers > /var/log/mainline-pmic-all.txt; done > /var/log/mainline-pmic.txt 2>&1; sync ) >/dev/null 2>&1 &
 	# register replay (debug): /etc/hermes-mainline-replay
 	[ -f /etc/hermes-mainline-replay ] && ( sleep 8; python3 /usr/local/bin/hermes-replay.py ) >/dev/null 2>&1 &
+	# gadget reconfiguration (debug): after the register replay
+	[ -f /etc/hermes-mainline-gadget ] && ( sleep 20; sh /usr/local/bin/hermes-gadget.sh ) >/dev/null 2>&1 &
 	# the power key reboots (warm)
 	python3 /usr/local/bin/hermes-powerkey.py >/dev/null 2>&1 &
 	t=$(cat /etc/hermes-mainline-autoreboot 2>/dev/null || echo 120)

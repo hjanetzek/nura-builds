@@ -20,4 +20,11 @@ for line in open('/etc/hermes-mainline-replay'):
     new = struct.unpack('<I', m[o:o + 4])[0]
     m.close()
     log('%s: %08x <- %08x (was %08x, now %08x)' % (line.split('#', 1)[1].strip() if '#' in line else '', addr, val, old, new))
+    time.sleep(0.5)
+    w = []
+    for wa in (0x11280710, 0x11280718, 0x1127340c):	# IP_PW_STS1, OTG_STS, DEVICE_CONTROL
+        m = mmap.mmap(fd, 0x1000, mmap.MAP_SHARED, mmap.PROT_READ, offset=wa & ~0xfff)
+        w.append('%08x=%08x' % (wa, struct.unpack('<I', m[wa & 0xfff:(wa & 0xfff) + 4])[0]))
+        m.close()
+    log('  watch ' + ' '.join(w))
 log('done')
