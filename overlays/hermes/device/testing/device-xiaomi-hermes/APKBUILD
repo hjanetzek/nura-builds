@@ -1,6 +1,9 @@
 # nura-builds overlay (overlays/hermes, tools/s3ve3g-builder.sh TARGET=hermes, docs/xiaomi-hermes.md):
-# the Xiaomi Redmi Note 2 (hermes, MediaTek MT6795T) with its downstream kernel, modelled on pmaports'
-# archived device-leeco-x3 (the same SoC); DHCP on rndis0 (unudhcpd) as the S5 mini's. Bring-up: no
+# the Xiaomi Redmi Note 2 (hermes, MediaTek MT6795T), modelled on pmaports' archived device-leeco-x3
+# (the same SoC); DHCP on rndis0 (unudhcpd) as the S5 mini's. Two kernels, chosen at pmbootstrap init
+# (the S5 mini's scheme): kernel-downstream (linux-xiaomi-hermes, 3.10) and kernel-mainline
+# (linux-postmarketos-mediatek-mt6795, 7.3 from the kernel fork) with the mainline-only parts
+# (sound card UCM, power key, MicroDexed-touch session). Bring-up: no
 # boot splash (postmarketos-base-nosplash) and loglevel=8 after postmarketos-base's "quiet"
 # (kernel-cmdline.conf): the kernel's messages on the screen instead of a black one; once up, only
 # warnings on the console (sysctl kernel.printk) and Terminus 16x32 (consolefont, post-install)
@@ -9,7 +12,7 @@ maintainer=""
 pkgname=device-xiaomi-hermes
 pkgdesc="Xiaomi Redmi Note 2"
 pkgver=1
-pkgrel=3
+pkgrel=4
 url="https://postmarketos.org"
 license="MIT"
 arch="aarch64"
@@ -21,13 +24,15 @@ depends="
 	postmarketos-base-downstream-disable-udev-v4l
 	postmarketos-base-nosplash
 	font-terminus
-	linux-xiaomi-hermes
 	mkbootimg
 	unudhcpd-openrc
-	pipewire-jack
 "
 makedepends="devicepkg-dev"
-install="$pkgname.post-install"
+subpackages="
+	$pkgname-kernel-downstream:kernel_downstream
+	$pkgname-kernel-mainline:kernel_mainline
+"
+install="$pkgname.post-install $pkgname-kernel-mainline.post-install"
 source="
 	deviceinfo
 	kernel-cmdline.conf
@@ -54,31 +59,43 @@ package() {
 	mkdir -p "$pkgdir"/etc/init.d
 	ln -s unudhcpd "$pkgdir"/etc/init.d/unudhcpd.rndis0
 	install -Dm644 "$srcdir"/hermes-printk.conf "$pkgdir"/etc/sysctl.d/50-xiaomi-hermes-printk.conf
+}
+
+kernel_downstream() {
+	pkgdesc="Downstream kernel (3.10, ibilux' LineageOS tree)"
+	depends="linux-xiaomi-hermes"
+	devicepkg_subpackage_kernel $startdir $pkgname $subpkgname
+}
+
+kernel_mainline() {
+	pkgdesc="Mainline kernel (7.3, bring-up: eMMC, SMP, cpufreq, thermal, USB, display, touch, audio, charger, RTC, keys)"
+	depends="linux-postmarketos-mediatek-mt6795 alsa-ucm-conf alsa-utils pipewire-jack"
+	devicepkg_subpackage_kernel $startdir $pkgname $subpkgname
 	# ALSA UCM for the mainline kernel's sound card (MT6795 AFE + MT6331 codec)
 	install -Dm644 "$srcdir"/ucm-mt6795-mt6331.conf \
-		"$pkgdir"/usr/share/alsa/ucm2/conf.d/mt6795-mt6331/mt6795-mt6331.conf
+		"$subpkgdir"/usr/share/alsa/ucm2/conf.d/mt6795-mt6331/mt6795-mt6331.conf
 	install -Dm644 "$srcdir"/ucm-mt6795-mt6331-HiFi.conf \
-		"$pkgdir"/usr/share/alsa/ucm2/MediaTek/mt6795-mt6331/HiFi.conf
+		"$subpkgdir"/usr/share/alsa/ucm2/MediaTek/mt6795-mt6331/HiFi.conf
 	# mainline: the power key switches the screen (5 min timeout; held: reboot, power off), in the
 	# default runlevel (post-install; it doesn't start under the downstream kernel); logind
 	# ignores the key
-	install -Dm755 "$srcdir"/hermes-powerkey.sh "$pkgdir"/usr/bin/hermes-powerkey
-	install -Dm755 "$srcdir"/hermes-powerkey.initd "$pkgdir"/etc/init.d/hermes-powerkey
+	install -Dm755 "$srcdir"/hermes-powerkey.sh "$subpkgdir"/usr/bin/hermes-powerkey
+	install -Dm755 "$srcdir"/hermes-powerkey.initd "$subpkgdir"/etc/init.d/hermes-powerkey
 	install -Dm644 "$srcdir"/hermes-powerkey-logind.conf \
-		"$pkgdir"/etc/elogind/logind.conf.d/50-hermes-powerkey.conf
+		"$subpkgdir"/etc/elogind/logind.conf.d/50-hermes-powerkey.conf
 	install -Dm644 "$srcdir"/hermes-powerkey-logind.conf \
-		"$pkgdir"/etc/systemd/logind.conf.d/50-hermes-powerkey.conf
+		"$subpkgdir"/etc/systemd/logind.conf.d/50-hermes-powerkey.conf
 	# mainline: MicroDexed-touch as the phone's session (hermes-mdt, OpenRC, not enabled by
 	# default: "rc-update add hermes-mdt default"; microdexed-touch isn't a dependency), with the
 	# keys relayed to its control port (hermes-mdt-keys, python3)
-	install -Dm755 "$srcdir"/hermes-mdt.sh "$pkgdir"/usr/bin/hermes-mdt
-	install -Dm755 "$srcdir"/hermes-mdt-keys.py "$pkgdir"/usr/bin/hermes-mdt-keys
-	install -Dm755 "$srcdir"/hermes-mdt.initd "$pkgdir"/etc/init.d/hermes-mdt
-	install -Dm644 "$srcdir"/hermes-mdt.confd "$pkgdir"/etc/conf.d/hermes-mdt
+	install -Dm755 "$srcdir"/hermes-mdt.sh "$subpkgdir"/usr/bin/hermes-mdt
+	install -Dm755 "$srcdir"/hermes-mdt-keys.py "$subpkgdir"/usr/bin/hermes-mdt-keys
+	install -Dm755 "$srcdir"/hermes-mdt.initd "$subpkgdir"/etc/init.d/hermes-mdt
+	install -Dm644 "$srcdir"/hermes-mdt.confd "$subpkgdir"/etc/conf.d/hermes-mdt
 }
 
 sha512sums="
-8702f884e75ff8c808b048ac05890602943bd965d072721dca2f56c92c42f848bb797d0a624d162467da79808cd19f9bf4c20c6a3d4d8187467981d442724cfb  deviceinfo
+3a109d9b5d15d76b8bd1b08bef03eb7a3b8044df072084d0cde5da500621a44b2c698885315de7601628dd9ec6bb1e5cf9f5e22c40d9d59607af75fd2d98bd37  deviceinfo
 1574898a6ec16f0c738fa61c4523c78fed68c27b19d00b5a703f677acc38eafcf1dcb40f9158627a2f35e26681ca1a18ea45d0c23bae7bc72075af33c629c4e1  kernel-cmdline.conf
 8b754637a0a4733c30d4a874ab4bd08a59fb58df4b66b339dd71cbb25912d0899cab73fc2f8b3c432f9b77f66d3824e161aef60710b8e703c94a1aaf3bc8a7c7  unudhcpd.rndis0.confd
 725e62a1a9a9cf4991b62dd770e4c1ec8fa29ec05cf09482f2b50b46edc2a8003df6d1ea6b23be0fcfae8802d1f8c71f08d0cdc4a9a5925846c9e51afd6ae4ab  hermes-printk.conf

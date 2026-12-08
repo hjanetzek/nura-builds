@@ -7,6 +7,4 @@ if [ -f "$f" ]; then
 	sed -i 's|^consolefont=.*|consolefont="/usr/share/consolefonts/ter-132b.psf.gz"|' "$f"
 fi
 rc-update -q add consolefont boot 2>/dev/null || true
-# mainline: the power key and the screen timeout (the service does nothing under downstream)
-rc-update -q add hermes-powerkey default 2>/dev/null || true
 exit 0

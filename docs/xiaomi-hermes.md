@@ -80,9 +80,30 @@ and `userdata` only; TWRP stays in `recovery` as the way back. Unbrick: mtkclien
   driver without O_DIRECT (from overlays/kminilte: postmarketOS' `losetup --direct-io=on` on a
   pre-4.4 loop driver) and leeco-x3's ARM64 section-flag patch (its YYLOC patch is in this tree
   already). Builds Image.gz-dtb (DTB "hermes"), which downstreamkernel_package installs as vmlinuz.
+- **linux-postmarketos-mediatek-mt6795** (mainline 7.3.6): kernel.org's tarball plus the bring-up
+  series of the kernel fork, <https://github.com/hjanetzek/linux> branch `linux-xiaomi-hermes`
+  (developed in `~/bastel/github/linux-mt6795`, branch `mt6795-hermes-smp`), as numbered patches;
+  `_fork_branch`/`_fork_commit` in the APKBUILD name the tree. Config: the bring-up's working config
+  (clang, LLVM=1; command line built in with CMDLINE_FORCE). The kernel in the boot image is
+  `hermes-bootshim.sh`'s stub + Image, gzipped, with the DTB appended (/boot/vmlinuz): LK loads
+  it at 0x40080000, the stub moves the Image to a 2 MB aligned address (`bootshim.S`).
+  Kernel update: push the branch to the fork, then
+
+      tools/kernel-fork-patches.py overlays/hermes/device/testing/linux-postmarketos-mediatek-mt6795 \
+          linux-xiaomi-hermes --ref mt6795-hermes-smp --tree ~/bastel/github/linux-mt6795
+
+  (rewrites the patches, source=, sha512sums, `_fork_commit`; it refuses a tip that isn't on the
+  fork, `--local` for a test build), raise pkgrel and commit. A new kernel series: rebase onto the
+  new tag in a new fork branch, set pkgver, run the tool with that branch.
 - **device-xiaomi-hermes**: the offsets above (base 0x40000000), fastboot, rootfs to `userdata`,
   gzip initramfs (the 3.10 kernel has no zstd), `kernel-cmdline.conf` with bootopt, DHCP on rndis0
-  (unudhcpd, as the S5 mini's: the Android gadget's interface is rndis0).
+  (unudhcpd, as the S5 mini's: the Android gadget's interface is rndis0). Two kernel subpackages,
+  chosen at `pmbootstrap init`: `kernel-downstream` (linux-xiaomi-hermes) and `kernel-mainline`
+  (linux-postmarketos-mediatek-mt6795 with the sound card's UCM, hermes-powerkey, the hermes-mdt
+  session, alsa-utils, pipewire-jack).
+- **CI**: `.github/workflows/xiaomi-hermes.yml` (`targets/hermes.sh`) builds both kernels and the
+  device package on pushes to `hermes*` branches; the .apk files are the run's artifacts
+  (`apks-hermes-kernel`, `apks-hermes-downstream`).
 
 ## Build, flash
 

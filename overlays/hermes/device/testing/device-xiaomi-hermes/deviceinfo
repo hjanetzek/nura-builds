@@ -1,7 +1,9 @@
 # Reference: <https://postmarketos.org/deviceinfo>
 # Please use double quotes only. You can source this file in shell scripts.
-# nura-builds (overlays/hermes, docs/xiaomi-hermes.md): the Xiaomi Redmi Note 2 with its downstream
-# kernel (linux-xiaomi-hermes, 3.10); modelled on pmaports' archived device-leeco-x3 (the same MT6795)
+# nura-builds (overlays/hermes, docs/xiaomi-hermes.md): the Xiaomi Redmi Note 2; the kernels:
+# linux-xiaomi-hermes (downstream 3.10) or linux-postmarketos-mediatek-mt6795 (mainline 7.3), both
+# installing /boot/vmlinuz as gzip + appended DTB (mainline: with its boot shim in front, see its
+# APKBUILD); modelled on pmaports' archived device-leeco-x3 (the same MT6795)
 
 deviceinfo_format_version="0"
 deviceinfo_name="Xiaomi Redmi Note 2"
