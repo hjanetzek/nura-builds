@@ -22,6 +22,23 @@ if [ -n "$seed" ]; then
 	"$(resolve "$seed")" "$CFG"
 fi
 
+# The overlays' local sources against their sha512sums, in the checkout and in pmaports' copy
+# (pmbootstrap builds from the copy): a mismatch shows before abuild's "FAILED"
+if [ -s "$NURA_WORK/nura-overlays" ]; then
+	while read -r dir; do
+		for root in "$here/$OVERLAY" "$PMAPORTS"; do
+			[ -f "$root/$dir/APKBUILD" ] || continue
+			(cd "$root/$dir" && awk '/^sha512sums="/{f=1;next} f&&/^"/{f=0} f' APKBUILD |
+				while read -r sum name; do
+					[ -f "$name" ] || continue
+					[ "$(sha512sum < "$name" | cut -d' ' -f1)" = "$sum" ] && continue
+					echo "checksum mismatch: $root/$dir/$name ($(wc -c < "$name") bytes)"
+					[ "$root" = "$PMAPORTS" ] && diff "$here/$OVERLAY/$dir/$name" "$name" | head -20
+				done)
+		done
+	done < "$NURA_WORK/nura-overlays"
+fi
+
 status=0
 eval "keepgoing=\${KEEPGOING_${stage}_$ARCH:-\${KEEPGOING_$stage:-}}"
 failed=$(mktemp)
