@@ -6,6 +6,9 @@
 #                                      the hermes DTB; LK gets only bootopt=, the kernel has its
 #                                      command line built in: CMDLINE_FORCE)
 #   tools/hermes-mainline.sh flash N   write it to boot from TWRP (adb), check, reboot
+#   tools/hermes-mainline.sh sshflash N  the same over SSH from a running mainline (USB networking:
+#                                      user@172.16.42.1, sudo password in PASSWORD_FILE), then wait
+#                                      for the new kernel's SSH and print uname
 #   tools/hermes-mainline.sh read N    wait for TWRP, read 0xbd900000 + 1 MiB: earlycon=ramcon's page
 #                                      and the ramoops zones -> ramlog-N.bin, mainline-N-*.txt
 #
@@ -39,6 +42,18 @@ flash)
 	adb push -q "$OUT/boot-mainline-$N.img" /tmp/b.img
 	adb shell 'dd if=/tmp/b.img of=/dev/block/mmcblk0p7 bs=1048576 2>/dev/null; sync; [ "$(head -c $(stat -c %s /tmp/b.img) /dev/block/mmcblk0p7 | md5sum | cut -c1-32)" = "$(md5sum /tmp/b.img | cut -c1-32)" ] && echo boot MD5-OK && reboot'
 	date +%T
+	;;
+sshflash)
+	KH=${KH:-$HOME/bastel/github/nura-builds/out/hermes/hermes_known_hosts}
+	PASSWORD_FILE=${PASSWORD_FILE:-$(dirname "$0")/../out/hermes/user-password.txt}
+	ph() { ssh -o BatchMode=yes -o ConnectTimeout=5 -o UserKnownHostsFile="$KH" user@172.16.42.1 "$@"; }
+	pw=$(cat "$PASSWORD_FILE")
+	ph 'cat > /tmp/b.img' < "$OUT/boot-mainline-$N.img"
+	ph "echo '$pw' | sudo -S -p '' sh -c 'dd if=/tmp/b.img of=/dev/mmcblk0p7 bs=1048576 conv=fsync 2>/dev/null; sync; [ \"\$(head -c \$(stat -c %s /tmp/b.img) /dev/mmcblk0p7 | md5sum)\" = \"\$(md5sum < /tmp/b.img)\" ] && echo boot MD5-OK && reboot'" || true
+	date +%T
+	sleep 15
+	i=0; until ph true 2>/dev/null; do i=$((i + 1)); [ $i -gt 90 ] && { echo "no SSH after reboot"; exit 1; }; sleep 2; done
+	ph 'uname -rv; uptime'
 	;;
 read)
 	until adb devices 2>/dev/null | grep -q 'recovery$'; do sleep 1; done
