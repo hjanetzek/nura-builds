@@ -22,21 +22,11 @@ if [ -n "$seed" ]; then
 	"$(resolve "$seed")" "$CFG"
 fi
 
-# The overlays' local sources against their sha512sums, in the checkout and in pmaports' copy
-# (pmbootstrap builds from the copy): a mismatch shows before abuild's "FAILED"
+# The overlays' local sources against their sha512sums, by position as abuild compares them, in
+# pmaports' copy (pmbootstrap builds from it): scripts/check-sums.py; a report, the build decides
 if [ -s "$NURA_WORK/nura-overlays" ]; then
-	while read -r dir; do
-		for root in "$here/$OVERLAY" "$PMAPORTS"; do
-			[ -f "$root/$dir/APKBUILD" ] || continue
-			(cd "$root/$dir" && awk '/^sha512sums="/{f=1;next} f&&/^"/{f=0} f' APKBUILD |
-				while read -r sum name; do
-					[ -f "$name" ] || continue
-					[ "$(sha512sum < "$name" | cut -d' ' -f1)" = "$sum" ] && continue
-					echo "checksum mismatch: $root/$dir/$name ($(wc -c < "$name") bytes)"
-					[ "$root" = "$PMAPORTS" ] && diff "$here/$OVERLAY/$dir/$name" "$name" | head -20
-				done)
-		done
-	done < "$NURA_WORK/nura-overlays"
+	# shellcheck disable=SC2046 # a list of directories
+	python3 "$here/scripts/check-sums.py" $(sed "s|^|$PMAPORTS/|" "$NURA_WORK/nura-overlays") || true
 fi
 
 status=0
