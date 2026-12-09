@@ -1,10 +1,10 @@
 #!/sbin/openrc-run
 # Samsung Galaxy S III Neo: MicroDexed-touch as the session instead of zynthian (/usr/bin/s3ve3g-mdt,
-# on the display (kmsdrm, rotated) with PipeWire's JACK; settings in /etc/conf.d/s3ve3g-mdt). Not started by default: "s3ve3g-session
+# on the display (MDT's DRM backend, rotated) with PipeWire's JACK; settings in /etc/conf.d/s3ve3g-mdt). Not started by default: "s3ve3g-session
 # mdt" switches to it (and "s3ve3g-session zynthian" back); one session at a time, both need the
 # sound card and jackd.
 
-description="MicroDexed-touch session (kmsdrm, PipeWire/JACK)"
+description="MicroDexed-touch session (DRM, PipeWire/JACK)"
 supervisor=supervise-daemon
 command=/usr/bin/s3ve3g-mdt
 respawn_delay=5
