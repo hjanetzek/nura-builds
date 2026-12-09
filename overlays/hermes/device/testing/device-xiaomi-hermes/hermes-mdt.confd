@@ -3,9 +3,15 @@
 #MDT_USER=user
 # PipeWire and MDT's audio threads: real-time priority and locked memory
 rc_ulimit="-r 95 -l unlimited"
-# the CPU governor while the session runs (schedutil clocks down to 1482 MHz with MDT's light
-# load and the audio threads' share doubles; restored when the service stops)
-#MDT_GOVERNOR=performance
+# the CPU governor while the session runs (restored when the service stops): ondemand goes to
+# 1885 MHz as soon as a core's load passes MDT_UP_THRESHOLD % and steps down only after
+# MDT_DOWN_FACTOR sampling periods (8 ms each: 125 = 1 s) below it, so MDT's audio threads run at
+# full clock while it plays and the phone clocks down when MDT idles. schedutil clocks down to
+# 1482 MHz with MDT's light load and the audio threads' share doubles; performance keeps all 8
+# cores at 1885 MHz (and the phone warm) all the time.
+#MDT_GOVERNOR=ondemand
+#MDT_UP_THRESHOLD=50
+#MDT_DOWN_FACTOR=125
 # the backlight while the session runs (0-255; mainline doesn't charge beyond LK's 450 mA: a
 # bright panel and full load drain the battery even on USB)
 #MDT_BRIGHTNESS=64

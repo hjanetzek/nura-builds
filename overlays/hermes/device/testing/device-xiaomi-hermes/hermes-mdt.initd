@@ -34,10 +34,15 @@ start_pre() {
 	export HOME="$home" USER="$MDT_USER" LOGNAME="$MDT_USER"
 	export XDG_RUNTIME_DIR="/tmp/runtime-$MDT_USER"
 	checkpath -d -m 0700 -o "$MDT_USER" "$XDG_RUNTIME_DIR"
-	# the CPU clock fixed for the audio (all 8 cores share one policy)
+	# the CPU clock for the audio (all 8 cores share one policy): ondemand, up at once and down
+	# only after a tail (see /etc/conf.d/hermes-mdt)
 	if [ -w "$_policy/scaling_governor" ]; then
 		cat "$_policy/scaling_governor" > /run/hermes-mdt.governor
-		echo "${MDT_GOVERNOR:-performance}" > "$_policy/scaling_governor"
+		echo "${MDT_GOVERNOR:-ondemand}" > "$_policy/scaling_governor"
+		if [ -d "$_policy/ondemand" ]; then
+			echo "${MDT_UP_THRESHOLD:-50}" > "$_policy/ondemand/up_threshold"
+			echo "${MDT_DOWN_FACTOR:-125}" > "$_policy/ondemand/sampling_down_factor"
+		fi
 	fi
 	# with the display: the screen on at the session's brightness
 	case " ${MDT_ARGS:-} " in
