@@ -11,7 +11,7 @@
 #   on-screen controls, touch from the FT5346 (edt-ft5x06). An older MDT without --display gets
 #   SDL's kmsdrm driver. MDT_ARGS replaces the options ("--headless --audio": no display). The
 #   screen goes off after hermes-powerkey's timeout: the power key brings it back.
-# - audio: PipeWire + WirePlumber (the card's UCM: speaker by default, headphones by hand), a
+# - audio: PipeWire + WirePlumber (the card's UCM: the headphones when plugged in, else the speaker), a
 #   fixed quantum of JACK_PERIOD frames (default 128, 2.7 ms: MDT's audio block; measured with a
 #   performance playing: B/Q 0.19, 5 minutes without xruns), MDT through pw-jack
 # - MDT's audio threads (MDT_THREADS, default 3) set over its control port (UDP 127.0.0.1:5000)
@@ -64,6 +64,25 @@ for _ in range(60):
 time.sleep(5)	# the performance's samples (multicore-plugins' advice)
 s.sendto(("audiothreads " + sys.argv[1]).encode(), ("127.0.0.1", 5000))
 PY
+) </dev/null >/dev/null 2>&1 &
+
+# MDT's outputs to the card's sink, again after a switch: with the jack, WirePlumber moves between
+# the UCM's profiles (Speaker / Headphones), which makes a new sink, and MDT links its ports only
+# once at start (stops with MDT)
+(
+	seen=0
+	while sleep 1; do
+		if ! pgrep -x mdt >/dev/null; then
+			[ $seen = 1 ] && break
+			continue
+		fi
+		seen=1
+		sink=$(pw-link -i 2>/dev/null | grep -m1 '^alsa_output\..*:playback_FL$')
+		[ -n "$sink" ] || continue
+		sink=${sink%:playback_FL}
+		pw-link microdexed-touch:out_l "$sink:playback_FL" 2>/dev/null
+		pw-link microdexed-touch:out_r "$sink:playback_FR" 2>/dev/null
+	done
 ) </dev/null >/dev/null 2>&1 &
 
 if [ -z "${MDT_ARGS:-}" ] && microdexed-touch --help 2>&1 | grep -q -- '--display'; then
