@@ -15,7 +15,9 @@ respawn_max=5
 command_user="$MDT_USER"
 
 depend() {
-	need kminilte-audio
+	# 127.0.0.1 for MDT's control port (as on the S III Neo, where the bind failed at some boots
+	# before NetworkManager had brought up lo)
+	need kminilte-audio loopback
 	after kminilte-powerkey udev-settle
 }
 

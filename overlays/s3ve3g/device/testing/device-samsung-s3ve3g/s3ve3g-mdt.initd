@@ -15,6 +15,9 @@ respawn_max=5
 command_user="$MDT_USER"
 
 depend() {
+	# 127.0.0.1 for MDT's control port: the session starts before NetworkManager (which otherwise
+	# brings up lo), and MDT's bind to 127.0.0.1:5000 failed at some boots
+	need loopback
 	after s3ve3g-screen-off s3ve3g-audio s3ve3g-powerkey udev-settle
 	# as s3ve3g-zynthian: the session before the services it doesn't need
 	before networkmanager wpa_supplicant unudhcpd unudhcpd.usb0 routewrangler chronyd sshd haveged rfkill
