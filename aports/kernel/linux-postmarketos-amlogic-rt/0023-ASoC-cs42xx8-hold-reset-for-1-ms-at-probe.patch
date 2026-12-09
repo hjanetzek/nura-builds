@@ -1,4 +1,6 @@
-From: nura-builds
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: nura-builds <nura-builds@localhost>
+Date: Wed, 9 Dec 2026 14:40:07 +0100
 Subject: [PATCH] ASoC: cs42xx8: hold reset for 1 ms at probe
 
 The probe asserts the reset GPIO and releases it right away: a pulse of
@@ -7,10 +9,15 @@ microseconds, while the CS42448 needs RST low for 1 ms at least (DS648F5,
 pulled up on the board, the codec powered across reboots), the chip kept
 its registers over a reboot, unlike the regmap cache, until the first
 runtime suspend.
+---
+ sound/soc/codecs/cs42xx8.c | 4 ++++
+ 1 file changed, 4 insertions(+)
 
---- a/sound/soc/codecs/cs42xx8.c	2026-11-29 04:02:24.697400224 +0100
-+++ b/sound/soc/codecs/cs42xx8.c	2026-11-29 04:02:24.710006863 +0100
-@@ -558,6 +558,10 @@
+diff --git a/sound/soc/codecs/cs42xx8.c b/sound/soc/codecs/cs42xx8.c
+index 5b689549c..35ec19f2b 100644
+--- a/sound/soc/codecs/cs42xx8.c
++++ b/sound/soc/codecs/cs42xx8.c
+@@ -558,6 +558,10 @@ int cs42xx8_probe(struct device *dev, struct regmap *regmap, struct cs42xx8_driv
  	if (IS_ERR(cs42xx8->gpiod_reset))
  		return PTR_ERR(cs42xx8->gpiod_reset);
  

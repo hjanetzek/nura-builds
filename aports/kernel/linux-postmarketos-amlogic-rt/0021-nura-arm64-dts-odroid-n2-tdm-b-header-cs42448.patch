@@ -1,6 +1,18 @@
---- a/arch/arm64/boot/dts/amlogic/meson-g12b-odroid-n2.dtsi	2026-11-29 03:59:10.700321607 +0100
-+++ c/arch/arm64/boot/dts/amlogic/meson-g12b-odroid-n2.dtsi	2026-11-29 12:31:24.903033589 +0100
-@@ -78,6 +78,7 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Hannes Janetzek <hannes.janetzek@gmail.com>
+Date: Wed, 9 Dec 2026 14:39:46 +0100
+Subject: [PATCH] nura arm64 dts odroid n2 tdm b header cs42448
+
+Imported from nura-builds' linux-postmarketos-amlogic-rt (pmaports' linux-postmarketos-amlogic 7.2.14), 0100-nura-arm64-dts-odroid-n2-tdm-b-header-cs42448.patch, which has no git header.
+---
+ .../dts/amlogic/meson-g12b-odroid-n2.dtsi     | 76 +++++++++++++++----
+ 1 file changed, 60 insertions(+), 16 deletions(-)
+
+diff --git a/arch/arm64/boot/dts/amlogic/meson-g12b-odroid-n2.dtsi b/arch/arm64/boot/dts/amlogic/meson-g12b-odroid-n2.dtsi
+index edb7ed6b0..dfd10b1fa 100644
+--- a/arch/arm64/boot/dts/amlogic/meson-g12b-odroid-n2.dtsi
++++ b/arch/arm64/boot/dts/amlogic/meson-g12b-odroid-n2.dtsi
+@@ -78,6 +78,7 @@ sound {
  				"TDMIN_B IN 5", "TDM_C Loopback",
  				"TDMIN_C IN 5", "TDM_C Loopback",
  				"TDMIN_LB IN 2", "TDM_C Loopback",
@@ -8,7 +20,7 @@
  				"TODDR_A IN 0", "TDMIN_A OUT",
  				"TODDR_B IN 0", "TDMIN_A OUT",
  				"TODDR_C IN 0", "TDMIN_A OUT",
-@@ -130,22 +131,24 @@
+@@ -130,22 +131,24 @@ dai-link-5 {
  			sound-dai = <&toddr_c>;
  		};
  
@@ -45,7 +57,7 @@
  			};
  		};
  
-@@ -157,10 +160,6 @@
+@@ -157,10 +160,6 @@ dai-link-7 {
  			mclk-fs = <256>;
  
  			codec-0 {
@@ -56,7 +68,7 @@
  				sound-dai = <&toacodec TOACODEC_IN_C>;
  			};
  		};
-@@ -315,3 +314,48 @@
+@@ -315,3 +314,48 @@ &usb2_phy1 {
  	/* Enable the hub which is connected to this port */
  	phy-supply = <&hub_5v>;
  };

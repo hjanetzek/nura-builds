@@ -1,15 +1,17 @@
-From 6a51b0b4e1bae07da42ab82c41628c5ca1997c6f Mon Sep 17 00:00:00 2001
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: "Lukas F. Hartmann" <lukas@mntre.com>
 Date: Sun, 9 Jul 2023 23:02:48 +0200
-Subject: [PATCH 12/21] innolux-n125hce-gn1-timing-tweaks
+Subject: [PATCH] innolux-n125hce-gn1-timing-tweaks
 
 ---
  drivers/gpu/drm/panel/panel-edp.c | 32 +++++++++++++++++++++++++++++++
  1 file changed, 32 insertions(+)
 
+diff --git a/drivers/gpu/drm/panel/panel-edp.c b/drivers/gpu/drm/panel/panel-edp.c
+index ac815729a..5834e5515 100644
 --- a/drivers/gpu/drm/panel/panel-edp.c
 +++ b/drivers/gpu/drm/panel/panel-edp.c
-@@ -1318,6 +1318,35 @@ static const struct panel_desc innolux_n
+@@ -1370,6 +1370,35 @@ static const struct panel_desc innolux_n125hce_gn1 = {
  	},
  };
  
@@ -45,13 +47,13 @@ Subject: [PATCH 12/21] innolux-n125hce-gn1-timing-tweaks
  static const struct drm_display_mode innolux_p120zdg_bf1_mode = {
  	.clock = 206016,
  	.hdisplay = 2160,
-@@ -1736,6 +1765,9 @@ static const struct of_device_id platfor
+@@ -1705,6 +1734,9 @@ static const struct of_device_id platform_of_match[] = {
+ 	}, {
  		.compatible = "innolux,n125hce-gn1",
  		.data = &innolux_n125hce_gn1,
- 	}, {
++	}, {
 +		.compatible = "innolux,n125hce-gn1-a311d",
 +		.data = &innolux_n125hce_gn1_a311d,
-+	}, {
+ 	}, {
  		.compatible = "innolux,p120zdg-bf1",
  		.data = &innolux_p120zdg_bf1,
- 	}, {

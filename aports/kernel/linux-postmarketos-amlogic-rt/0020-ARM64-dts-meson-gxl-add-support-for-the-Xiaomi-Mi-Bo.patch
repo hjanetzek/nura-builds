@@ -1,7 +1,7 @@
-From efd1039ff812f1d6bb58d57ea84802a428b58ccd Mon Sep 17 00:00:00 2001
-From: "@exkc" <exkc@exkc.moe>
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: "@exkc" <@exkc>
 Date: Tue, 14 Mar 2023 23:08:03 +0800
-Subject: [PATCH]  ARM64: dts: meson-gxl: add support for the Xiaomi Mi Box 3
+Subject: [PATCH] ARM64: dts: meson-gxl: add support for the Xiaomi Mi Box 3
 
 The Xiaomi Mi Box 3 is a TV box based on the Amlogic S905X chipset.
 There are two variants:
@@ -22,10 +22,11 @@ boards, which is why it includes meson-gxl-s905x-p212.dtsi:
  create mode 100644 arch/arm64/boot/dts/amlogic/meson-gxl-s905x-xiaomi-once.dts
 
 diff --git a/arch/arm64/boot/dts/amlogic/Makefile b/arch/arm64/boot/dts/amlogic/Makefile
-index e213aeebb..904bb1e19 100644
+index 17ede41f2..a4ff53e0b 100644
 --- a/arch/arm64/boot/dts/amlogic/Makefile
 +++ b/arch/arm64/boot/dts/amlogic/Makefile
-@@ -76,5 +76,6 @@ dtb-$(CONFIG_ARCH_MESON) += meson-gxl-s905x-nexbox-a95x.dtb
+@@ -75,6 +75,7 @@ dtb-$(CONFIG_ARCH_MESON) += meson-gxl-s905x-libretech-cc.dtb
+ dtb-$(CONFIG_ARCH_MESON) += meson-gxl-s905x-nexbox-a95x.dtb
  dtb-$(CONFIG_ARCH_MESON) += meson-gxl-s905x-p212.dtb
  dtb-$(CONFIG_ARCH_MESON) += meson-gxl-s905x-vero4k.dtb
 +dtb-$(CONFIG_ARCH_MESON) += meson-gxl-s905x-xiaomi-once.dtb
@@ -34,7 +35,7 @@ index e213aeebb..904bb1e19 100644
  dtb-$(CONFIG_ARCH_MESON) += meson-gxm-khadas-vim2.dtb
 diff --git a/arch/arm64/boot/dts/amlogic/meson-gxl-s905x-xiaomi-once.dts b/arch/arm64/boot/dts/amlogic/meson-gxl-s905x-xiaomi-once.dts
 new file mode 100644
-index 000000000..6169c0dc0
+index 000000000..120cdf001
 --- /dev/null
 +++ b/arch/arm64/boot/dts/amlogic/meson-gxl-s905x-xiaomi-once.dts
 @@ -0,0 +1,142 @@
@@ -180,6 +181,3 @@ index 000000000..6169c0dc0
 +&uart_AO {
 +	status = "okay";
 +};
--- 
-2.39.2
-

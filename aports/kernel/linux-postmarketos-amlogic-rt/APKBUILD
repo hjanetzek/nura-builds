@@ -12,7 +12,9 @@
 maintainer="Ferass El Hafidi <funderscore@postmarketos.org>"
 pkgname=linux-postmarketos-amlogic-rt
 pkgver=7.2.14
-pkgrel=4
+pkgrel=5
+_fork_commit=d0096f2a12597f16a3c2ed3c43707d7d7c388171
+_fork_branch=linux-hardkernel-odroid-n2-7.2.14
 pkgdesc="Mainline kernel for Amlogic devices, PREEMPT_RT"
 arch="aarch64"
 _carch="arm64"
@@ -55,28 +57,29 @@ source="
 	$_config
 	0001-add-x96-mini-support.patch
 	0002-add-initial-support-for-zte-b860hv5.patch
-	0004-resolve_btfids-preserve-tag-and-parameter-names-when.patch
-	0007-meson-g12b-bananapi-cm4-mnt-reform2.dts-fix-audio-an.patch
-	0008-Revert-drm-bridge-synopsys-dw-mipi-dsi-enable-EoTp-b.patch
-	0009-dw-mipi-dsi-phy-stop-wait-time.patch
-	0010-innolux-n125hce-gn1-timing-tweaks.patch
-	0011-meson-viu-hold-fifo-lines.patch
-	0012-meson-venc-sync.patch.patch
-	0013-meson-dw-mipi-dsi-sync-invert.patch
-	0014-sn65dsi86-burst-mode-support.patch
-	0015-sn65dsi86-never-turn-off.patch
-	0016-LOCAL-ALSA-Assign-internal-PCM-chmap-ELD-IEC958-kctl.patch
-	0017-HACK-of-partial-revert-of-fdt.c-changes.patch
-	0019-sdio-pullups.patch
-	0020-sdio-improve-wifi-speed.patch
-	0021-WORKAROUND-meson-plane-disable-afbc-32x8.patch
-	0022-arm64-dts-amlogic-add-zte-b860h-v1v2.patch
-	0023-arm64-dts-amlogic-add-fiberhome-hg680p.patch
-	0024-add-xiaomi-once-support.patch
-	0100-nura-arm64-dts-odroid-n2-tdm-b-header-cs42448.patch
-	0101-nura-ASoC-meson-axg-card-trigger-capture-backends-first.patch
-	0102-nura-ASoC-cs42xx8-hold-reset-for-1-ms-at-probe.patch
-	0103-nura-ASoC-meson-axg-tdm-formatter-optional-channel-swap-from-DT.patch
+	0003-resolve_btfids-preserve-tag-and-parameter-names-when.patch
+	0004-meson-g12b-bananapi-cm4-mnt-reform2.dts-fix-audio-an.patch
+	0005-Revert-drm-bridge-synopsys-dw-mipi-dsi-enable-EoTp-b.patch
+	0006-dw-mipi-dsi-phy-stop-wait-time.patch
+	0007-innolux-n125hce-gn1-timing-tweaks.patch
+	0008-meson-viu-hold-fifo-lines.patch
+	0009-meson-venc-sync.patch.patch
+	0010-meson-dw-mipi-dsi-sync-invert.patch
+	0011-sn65dsi86-burst-mode-support.patch
+	0012-sn65dsi86-never-turn-off.patch
+	0013-LOCAL-ALSA-Assign-internal-PCM-chmap-ELD-IEC958-kctl.patch
+	0014-HACK-of-partial-revert-of-fdt.c-changes.patch
+	0015-sdio-improve-wifi-speed.patch
+	0016-sdio-improve-wifi-speed.patch
+	0017-WORKAROUND-meson-plane-disable-afbc-32x8.patch
+	0018-arm64-dts-amlogic-add-support-for-ZTE-B860H-V1-V2-S9.patch
+	0019-arm64-dts-amlogic-add-support-for-FiberHome-HG680-P.patch
+	0020-ARM64-dts-meson-gxl-add-support-for-the-Xiaomi-Mi-Bo.patch
+	0021-nura-arm64-dts-odroid-n2-tdm-b-header-cs42448.patch
+	0022-ASoC-meson-axg-card-trigger-capture-backends-before-.patch
+	0023-ASoC-cs42xx8-hold-reset-for-1-ms-at-probe.patch
+	0024-ASoC-meson-axg-tdm-formatter-optional-channel-swap-f.patch
+	0025-arm64-configs-add-odroid_n2_rt_defconfig-ODROID-N2-N.patch
 "
 builddir="$srcdir/linux-$pkgver"
 
@@ -138,28 +141,29 @@ a769b668c90c3e69cbd977593ea081cf29413a73436daa81edd9b67c234e4048215c8ab8021dd4c7
 3eda7524a4c2cf8bd5fd2105c1971f729a3423a0c5ca2e041c9707b5e12fb0e2fc421ac99a3adf19a2555bacb12354851811eb6817a8c1ef1ae735f8043ec234  amlogic.config
 b980119b33e3b9b8ddc3ef88ee6bd49f00a6bb5ba2caa4de0f35b7c040ac2bc20478a01d927fd9a97b40713182a6084431d2af22899b26f08c7adbfc97ccf7c3  misc.config
 6d6c18ce9acd78e4913f3484591cb8a28a0fd050eafd47505cd98a094fd97b1d50e8023c81a88aa6174a5bc4d027b3cefda7e88675f021b4de057b7f5552d009  pmos.config
-4538994c7d3bbb0c4740e8ce108b6838618be239a549e407ca239f3ceca8eed29b5a9ca75d162567dbc06b13ac7caacc61ebf55b247ce6fe122fecc7e5b275d5  0001-add-x96-mini-support.patch
-222e7c12dbeb931f325b7d4a306c2f1e835992b5503ba3ab387a0b006e0fb2226291d93f32aec8ac7b2f6cf15704f20ef3285bb9bafe7374b11a034639d786ef  0002-add-initial-support-for-zte-b860hv5.patch
-4e705e038a91466a86fc5317b0028c2220aa1e7a4807e5d86db2f9ac815a927c59666a8f21ed50c4632147d3ce183d8042378a76f95341dbcd3db1047faf39e3  0004-resolve_btfids-preserve-tag-and-parameter-names-when.patch
-f1a3f10c67f491758bbaa2922b3acc84e2abee432ae22a39cb4081c9cea71792c5c740c57df93740e4b9756755e0e32583d23a93485933aeddb01c1d85eb4ccc  0007-meson-g12b-bananapi-cm4-mnt-reform2.dts-fix-audio-an.patch
-fb34099eefaf51b7bb36d7eca3c6130d7b23760250be8934341e93656d9315a099a243cbb02c9ed572dd76bf9017016b76aa1a8c03e867273f8ff4c3e7b3c9cb  0008-Revert-drm-bridge-synopsys-dw-mipi-dsi-enable-EoTp-b.patch
-00e257c1271fb9bfdb3cb3d61693e4226ec64cf7f168b19c504744c22844776f45e72005ec4def46450315ee71edfb5c762b323dad97df61c1106b835e91c372  0009-dw-mipi-dsi-phy-stop-wait-time.patch
-d9cf2556bc705a42088cdcb42f0dce4e32307e1315a53b68e7177e040848bfe51fce5c943be0a0ad3c19051fcc77ae2c8b04591034cf4c3c80c521471028be48  0010-innolux-n125hce-gn1-timing-tweaks.patch
-5df1e7f7b53c0a0246bc5bef185ee542ef249eb699013cee65f7a2b9a7aec449677750a58b9d8b6b0b3935d04a8fcf6a7e55341a5f87a0d356d7d10ed857c83c  0011-meson-viu-hold-fifo-lines.patch
-4ff6c694f1ed8281ce8309f2920f069510e61e23f44e3c21578e34964cdb94758db497d3bde2dae177f9e591a14cebed8adb87e7b91673b72633cbde41729f40  0012-meson-venc-sync.patch.patch
-04739b5df9dcf319a31a2229dd0294f8c62385a30705fc722b99888e194f335b63ec4da36131a80dab3aecfb65e1100a942ff8d064dc9c91206b3762e83602ad  0013-meson-dw-mipi-dsi-sync-invert.patch
-c0723efa41e9cce210ebefebc6c44b42e858be91006dac6305ddce11659e4e34a2231951215e3a76ad37fabd8e5e027f6662043757c2917601c24777a092e363  0014-sn65dsi86-burst-mode-support.patch
-1b38e2dab7506826a3eb5965c1d24f55b781612f2781110c8c45b6882215c8be18f54b4c4e4ee198ff768a695097ab42d3a91f9f2545a1b870f9880d9342cebb  0015-sn65dsi86-never-turn-off.patch
-f84cc1b22c0d10ac3c88dd9330d4a73ac903a13462298653c4ffb2c4c8dc4618fd7c2d635376d3d9a0d1a068465731b9220c5f24fdf890940203dc5d0b02d304  0016-LOCAL-ALSA-Assign-internal-PCM-chmap-ELD-IEC958-kctl.patch
-d21d3ac5e7e86e8df1b7634fa4f3ebaab47aaced021ec034d84f9478ee986707360db413d81b9f16840a705d70f446618564e31ca22d193ed9f0392f2032caef  0017-HACK-of-partial-revert-of-fdt.c-changes.patch
-9dc9a728bed858b5587a603fd0d31181d91755a3d2685ebe514195705c30474df43efc7bbe53b84615713192df7cc7593ee7d5c38b9c3f8d2d13c609b320a04c  0019-sdio-pullups.patch
-f6fb37ac0aa876f8d95ed598be20263417d8522a3c1f48a4ce148f95e6c6774664048064f4a96ff7f90ba3b4f71695ba8c51df2da3310bb820f627991d288851  0020-sdio-improve-wifi-speed.patch
-3d38202c1b5b56f25c16664924b72e6041e7911e71985a028b91c7151758659a2e662009c06342a0fddd8d829df03d6feb8ee929c550fde74a16f955cb01ae30  0021-WORKAROUND-meson-plane-disable-afbc-32x8.patch
-4a8bbd4d3c00e760ceb6e02eedd590b4dc20641276e4f9058c932d1cc0a2bbfa4a1b122296f052b6dfad6d01a155b7dc28a925f9c6982dfc7b9ebf2ea0ad2a86  0022-arm64-dts-amlogic-add-zte-b860h-v1v2.patch
-c85b997a9c6bc9190550a933f0bfd75bb834efc570869e6c6b9d8a2b8f93cf16f5f0bb6672b0451d4f1c7aa7878b32407b2d5007588fb1adeb5432028a6e2c8e  0023-arm64-dts-amlogic-add-fiberhome-hg680p.patch
-f9b4362a5be8655a6027101e2377a4506ba1fb2671534195c3b703df0933e08254ce8852d787c82b173d4917968542264fc849641deb810611cb005f362797db  0024-add-xiaomi-once-support.patch
-d7647c2baeb2b5376f35484b085c4ccd7ccb107e726398f9b3c8f4b5a09f838ff07cbcc1fdcbbc2a40b69cb5e84c71bfabd6dc1f3a3cb709c84f608c5b41ecd5  0100-nura-arm64-dts-odroid-n2-tdm-b-header-cs42448.patch
-ff5cb41de304bef7d0b27ff3b2972d203e7b902a98df6dc90b10aeb85c01010382df18c8b20cb7a4820514993e6b4cd593bafafe04b91a74818f20c0dd803b78  0101-nura-ASoC-meson-axg-card-trigger-capture-backends-first.patch
-61b05b9f7a98a0084c8973cebf231e628c7e77be5bc763d9981589786572106da0a09b86f48fe5e691662f2ac94c3a2c4d8739856d3084e3e0be0afc074990af  0102-nura-ASoC-cs42xx8-hold-reset-for-1-ms-at-probe.patch
-4bf4b4813f54aea4463eabc940bb0932accc75ce27a92a9741dfcc24e480ca4764cda3f11c8a03e20458dcd919742c065c47d647b4fa5f6a10395a603c67811f  0103-nura-ASoC-meson-axg-tdm-formatter-optional-channel-swap-from-DT.patch
+789a7b0cab112670448279fc31a7a2819bbd00bca2c4ba459211be65177c75a7555a24359c10bc075f2c8c42068dd12d5fc7cc131ddb68351915976af0a486b4  0001-add-x96-mini-support.patch
+9bd04461b9ab197bb43eea5061a8b84aaeeac5f462159e400cf197e15bf6ff0cb6c2b80745b4eba70859473473d58799e17ba0ec4bd6e0d0afe4f063b06ef928  0002-add-initial-support-for-zte-b860hv5.patch
+d8c0e45a69a5bce9aabd1805fe77a294c73ae7d8bb374812fe708a1372fc6f27d495a1a1afeacaada30bd783da54f98e9c210be4722f99c23fe7ab6ed91b967f  0003-resolve_btfids-preserve-tag-and-parameter-names-when.patch
+deefccd5915e880a8064d98e5015a454bb8031d3df198c1add968169b3a12ff5631152a3851e310330b32ec219f14e918eb76871c04d44728e2eaf941b99878f  0004-meson-g12b-bananapi-cm4-mnt-reform2.dts-fix-audio-an.patch
+a7536f464881332d68b8baf93774a3e026e8b358683e0fec64f79ba0fe7b9ac243fa11d31b12a23997eb4c3f26f640620249820ebb78d3b0da9924fedfbcf76d  0005-Revert-drm-bridge-synopsys-dw-mipi-dsi-enable-EoTp-b.patch
+8f526932698e5d28547da05502bfb172b6923aa4aa994d2c8d247b65dc10de98a827210a0abdea3d851f5d95e5b37bf54ce9a5deeb4fe7ff9e07a7f838bdd06c  0006-dw-mipi-dsi-phy-stop-wait-time.patch
+a300939dfa9e7442bd7e1cdc9de0185ca403370babf642f98d48eb68d46d325b421f00fa4cd796918e4421059ebe06f4fe1e62451615de8d0414072f9716b184  0007-innolux-n125hce-gn1-timing-tweaks.patch
+2f7e67c8b053fe7f55ccc20be7e300123e3bbbecfa49cc9ff3326729e267f2416c2fe4f57cd3a482c49e3f437509a341c94ea9a4d6a6573add408d60ba7f2949  0008-meson-viu-hold-fifo-lines.patch
+b744a52d99136740b29d13a203e25c765b8dd84caf0983ce09f9cb9d266b72aa7192699f0341dcc574a4db97b598e5ce3c3a24e95ab7556a43fbdea2aced8cc5  0009-meson-venc-sync.patch.patch
+3d94e5e625828ccc20505105f6426d5fd46d3f43f610ec0e3679cb68174bf6f2ddcd483ab5897a59dfffd8bfac74e92c3f42fc32649867cf7e89c9006e33433a  0010-meson-dw-mipi-dsi-sync-invert.patch
+d9edee1b0f6eeba511ca38d13c7e06d09c5f26bb4ca1b9aa412c6d08968ba6b3911ba475d50b60b4cf51c89e80657e49cd78993a979c1397a0e1ca5cfb0b2992  0011-sn65dsi86-burst-mode-support.patch
+ef0a7b29a25cfa5c4c49d58bbd951c783492b96f75795b7a68959024b9c1acce9a936686bd2e2b7808b4737171c43eacd7998088957384dc641171caa4a4422e  0012-sn65dsi86-never-turn-off.patch
+fb700f33337bf0e24bff78f7ee4d47e09f98473d22342eddc9c6ec97181d1c9b19e1a869592470d4bf6207fda02e2a6212349c842ff9f1045fd0cbe3c6159330  0013-LOCAL-ALSA-Assign-internal-PCM-chmap-ELD-IEC958-kctl.patch
+3a83f0719da10b029a089e4e472da7f0bcc5fb8bc78ff3daaa0cc8e722f27124adc2669d09fb4c373f9c63f698696f29b401822fef530e2c7a2f2027265cf3d3  0014-HACK-of-partial-revert-of-fdt.c-changes.patch
+055042bfdbf1006c715f88ec4e4464f303c85821aef1436304ca272ec04c6ec275b7d4b8669afb1773519efbdfbcd9d7351d1cc34c912ae93906a5a8ec38398c  0015-sdio-improve-wifi-speed.patch
+7b1bd8470a2988d32a95a1de2851cb3b1214fdd4aa9477a2e22824e491fc101f0aa947362731f5973fc8ad21ceb0f4929c1b64d60d3cb3dfaeb38cfe41c03327  0016-sdio-improve-wifi-speed.patch
+7a95e8b56db53a87158f0a346d4366ff5c9e531f076d53883a22848537665ab514dfc9ba08280da1e134a87684a6f00f9b1a4a340dbab7d770ece0ba9aeba850  0017-WORKAROUND-meson-plane-disable-afbc-32x8.patch
+34182b83d68a6da2656ddcf5f55f8b8664509aa40e448fabeada93639309a15eede5335111486c73a2873b545dc8fd26cfc326c95a5f788aa38dce8c197d5ee7  0018-arm64-dts-amlogic-add-support-for-ZTE-B860H-V1-V2-S9.patch
+3f62ae0803a497f323e63af896a82e5c45973e514a22efb132734c1d46b3e512f4c97c4e10ee1e29802ddf0c161c0a56715e443a11041062d211dd6c899ae574  0019-arm64-dts-amlogic-add-support-for-FiberHome-HG680-P.patch
+278412dbad96ec48480793216ee1d2e94c83b63e3618df39dc0d73799a22123a998de2f4e9ac9c1caa5057242959aa61f3c3d547d458e1c427a688cd7af45a81  0020-ARM64-dts-meson-gxl-add-support-for-the-Xiaomi-Mi-Bo.patch
+47ab9512b8430dbc3bebd225041ad59dc46898835e6dacf8d2e44b1515e6c613bf511c98af2e8d7f1461922c6dbe0c5faae9b9415acb4ee203bf14d3352c8f0e  0021-nura-arm64-dts-odroid-n2-tdm-b-header-cs42448.patch
+a98bc7081510a7e6997a9dfbb829960996c7335857e4aaaf0df3705dc65c76f5032669dc698322ed55f1b2b7adc77e7f0174711ef444eadb8fc409f6338c1399  0022-ASoC-meson-axg-card-trigger-capture-backends-before-.patch
+f219f3c6613e051be3e794ea131870652af356d75cc4652f3cf8d269d246ca8e3b174e17ccfd3b702cf411faf55586e9e73b78b93bb3ddf2941566336e92f637  0023-ASoC-cs42xx8-hold-reset-for-1-ms-at-probe.patch
+736948286b8004c2520a1ba59dd1941ac914269b32b984505d298f50634f6d5eba29dc9d2572fec696dfacaf09a3279a9f45b442537915c24c045e1a3eef954f  0024-ASoC-meson-axg-tdm-formatter-optional-channel-swap-f.patch
+5a138e3f135d5ab9323d44a2f8ef6ba0bffd3a8782dba240ec1346fc09de9a96f45da077290dbf42696d53e2a05da8742eac9da2877dfb096a7531287439266e  0025-arm64-configs-add-odroid_n2_rt_defconfig-ODROID-N2-N.patch
 "

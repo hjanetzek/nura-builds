@@ -1,4 +1,4 @@
-From 62de193d8150578bf040bfee65db4bf0cf834cee Mon Sep 17 00:00:00 2001
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Johannes Schauer Marin Rodrigues <josch@mister-muffin.de>
 Date: Sat, 21 Dec 2024 17:54:09 +0100
 Subject: [PATCH] Revert "drm/bridge: synopsys: dw-mipi-dsi: enable EoTp by
@@ -10,10 +10,10 @@ This reverts commit d97e71e449373efbd2403f1d7a32d416599f32ac.
  1 file changed, 1 insertion(+), 6 deletions(-)
 
 diff --git a/drivers/gpu/drm/bridge/synopsys/dw-mipi-dsi.c b/drivers/gpu/drm/bridge/synopsys/dw-mipi-dsi.c
-index 0fb02e4e7f4e..c4e9d96933dc 100644
+index af176e136..5a6dbcca9 100644
 --- a/drivers/gpu/drm/bridge/synopsys/dw-mipi-dsi.c
 +++ b/drivers/gpu/drm/bridge/synopsys/dw-mipi-dsi.c
-@@ -722,12 +722,7 @@ static void dw_mipi_dsi_dpi_config(struct dw_mipi_dsi *dsi,
+@@ -727,12 +727,7 @@ static void dw_mipi_dsi_dpi_config(struct dw_mipi_dsi *dsi,
  
  static void dw_mipi_dsi_packet_handler_config(struct dw_mipi_dsi *dsi)
  {
@@ -27,6 +27,3 @@ index 0fb02e4e7f4e..c4e9d96933dc 100644
  }
  
  static void dw_mipi_dsi_video_packet_config(struct dw_mipi_dsi *dsi,
--- 
-2.39.5
-

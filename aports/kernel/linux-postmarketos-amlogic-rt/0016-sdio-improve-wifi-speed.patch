@@ -1,10 +1,14 @@
-From a38d90dab271fd9911cf338e2693fd608744d9f7
-From: Lukas F. Hartmann <lukas@mntre.com>
-Subject: sdio-improve-wifi-speed
-Date:   Tue Nov 12 03:00:14 2024 +0100
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: "Lukas F. Hartmann" <lukas@mntre.com>
+Date: Tue, 12 Nov 2024 03:00:14 +0100
+Subject: [PATCH] sdio-improve-wifi-speed
+
+---
+ .../boot/dts/amlogic/meson-g12b-bananapi-cm4.dtsi      | 10 ++++++++--
+ 1 file changed, 8 insertions(+), 2 deletions(-)
 
 diff --git a/arch/arm64/boot/dts/amlogic/meson-g12b-bananapi-cm4.dtsi b/arch/arm64/boot/dts/amlogic/meson-g12b-bananapi-cm4.dtsi
-index 5805bc9..144d68b 100644
+index 7a204d324..fa11363fb 100644
 --- a/arch/arm64/boot/dts/amlogic/meson-g12b-bananapi-cm4.dtsi
 +++ b/arch/arm64/boot/dts/amlogic/meson-g12b-bananapi-cm4.dtsi
 @@ -31,6 +31,7 @@ sdio_pwrseq: sdio-pwrseq {
@@ -15,7 +19,7 @@ index 5805bc9..144d68b 100644
  	};
  
  	emmc_1v8: regulator-emmc-1v8 {
-@@ -299,19 +300,24 @@ &sd_emmc_a {
+@@ -272,19 +273,24 @@ &sd_emmc_a {
  	#size-cells = <0>;
  
  	bus-width = <4>;

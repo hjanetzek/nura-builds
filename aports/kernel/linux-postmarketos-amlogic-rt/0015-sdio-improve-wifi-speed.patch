@@ -1,11 +1,17 @@
-From a38d90dab271fd9911cf338e2693fd608744d9f7
-From: Lukas F. Hartmann <lukas@mntre.com>
-Subject: sdio-improve-wifi-speed
-Date:   Tue Nov 12 03:00:14 2024 +0100
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: "Lukas F. Hartmann" <lukas@mntre.com>
+Date: Tue, 12 Nov 2024 03:00:14 +0100
+Subject: [PATCH] sdio-improve-wifi-speed
 
+---
+ arch/arm64/boot/dts/amlogic/meson-g12-common.dtsi | 11 ++++++++---
+ 1 file changed, 8 insertions(+), 3 deletions(-)
+
+diff --git a/arch/arm64/boot/dts/amlogic/meson-g12-common.dtsi b/arch/arm64/boot/dts/amlogic/meson-g12-common.dtsi
+index 00609d2da..274caa53b 100644
 --- a/arch/arm64/boot/dts/amlogic/meson-g12-common.dtsi
 +++ b/arch/arm64/boot/dts/amlogic/meson-g12-common.dtsi
-@@ -937,17 +937,22 @@
+@@ -942,17 +942,22 @@ mux {
  					};
  
  					sdio_pins: sdio {

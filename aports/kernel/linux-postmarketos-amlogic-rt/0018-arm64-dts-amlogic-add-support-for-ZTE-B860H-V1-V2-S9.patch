@@ -1,4 +1,4 @@
-From f9a0b99e9c078573097ba34485968ec9252bd887 Mon Sep 17 00:00:00 2001
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Stanley Ang <me@stanley.id>
 Date: Thu, 2 Jul 2026 10:05:26 +0700
 Subject: [PATCH] arm64: dts: amlogic: add support for ZTE B860H V1/V2 (S905X)
@@ -16,11 +16,11 @@ P212 DTS with the following differences:
  create mode 100644 arch/arm64/boot/dts/amlogic/meson-gxl-s905x-zte-b860h.dts
 
 diff --git a/arch/arm64/boot/dts/amlogic/Makefile b/arch/arm64/boot/dts/amlogic/Makefile
-index 57bc440fa55cca..e3ea56b1ba27a0 100644
+index 99897b8c6..384149c68 100644
 --- a/arch/arm64/boot/dts/amlogic/Makefile
 +++ b/arch/arm64/boot/dts/amlogic/Makefile
-@@ -66,6 +66,7 @@ dtb-$(CONFIG_ARCH_MESON) += meson-gxl-s905w-p281.dtb
- dtb-$(CONFIG_ARCH_MESON) += meson-gxl-s905w-tx3-mini.dtb
+@@ -68,6 +68,7 @@ dtb-$(CONFIG_ARCH_MESON) += meson-gxl-s905w-tx3-mini.dtb
+ dtb-$(CONFIG_ARCH_MESON) += meson-gxl-s905w-x96-mini.dtb
  dtb-$(CONFIG_ARCH_MESON) += meson-gxl-s905x-hwacom-amazetv.dtb
  dtb-$(CONFIG_ARCH_MESON) += meson-gxl-s905x-khadas-vim.dtb
 +dtb-$(CONFIG_ARCH_MESON) += meson-gxl-s905x-zte-b860h.dtb
@@ -29,7 +29,7 @@ index 57bc440fa55cca..e3ea56b1ba27a0 100644
  dtb-$(CONFIG_ARCH_MESON) += meson-gxl-s905x-nexbox-a95x.dtb
 diff --git a/arch/arm64/boot/dts/amlogic/meson-gxl-s905x-zte-b860h.dts b/arch/arm64/boot/dts/amlogic/meson-gxl-s905x-zte-b860h.dts
 new file mode 100644
-index 00000000000000..76dc95374fbe40
+index 000000000..ea0952061
 --- /dev/null
 +++ b/arch/arm64/boot/dts/amlogic/meson-gxl-s905x-zte-b860h.dts
 @@ -0,0 +1,212 @@
