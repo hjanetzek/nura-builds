@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Write an image to a partition of a phone in postmarketOS' initramfs debug shell, over USB networking.
 
-  hermes-netflash.py IMAGE PARTITION_DEVICE [--host 172.16.42.1] [--port 5555]
+  hermes-netflash.py IMAGE PARTITION_DEVICE [--host 172.16.45.1] [--port 5555]
 
-The initramfs' telnet debug shell (172.16.42.1:23) starts `nc -l -p PORT > DEVICE`, this script sends
+The initramfs' telnet debug shell (172.16.45.1:23, device-xiaomi-hermes r6 on) starts `nc -l -p PORT > DEVICE`, this script sends
 IMAGE to it, then compares MD5 sums of the written range (on the phone: dd count= of the image size,
 md5sum). For the Redmi Note 2 (docs/xiaomi-hermes.md): its LK can't flash FILL sparse chunks, and
 reaching fastboot needs key presses; the debug shell is up whenever the initramfs can't find its root.
@@ -14,7 +14,7 @@ import argparse, hashlib, os, socket, time
 ap = argparse.ArgumentParser()
 ap.add_argument('image')
 ap.add_argument('device')
-ap.add_argument('--host', default='172.16.42.1')
+ap.add_argument('--host', default='172.16.45.1')
 ap.add_argument('--port', type=int, default=5555)
 args = ap.parse_args()
 

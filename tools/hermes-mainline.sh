@@ -4,10 +4,14 @@
 #
 #   tools/hermes-mainline.sh image N   boot-mainline-N.img from the kernel build (boot shim + Image +
 #                                      the hermes DTB; LK gets only bootopt=, the kernel has its
-#                                      command line built in: CMDLINE_FORCE)
+#                                      command line built in: CMDLINE_FORCE); the ramdisk from
+#                                      TEMPLATE, or RAMDISK= (e.g. the phone's mkinitfs
+#                                      /boot/initramfs, which knows device-xiaomi-hermes' USB
+#                                      network)
 #   tools/hermes-mainline.sh flash N   write it to boot from TWRP (adb), check, reboot
 #   tools/hermes-mainline.sh sshflash N  the same over SSH from a running mainline (USB networking:
-#                                      user@172.16.42.1, sudo password in PASSWORD_FILE), then wait
+#                                      user@$HERMES_HOST, default 172.16.45.1: device-xiaomi-hermes
+#                                      r6 on; sudo password in PASSWORD_FILE), then wait
 #                                      for the new kernel's SSH and print uname
 #   tools/hermes-mainline.sh read N    wait for TWRP, read 0xbd900000 + 1 MiB: earlycon=ramcon's page
 #                                      and the ramoops zones -> ramlog-N.bin, mainline-N-*.txt
@@ -19,17 +23,22 @@ set -e
 KB=${KB:-$HOME/bastel/github/linux-mt6795-out}
 OUT=${OUT:-$HOME/bastel/github/nura-builds/out/hermes/mainline}
 TEMPLATE=${TEMPLATE:-$(dirname "$0")/../out/hermes/images/boot.img}
+RAMDISK=${RAMDISK:-}
+HERMES_HOST=${HERMES_HOST:-172.16.45.1}
 N=$2
 case "$1" in
 image)
 	"$(dirname "$0")/hermes-bootshim/hermes-bootshim.sh" "$KB/arch/arm64/boot/Image" "$OUT/Image-shim$N" >/dev/null
 	gzip -9 -n -c "$OUT/Image-shim$N" | cat - "$KB/arch/arm64/boot/dts/mediatek/mt6795-xiaomi-hermes.dtb" > "$OUT/Image-shim$N.gz-dtb"
-	python3 - "$TEMPLATE" "$OUT/Image-shim$N.gz-dtb" "$OUT/boot-mainline-$N.img" <<'PY'
+	python3 - "$TEMPLATE" "$OUT/Image-shim$N.gz-dtb" "$OUT/boot-mainline-$N.img" "$RAMDISK" <<'PY'
 import struct, sys, zlib
-src, kp, out = sys.argv[1:]
+src, kp, out, rdfile = sys.argv[1:]
 d = open(src, 'rb').read(); ks, ka, rs, ra, ss, sa, ta, ps = struct.unpack('<8I', d[8:40])
 pad = lambda b: b + b'\0' * ((-len(b)) % ps)
 rd = d[ps + (ks + ps - 1) // ps * ps:][:rs]; k = open(kp, 'rb').read()
+if rdfile:
+    rd = open(rdfile, 'rb').read()
+    struct.pack_into('<I', hdr0 := bytearray(d[:ps]), 16, len(rd)); d = bytes(hdr0) + d[ps:]
 z = zlib.decompressobj(16 + zlib.MAX_WBITS); img = z.decompress(k); tail = z.unused_data
 assert tail[:4].hex() == 'd00dfeed' and img[0x1000:0x1002] == b'MZ'
 hdr = bytearray(d[:ps]); struct.pack_into('<I', hdr, 8, len(k))
@@ -46,7 +55,7 @@ flash)
 sshflash)
 	KH=${KH:-$HOME/bastel/github/nura-builds/out/hermes/hermes_known_hosts}
 	PASSWORD_FILE=${PASSWORD_FILE:-$(dirname "$0")/../out/hermes/user-password.txt}
-	ph() { ssh -o BatchMode=yes -o ConnectTimeout=5 -o UserKnownHostsFile="$KH" user@172.16.42.1 "$@"; }
+	ph() { ssh -o BatchMode=yes -o ConnectTimeout=5 -o UserKnownHostsFile="$KH" user@"$HERMES_HOST" "$@"; }
 	pw=$(cat "$PASSWORD_FILE")
 	ph 'cat > /tmp/b.img' < "$OUT/boot-mainline-$N.img"
 	ph "echo '$pw' | sudo -S -p '' sh -c 'dd if=/tmp/b.img of=/dev/mmcblk0p7 bs=1048576 conv=fsync 2>/dev/null; sync; [ \"\$(head -c \$(stat -c %s /tmp/b.img) /dev/mmcblk0p7 | md5sum)\" = \"\$(md5sum < /tmp/b.img)\" ] && echo boot MD5-OK && reboot'" || true
