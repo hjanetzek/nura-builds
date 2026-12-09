@@ -22,6 +22,11 @@ deviceinfo_getty="ttyMSM0;115200"
 # the phone's USB network interface a fixed name (ATTRS{serial}=="s3ve3g"), whatever the USB port; the
 # default "postmarketOS" is the same on every pmOS device
 deviceinfo_usb_serialnumber="s3ve3g"
+# nura-builds: a fixed MAC on the PC's side of the USB network (a stable interface name
+# enx0253334e4501 there instead of a new random one per boot: the PC's NAT/firewall rule can name
+# it); the addresses are in /etc/unudhcpd.conf (172.16.43.1 the phone, 172.16.43.2 the PC;
+# nura-builds' scheme: 172.16.42 pmOS' default, .43 S III Neo, .44 S5 mini, .45 Redmi Note 2)
+deviceinfo_usb_network_host_addr="02:53:33:4e:45:01"
 deviceinfo_screen_width="720"
 deviceinfo_screen_height="1280"
 

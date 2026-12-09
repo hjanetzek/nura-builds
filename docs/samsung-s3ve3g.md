@@ -540,25 +540,30 @@ compare its mtime with the boot time.
 
 ## Network over USB (2026-11-12)
 
+Since device r20 (2026-12-09) the S III Neo has its own USB /24: the phone 172.16.43.1, the host
+172.16.43.2 (`/etc/unudhcpd.conf` for the initramfs, `/etc/conf.d/unudhcpd.usb0` after it; one /24
+per phone so several can be on one host), and a fixed MAC on the host's side
+(`deviceinfo_usb_network_host_addr`: the host's altname `enx0253334e4501`).
+
 > **The way to go for installing packages on the phone: the NAT route through the host over USB.**
 > The phone's Wi-Fi is too slow for big packages (105-550 KiB/s; zynthian-data is ~330 MB), USB
 > carries ~7 MB/s. The host side is set up once (below) and stays; per session only:
-> 1. Check the phone's USB interface name on the host (`ip -br addr | grep 172.16.42`): it changes
+> 1. Check the phone's USB interface name on the host (`ip -br addr | grep 172.16.43`): it changes
 >    with the USB port. If it differs from the one in the ufw route rule, add it (the only step
 >    that needs root; takes effect at once):
 >    `sudo ufw route allow in on <usb interface> out on enp67s0`
 >    (2026-11-17: `enp34s0f3u1u1u3`; before: `enp34s0f3u1u3u2`).
-> 2. On the phone: `sudo ip route replace default via 172.16.42.2 dev usb0 metric 100 mtu 1480 advmss 1440`
+> 2. On the phone: `sudo ip route replace default via 172.16.43.2 dev usb0 metric 100 mtu 1480 advmss 1440`
 >    and `sudo sysctl -q net.ipv6.conf.wlan0.disable_ipv6=1`.
 > 3. Test TCP, not ping: `nc -zv -w 5 185.199.108.133 443` (GitHub's download host) must say "open".
 > 4. `sudo apk add -u ...` / `apk upgrade` as usual. Afterwards (or after a reboot it's gone anyway):
->    `sudo ip route del default via 172.16.42.2 dev usb0`, IPv6 on wlan0 back with `=0`.
+>    `sudo ip route del default via 172.16.43.2 dev usb0`, IPv6 on wlan0 back with `=0`.
 >
 > Symptom of a stale interface name: the route is set, but every TCP connection times out (ufw
 > silently drops the forwarded packets). The HTTP proxy further down is only a fallback without
 > root on the host.
 
-The phone's Wi-Fi gives about 550 KiB/s; the USB network (172.16.42.1 phone, 172.16.42.2 host)
+The phone's Wi-Fi gives about 550 KiB/s; the USB network (172.16.43.1 phone, 172.16.43.2 host)
 carries about 7 MB/s (an ssh transfer, and a mirror download through the host). For installing
 packages the phone can use the host's internet connection:
 
@@ -567,14 +572,16 @@ packages the phone can use the host's internet connection:
   stalls (ping still works) - apk then hangs with "Socket not connected". Wi-Fi is the fallback.
 - **Host (needs root), with ufw:** `net/ipv4/ip_forward=1` in `/etc/ufw/sysctl.conf`; at the top of
   `/etc/ufw/before.rules` a NAT table
-  `*nat` / `:POSTROUTING ACCEPT [0:0]` / `-A POSTROUTING -s 172.16.42.0/24 -o <uplink> -j MASQUERADE` / `COMMIT`;
+  `*nat` / `:POSTROUTING ACCEPT [0:0]` / `-A POSTROUTING -s 172.16.40.0/21 -o <uplink> -j MASQUERADE` / `COMMIT`
+  (172.16.40.0/21 covers every phone's own /24: .42 pmOS' default, .43 S III Neo, .44 S5 mini, .45
+  Redmi Note 2; before 2026-12-09 the rule had 172.16.42.0/24);
   `sudo ufw route allow in on <usb interface> out on <uplink>`; `sudo ufw reload`.
   - Use the interface's real name (here `enp34s0f3u1u3u2`), not its altname (`enx…`, from the
     phone's fixed USB MAC): iptables matches real names only, a rule with the altname silently never
     matches. The real name depends on the USB port.
   - ufw forwards ICMP by itself (before.rules): a working ping proves nothing about the route rule;
     test TCP (`nc -zv <ip> 443`).
-- **Phone (runtime, lost on reboot):** `ip route replace default via 172.16.42.2 dev usb0 metric 100`
+- **Phone (runtime, lost on reboot):** `ip route replace default via 172.16.43.2 dev usb0 metric 100`
   (below Wi-Fi's 600, which stays as fallback). Here the path behind the host takes at most 1480-byte
   packets (`ping -s 1452` passes, 1472 doesn't) and no "fragmentation needed" comes back through the
   NAT, so also `mtu 1480 advmss 1440` on that route.
@@ -587,7 +594,7 @@ packages the phone can use the host's internet connection:
   nanoseconds, use `/proc/uptime`; throughput of an interface from `/proc/net/dev` over a few
   seconds (no iftop needed).
 - **Fallback only, without root on the host:** `tools/s3ve3g-debug/http-proxy.py` (as committed it binds
-  127.0.0.1 from the abandoned tunnel attempt; change the bind address to 172.16.42.2) and
+  127.0.0.1 from the abandoned tunnel attempt; change the bind address to 172.16.43.2) and
   `http_proxy=` for apk (passed through `sudo env`, `sudo -E` drops it); `ssh -R` doesn't work, the
   phone's sshd has `AllowTcpForwarding no`. The host's firewall must allow the port from the USB
   interface.
@@ -680,7 +687,7 @@ with heimdall (or Odin).
   kernel gets it (`/proc/iomem`): 0-0x083fffff, 0x0c400000-0x0cafffff, 0x0f600000-0x0f9fffff,
   0x0ff00000-0x0fffffff, 0x10600000-0x5f2fffff.
 
-- USB networking (the initramfs and the system): 172.16.42.1, `ssh user@172.16.42.1`, if the
+- USB networking (the initramfs and the system): 172.16.43.1 (172.16.42.1 before device r20), `ssh user@172.16.43.1`, if the
   SM5502 detects the PC (else the USB controller stays without a role).
 - Serial console: `blsp1_uart3` at 115200 (`console=ttyMSM0`). Samsung routes it to the micro-USB
   port through the MUIC with a 619 kΩ resistor between ID and ground (a "JIG UART" cable: D+/D- as

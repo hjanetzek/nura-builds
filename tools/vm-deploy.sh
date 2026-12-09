@@ -116,7 +116,7 @@ case $device in
 	pi) d_host=nura-zynthian.local d_user=user d_arch=aarch64 ;;
 	pixel) d_host=pixel3.local d_user=jeff d_arch=aarch64 ;;
 	# the S III Neo over USB networking; OpenRC, zynthian under its own launcher service
-	s3) d_host=172.16.42.1 d_user=jeff d_arch=armv7 session_restart="sudo rc-service s3ve3g-zynthian restart" ;;
+	s3) d_host=172.16.43.1 d_user=jeff d_arch=armv7 session_restart="sudo rc-service s3ve3g-zynthian restart" ;;
 	# the Nura QEMU VM (zynthian-ui's run_qemu.sh; the Qt test VM's port)
 	vm) d_host=127.0.0.1 d_user=user d_arch=x86_64 d_port=2252
 		dev_opts="$dev_opts -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR" ;;

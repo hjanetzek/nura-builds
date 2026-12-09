@@ -5,7 +5,7 @@ The phone reaches it over the USB network through an SSH reverse tunnel, so pack
 this machine's internet connection instead of the phone's Wi-Fi:
 
     tools/s3ve3g-debug/http-proxy.py 3128 &
-    ssh -R 3128:127.0.0.1:3128 jeff@172.16.42.1 \
+    ssh -R 3128:127.0.0.1:3128 jeff@172.16.43.1 \
         'sudo http_proxy=http://127.0.0.1:3128 https_proxy=http://127.0.0.1:3128 apk add ...'
 
 Listens on 127.0.0.1 only.

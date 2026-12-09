@@ -19,7 +19,7 @@
 # Environment: TARGET (default s3ve3g; kminilte: the Galaxy S5 mini, overlays/kminilte, with its own
 # work dir and config in the VM, docs/samsung-kminilte.md), PORT (the VM's SSH port, default 2240), PMB_WORK (this machine's pmbootstrap work dir,
 # whose downloaded sources build copies to the VM, default ~/.local/var/pmbootstrap-s3ve3g), OUT (default ./out/s3ve3g/packages),
-# PHONE (default jeff@172.16.42.1), KNOWN_HOSTS (the phone's ssh known_hosts file).
+# PHONE (default jeff@172.16.<the phone's USB /24>.1: 43 S III Neo, 44 S5 mini), KNOWN_HOSTS (the phone's ssh known_hosts file).
 # The VM (agents: own directory and ports, headless, see zynthian-ui's docs/qemu-testing.md):
 #   cd ~/bastel/github/zynthian-ui
 #   tools/run_qemu.sh -d /mnt/ssd860/qemu/nura-builds-builder -s 32G -m 8G -c 16 -D none -A none \
@@ -31,12 +31,13 @@ here=$(cd "$(dirname "$0")/.." && pwd)
 PORT=${PORT:-2240}
 TARGET=${TARGET:-s3ve3g}
 case $TARGET in
-	s3ve3g) device=samsung-s3ve3g hostname=s3neo default_pkgs="linux-postmarketos-qcom-msm8226 device-samsung-s3ve3g" ;;
-	kminilte) device=samsung-kminilte hostname=s5mini default_pkgs="linux-samsung-kminilte device-samsung-kminilte" ;;
+	s3ve3g) device=samsung-s3ve3g hostname=s3neo net=43 default_pkgs="linux-postmarketos-qcom-msm8226 device-samsung-s3ve3g" ;;
+	kminilte) device=samsung-kminilte hostname=s5mini net=44 default_pkgs="linux-samsung-kminilte device-samsung-kminilte" ;;
 	*) echo "unknown TARGET $TARGET" >&2; exit 1 ;;
 esac
 OUT=${OUT:-$here/out/$TARGET/packages}
-PHONE=${PHONE:-jeff@172.16.42.1}
+# each phone's own USB /24 (device packages: /etc/unudhcpd.conf): .43 S III Neo, .44 S5 mini
+PHONE=${PHONE:-jeff@172.16.$net.1}
 commit=6b904fc480
 vm_opts="-p $PORT -o BatchMode=yes -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o LogLevel=ERROR"
 vm() {

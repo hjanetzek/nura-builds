@@ -8,7 +8,7 @@ pkgname=device-samsung-s3ve3g
 pkgdesc="Samsung Galaxy S III Neo"
 # nura-builds: pmaports' pkgver 4 + 100
 pkgver=104
-pkgrel=19
+pkgrel=20
 url="https://postmarketos.org"
 license="MIT"
 arch="armv7"
@@ -64,6 +64,8 @@ source="
 	s3ve3g-mdt-keys.py
 	s3ve3g-pipewire.conf
 	s3ve3g-wireplumber.conf
+	unudhcpd.conf
+	unudhcpd.usb0.confd
 "
 
 build() {
@@ -81,6 +83,11 @@ package() {
 	# pmOS's pmos_boot_uuid, pmos_root_uuid and pmos_rootfsopts (about 130 characters)
 	install -Dm644 /dev/null "$pkgdir"/etc/kernel-cmdline.d/00-base.conf
 	install -Dm644 /dev/null "$pkgdir"/etc/kernel-cmdline.d/20-plymouth.conf
+
+	# nura-builds: the USB network's own addresses (172.16.43.1/.2): /etc/unudhcpd.conf for the
+	# initramfs, /etc/conf.d/unudhcpd.usb0 for OpenRC's unudhcpd.usb0 after it
+	install -Dm644 "$srcdir"/unudhcpd.conf "$pkgdir"/etc/unudhcpd.conf
+	install -Dm644 "$srcdir"/unudhcpd.usb0.confd "$pkgdir"/etc/conf.d/unudhcpd.usb0
 
 	# nura-builds: the display driver in the initramfs, so that msm takes over from the
 	# bootloader's framebuffer (simpledrm) within the first seconds and plymouth's boot splash
@@ -214,14 +221,14 @@ _openrc() {
 }
 
 sha512sums="
-4b778a61a0b518b71caae4d6e73f25272ebb430a2c03c7511da191c67f442180c5523434e4b9e8e4ee13d927f6987caefb48b70e0538a19e68eca57dd76e0319  deviceinfo
+9f4f5ccc86cd6c3569dabe67fe340a8d02769b1f0fd1d3b814bbc26a72ebd97777ef281c7359d401623708587f319d826d5be46149647bfeec6aec44032c97f7  deviceinfo
 b6f63657bfa04bad70824b77278879f3f26b36e70409b0d98f0abadb561b88123e9022647af00f402e509f4fee47e899f12e9aaa90fc4db481dccd7a4411ebc4  s3ve3g-firmware.sh
 cb233173ada34d8bca56e9e947246f494cc1f5a96404f360dce3826d9bd69744731c3b21cd758f80bc66281205b9e0d5e7456fd70ab3421191641d8d6dcf1837  s3ve3g-firmware.service
 dd83c92e45be16613d51d0a75748549d672f4f901a3e2d3e36400da3a13c3cfbb9da6d2958d21f158d4da34a68ca92ed775bd321c599ae6888db9b6e87f0d13e  s3ve3g-firmware.initd
 79319443901c0e5bf9b6cb72f2f853de223609abcc50f6e1bbc0675fcf48a307b5d942e943027589f63caa92680bd624c40e37bb7c490476f57bf4ef91d5c762  s3ve3g-screen.sh
 da3a07cacbecf89eed37610d1f946222dcbb60c590d1e78c859accf91426a67df1d73c0e2b2c7c29885b79f5542ce1501267c1f4f7d9fac1bd12eec83e6223ac  s3ve3g-screen-off.initd
 c7d995717b9bfb0d9cab20f833201802d86453468e5afbb6dee39ac8b23732446a2c8f8026f1e7314ce6337df8b91aaf23224b00e63bbdd1c73be9cd6370a655  s3ve3g-screen-off.service
-ede70db74354ed147024175125fe84dc2050837f9e7671baf737152059b172ce5718fc169acf6b4f41185c206039d20949ca99a19af8d6e59ae52fd255da6883  s3ve3g-debug-telnet.initd
+40a70fa82be3a100af6790c08c0d03cea05d12259eb07c066ea328d1f19bebc9451273bf6ac1c579d8c6e8f0e7bee32e08761dc2c7b6f019c14e99466edff567  s3ve3g-debug-telnet.initd
 22f4af7df5cd6d589405f242ad2ca44b4884938be80ffdbb5493b667e6c77dadecd96700d8c32ef31af343350d525b8296b934880f72f0a1c5eea68ce02a7a7e  s3ve3g-display-manual.conf
 04c25e50c4fe237293ef44b1edd26f7a53cd7c84ae358445cee0c1769549e081f13723e685421ea5edadc9a2610ac7b6e8c4a07e1cc41b38678865dca29093cb  s3ve3g-no-smgr.conf
 4cf2bf2ec71f13109700620017c44b1829b0700c1d8f88480e2b17555d37bf52a399263d26ff96a445de5b87de6fd0457c68e5b8659db9068a168529af14025e  s3ve3g-panic.sysctl
@@ -247,4 +254,6 @@ fa4211f166cf10c238d0c6ee14076a9b2455758076edf826a0d2150e8ef6c59d029327e568340df8
 2f00eb5507f4d5d7c00e751d072f5880e988b5f06f28aa9e8746aa5a1c5cc5b8df6b9b87d678cf0f8e9241f2b73eeb88f0ee6231771725351451330b0a6674ff  s3ve3g-mdt-keys.py
 b67221363f97750a05e30d883cf58e029d58adf4581c051d89e659f23737a10f0a778c53ecbc4df9181b70b478cb423a79f2216c5d34ee03898843cff02143a0  s3ve3g-pipewire.conf
 084e8e531073f6540b4350091121a8fb1e262a850cabdfc3d233c7fcc9c30b60124e617fbcf7a400fa36ef190f1262467d46c8e760b7cc4992820771c7689003  s3ve3g-wireplumber.conf
+9a58b0ac1ba573c7fad46de71a0b4bf51b9228590f01b1b1474730e760d5f8579c72146bd89aaaf0f88fb8a064754b65c37cf1668cb39822899fc5596b0a5836  unudhcpd.conf
+dfd31f29d2fb1c797356435f339b32c205924136fea771d9b3b274a31e70fe251e02912a492a8b135778ed48c5b5f8856d87d3d7fa0b05049ef146f9165d74bc  unudhcpd.usb0.confd
 "
