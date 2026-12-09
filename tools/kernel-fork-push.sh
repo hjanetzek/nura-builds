@@ -27,7 +27,12 @@ fi
 g push -q $force fork "$tip:refs/heads/$branch"
 echo "fork $branch -> ${tip%"${tip#????????????}"}"
 
-tree=$(g merge-tree --write-tree --allow-unrelated-histories "$tip" "$strand")
+tree=$(g merge-tree --write-tree --allow-unrelated-histories "$tip" "$strand") || {
+	echo "build/$branch: the device branch and the nura-ci strand conflict (the strand's files must" >&2
+	echo "not exist in the kernel tree: .github/ and nura-ci/ only):" >&2
+	printf '%s\n' "$tree" | sed 1d >&2
+	exit 1
+}
 merge=$(g commit-tree "$tree" -p "$tip" -p "$strand" -m "build $branch: $tip + nura-ci")
 g push -q -f fork "$merge:refs/heads/build/$branch"
 echo "fork build/$branch -> ${merge%"${merge#????????????}"}: https://github.com/hjanetzek/linux/actions"
