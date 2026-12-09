@@ -13,7 +13,7 @@ Claude-Session: https://claude.ai/code/session_01FXkgPtVwnAb7GhgWvGh7Jb
  1 file changed, 20 insertions(+)
 
 diff --git a/arch/arm64/boot/dts/mediatek/mt6795-xiaomi-hermes.dts b/arch/arm64/boot/dts/mediatek/mt6795-xiaomi-hermes.dts
-index 73dd868fc070..9536e09ebc02 100644
+index 73dd868fc..9536e09eb 100644
 --- a/arch/arm64/boot/dts/mediatek/mt6795-xiaomi-hermes.dts
 +++ b/arch/arm64/boot/dts/mediatek/mt6795-xiaomi-hermes.dts
 @@ -182,6 +182,14 @@ pins-gpio {

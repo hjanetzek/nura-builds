@@ -15,7 +15,7 @@ Claude-Session: https://claude.ai/code/session_01FXkgPtVwnAb7GhgWvGh7Jb
  1 file changed, 47 insertions(+)
 
 diff --git a/arch/arm64/boot/dts/mediatek/mt6795-xiaomi-hermes.dts b/arch/arm64/boot/dts/mediatek/mt6795-xiaomi-hermes.dts
-index 489ef805e052..d5b53995c5c3 100644
+index 489ef805e..d5b53995c 100644
 --- a/arch/arm64/boot/dts/mediatek/mt6795-xiaomi-hermes.dts
 +++ b/arch/arm64/boot/dts/mediatek/mt6795-xiaomi-hermes.dts
 @@ -132,6 +132,27 @@ &mmc0 {

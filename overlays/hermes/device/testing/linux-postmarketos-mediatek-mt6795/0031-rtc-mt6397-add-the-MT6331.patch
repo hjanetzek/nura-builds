@@ -15,7 +15,7 @@ Claude-Session: https://claude.ai/code/session_01FXkgPtVwnAb7GhgWvGh7Jb
  1 file changed, 1 insertion(+)
 
 diff --git a/drivers/rtc/rtc-mt6397.c b/drivers/rtc/rtc-mt6397.c
-index 3d857681f760..d312e9a285e1 100644
+index 3d857681f..d312e9a28 100644
 --- a/drivers/rtc/rtc-mt6397.c
 +++ b/drivers/rtc/rtc-mt6397.c
 @@ -331,6 +331,7 @@ static const struct mtk_rtc_data mt6397_rtc_data = {

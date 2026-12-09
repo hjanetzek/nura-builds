@@ -28,7 +28,7 @@ Claude-Session: https://claude.ai/code/session_01FXkgPtVwnAb7GhgWvGh7Jb
  create mode 100644 drivers/power/supply/mt6332-charger.c
 
 diff --git a/arch/arm64/boot/dts/mediatek/mt6795-xiaomi-hermes.dts b/arch/arm64/boot/dts/mediatek/mt6795-xiaomi-hermes.dts
-index 572a0f3dd955..2f1c5ae8a04b 100644
+index 572a0f3dd..2f1c5ae8a 100644
 --- a/arch/arm64/boot/dts/mediatek/mt6795-xiaomi-hermes.dts
 +++ b/arch/arm64/boot/dts/mediatek/mt6795-xiaomi-hermes.dts
 @@ -379,6 +379,10 @@ mt6332_vusb33_reg: ldo-vusb33 {
@@ -51,7 +51,7 @@ index 572a0f3dd955..2f1c5ae8a04b 100644
  };
  
 diff --git a/drivers/mfd/mt6397-core.c b/drivers/mfd/mt6397-core.c
-index 0241e982a120..97c14658e95e 100644
+index 0241e982a..97c14658e 100644
 --- a/drivers/mfd/mt6397-core.c
 +++ b/drivers/mfd/mt6397-core.c
 @@ -209,6 +209,9 @@ static const struct mfd_cell mt6331_mt6332_devs[] = {
@@ -65,7 +65,7 @@ index 0241e982a120..97c14658e95e 100644
  };
  
 diff --git a/drivers/power/supply/Kconfig b/drivers/power/supply/Kconfig
-index b89ef40df7f8..763ecf2ecded 100644
+index b89ef40df..763ecf2ec 100644
 --- a/drivers/power/supply/Kconfig
 +++ b/drivers/power/supply/Kconfig
 @@ -705,6 +705,14 @@ config CHARGER_MP2629
@@ -84,7 +84,7 @@ index b89ef40df7f8..763ecf2ecded 100644
  	tristate "Mediatek MT6360 Charger Driver"
  	depends on MFD_MT6360
 diff --git a/drivers/power/supply/Makefile b/drivers/power/supply/Makefile
-index f3c0d1006c1a..3a34825c63df 100644
+index f3c0d1006..3a34825c6 100644
 --- a/drivers/power/supply/Makefile
 +++ b/drivers/power/supply/Makefile
 @@ -92,6 +92,7 @@ obj-$(CONFIG_CHARGER_MAX8971)	+= max8971_charger.o
@@ -97,7 +97,7 @@ index f3c0d1006c1a..3a34825c63df 100644
  obj-$(CONFIG_CHARGER_QCOM_SMBB)	+= qcom_smbb.o
 diff --git a/drivers/power/supply/mt6332-charger.c b/drivers/power/supply/mt6332-charger.c
 new file mode 100644
-index 000000000000..54eedce13bd3
+index 000000000..54eedce13
 --- /dev/null
 +++ b/drivers/power/supply/mt6332-charger.c
 @@ -0,0 +1,329 @@

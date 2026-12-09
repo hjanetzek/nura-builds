@@ -20,7 +20,7 @@ Claude-Session: https://claude.ai/code/session_01FXkgPtVwnAb7GhgWvGh7Jb
 
 diff --git a/arch/arm64/configs/xiaomi_hermes_defconfig b/arch/arm64/configs/xiaomi_hermes_defconfig
 new file mode 100644
-index 000000000000..6359bb85c8c6
+index 000000000..6359bb85c
 --- /dev/null
 +++ b/arch/arm64/configs/xiaomi_hermes_defconfig
 @@ -0,0 +1,1151 @@

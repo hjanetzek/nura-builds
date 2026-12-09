@@ -27,7 +27,7 @@ Claude-Session: https://claude.ai/code/session_01FXkgPtVwnAb7GhgWvGh7Jb
  3 files changed, 194 insertions(+), 3 deletions(-)
 
 diff --git a/arch/arm64/include/asm/cpu_ops.h b/arch/arm64/include/asm/cpu_ops.h
-index 39d6cf2bce16..a5b2de22bcba 100644
+index 39d6cf2bc..a5b2de22b 100644
 --- a/arch/arm64/include/asm/cpu_ops.h
 +++ b/arch/arm64/include/asm/cpu_ops.h
 @@ -56,5 +56,6 @@ static inline void __init init_bootcpu_ops(void)
@@ -38,7 +38,7 @@ index 39d6cf2bce16..a5b2de22bcba 100644
  
  #endif /* ifndef __ASM_CPU_OPS_H */
 diff --git a/arch/arm64/kernel/psci.c b/arch/arm64/kernel/psci.c
-index b9696eb20722..bcd02d417919 100644
+index b9696eb20..bcd02d417 100644
 --- a/arch/arm64/kernel/psci.c
 +++ b/arch/arm64/kernel/psci.c
 @@ -42,6 +42,8 @@ static int __init cpu_psci_cpu_prepare(unsigned int cpu)
@@ -67,7 +67,7 @@ index b9696eb20722..bcd02d417919 100644
  			cpu, err);
  	return -ETIMEDOUT;
 diff --git a/drivers/soc/mediatek/mt6795-cpu-power.c b/drivers/soc/mediatek/mt6795-cpu-power.c
-index b7067e8de573..029de0a01ad9 100644
+index b7067e8de..029de0a01 100644
 --- a/drivers/soc/mediatek/mt6795-cpu-power.c
 +++ b/drivers/soc/mediatek/mt6795-cpu-power.c
 @@ -5,8 +5,11 @@

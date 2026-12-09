@@ -16,7 +16,7 @@ Claude-Session: https://claude.ai/code/session_01FXkgPtVwnAb7GhgWvGh7Jb
  2 files changed, 43 insertions(+)
 
 diff --git a/arch/arm64/boot/dts/mediatek/mt6795-xiaomi-hermes.dts b/arch/arm64/boot/dts/mediatek/mt6795-xiaomi-hermes.dts
-index 171cbf4b399f..52ea5623d700 100644
+index 171cbf4b3..52ea5623d 100644
 --- a/arch/arm64/boot/dts/mediatek/mt6795-xiaomi-hermes.dts
 +++ b/arch/arm64/boot/dts/mediatek/mt6795-xiaomi-hermes.dts
 @@ -17,6 +17,7 @@
@@ -88,7 +88,7 @@ index 171cbf4b399f..52ea5623d700 100644
  			compatible = "mediatek,mt6331-sound";
  		};
 diff --git a/drivers/mfd/mt6397-core.c b/drivers/mfd/mt6397-core.c
-index 80ffac338632..ccdb1e7aa3fa 100644
+index 80ffac338..ccdb1e7aa 100644
 --- a/drivers/mfd/mt6397-core.c
 +++ b/drivers/mfd/mt6397-core.c
 @@ -204,6 +204,9 @@ static const struct mfd_cell mt6331_mt6332_devs[] = {

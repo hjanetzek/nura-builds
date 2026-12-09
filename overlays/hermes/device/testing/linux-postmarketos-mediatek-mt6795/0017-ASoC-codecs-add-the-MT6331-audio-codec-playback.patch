@@ -21,7 +21,7 @@ Claude-Session: https://claude.ai/code/session_01FXkgPtVwnAb7GhgWvGh7Jb
  create mode 100644 sound/soc/codecs/mt6331.c
 
 diff --git a/drivers/mfd/mt6397-core.c b/drivers/mfd/mt6397-core.c
-index 9ec951996588..0241e982a120 100644
+index 9ec951996..0241e982a 100644
 --- a/drivers/mfd/mt6397-core.c
 +++ b/drivers/mfd/mt6397-core.c
 @@ -206,6 +206,9 @@ static const struct mfd_cell mt6331_mt6332_devs[] = {
@@ -35,7 +35,7 @@ index 9ec951996588..0241e982a120 100644
  };
  
 diff --git a/sound/soc/codecs/Kconfig b/sound/soc/codecs/Kconfig
-index 8e251e1d84b4..25fcece7e99c 100644
+index 8e251e1d8..25fcece7e 100644
 --- a/sound/soc/codecs/Kconfig
 +++ b/sound/soc/codecs/Kconfig
 @@ -2831,6 +2831,12 @@ config SND_SOC_ML26124
@@ -52,7 +52,7 @@ index 8e251e1d84b4..25fcece7e99c 100644
  	tristate "MediaTek MT6351 Codec"
  
 diff --git a/sound/soc/codecs/Makefile b/sound/soc/codecs/Makefile
-index 3d122ace75ad..217360c56c22 100644
+index 3d122ace7..217360c56 100644
 --- a/sound/soc/codecs/Makefile
 +++ b/sound/soc/codecs/Makefile
 @@ -190,6 +190,7 @@ snd-soc-mc13783-y := mc13783.o
@@ -73,7 +73,7 @@ index 3d122ace75ad..217360c56c22 100644
  obj-$(CONFIG_SND_SOC_MT6358)	+= snd-soc-mt6358.o
 diff --git a/sound/soc/codecs/mt6331.c b/sound/soc/codecs/mt6331.c
 new file mode 100644
-index 000000000000..8e7738479e0c
+index 000000000..8e7738479
 --- /dev/null
 +++ b/sound/soc/codecs/mt6331.c
 @@ -0,0 +1,401 @@

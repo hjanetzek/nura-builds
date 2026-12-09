@@ -14,7 +14,7 @@ earlycon=ramcon,<physical address>.
  create mode 100644 drivers/tty/serial/earlycon-ramcon.c
 
 diff --git a/drivers/tty/serial/Makefile b/drivers/tty/serial/Makefile
-index bba7b21a4a1d..6ecd0aefbdb8 100644
+index bba7b21a4..6ecd0aefb 100644
 --- a/drivers/tty/serial/Makefile
 +++ b/drivers/tty/serial/Makefile
 @@ -6,7 +6,7 @@
@@ -28,7 +28,7 @@ index bba7b21a4a1d..6ecd0aefbdb8 100644
  
 diff --git a/drivers/tty/serial/earlycon-ramcon.c b/drivers/tty/serial/earlycon-ramcon.c
 new file mode 100644
-index 000000000000..f99c0637546d
+index 000000000..f99c06375
 --- /dev/null
 +++ b/drivers/tty/serial/earlycon-ramcon.c
 @@ -0,0 +1,56 @@

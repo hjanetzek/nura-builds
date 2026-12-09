@@ -27,7 +27,7 @@ Claude-Session: https://claude.ai/code/session_01FXkgPtVwnAb7GhgWvGh7Jb
  create mode 100644 drivers/soc/mediatek/mt6795-cpu-power.c
 
 diff --git a/arch/arm64/include/asm/cpu_ops.h b/arch/arm64/include/asm/cpu_ops.h
-index a444c8915e88..39d6cf2bce16 100644
+index a444c8915..39d6cf2bc 100644
 --- a/arch/arm64/include/asm/cpu_ops.h
 +++ b/arch/arm64/include/asm/cpu_ops.h
 @@ -54,4 +54,7 @@ static inline void __init init_bootcpu_ops(void)
@@ -39,7 +39,7 @@ index a444c8915e88..39d6cf2bce16 100644
 +
  #endif /* ifndef __ASM_CPU_OPS_H */
 diff --git a/arch/arm64/kernel/psci.c b/arch/arm64/kernel/psci.c
-index fabd732d0a2d..b9696eb20722 100644
+index fabd732d0..b9696eb20 100644
 --- a/arch/arm64/kernel/psci.c
 +++ b/arch/arm64/kernel/psci.c
 @@ -36,12 +36,21 @@ static int __init cpu_psci_cpu_prepare(unsigned int cpu)
@@ -65,7 +65,7 @@ index fabd732d0a2d..b9696eb20722 100644
  	return err;
  }
 diff --git a/drivers/soc/mediatek/Makefile b/drivers/soc/mediatek/Makefile
-index 0665573e3c4b..2f705269309f 100644
+index 0665573e3..2f7052693 100644
 --- a/drivers/soc/mediatek/Makefile
 +++ b/drivers/soc/mediatek/Makefile
 @@ -9,3 +9,4 @@ obj-$(CONFIG_MTK_MMSYS) += mtk-mmsys.o
@@ -75,7 +75,7 @@ index 0665573e3c4b..2f705269309f 100644
 +obj-$(CONFIG_ARCH_MEDIATEK) += mt6795-cpu-power.o
 diff --git a/drivers/soc/mediatek/mt6795-cpu-power.c b/drivers/soc/mediatek/mt6795-cpu-power.c
 new file mode 100644
-index 000000000000..b7067e8de573
+index 000000000..b7067e8de
 --- /dev/null
 +++ b/drivers/soc/mediatek/mt6795-cpu-power.c
 @@ -0,0 +1,108 @@

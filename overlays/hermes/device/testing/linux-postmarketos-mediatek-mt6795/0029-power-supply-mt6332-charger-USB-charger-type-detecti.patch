@@ -20,7 +20,7 @@ Claude-Session: https://claude.ai/code/session_01FXkgPtVwnAb7GhgWvGh7Jb
  2 files changed, 179 insertions(+), 19 deletions(-)
 
 diff --git a/arch/arm64/boot/dts/mediatek/mt6795-xiaomi-hermes.dts b/arch/arm64/boot/dts/mediatek/mt6795-xiaomi-hermes.dts
-index 2f1c5ae8a04b..e4af668d64cd 100644
+index 2f1c5ae8a..e4af668d6 100644
 --- a/arch/arm64/boot/dts/mediatek/mt6795-xiaomi-hermes.dts
 +++ b/arch/arm64/boot/dts/mediatek/mt6795-xiaomi-hermes.dts
 @@ -381,6 +381,8 @@ mt6332_vusb33_reg: ldo-vusb33 {
@@ -33,7 +33,7 @@ index 2f1c5ae8a04b..e4af668d64cd 100644
  
  		mt6331_codec: audio-codec {
 diff --git a/drivers/power/supply/mt6332-charger.c b/drivers/power/supply/mt6332-charger.c
-index 6e22c989e644..31987f9944a5 100644
+index 6e22c989e..31987f994 100644
 --- a/drivers/power/supply/mt6332-charger.c
 +++ b/drivers/power/supply/mt6332-charger.c
 @@ -13,9 +13,12 @@

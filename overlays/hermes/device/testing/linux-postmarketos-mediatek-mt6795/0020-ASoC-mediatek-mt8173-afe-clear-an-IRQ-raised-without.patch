@@ -18,7 +18,7 @@ Claude-Session: https://claude.ai/code/session_01FXkgPtVwnAb7GhgWvGh7Jb
  2 files changed, 7 insertions(+), 1 deletion(-)
 
 diff --git a/arch/arm64/boot/dts/mediatek/mt6795.dtsi b/arch/arm64/boot/dts/mediatek/mt6795.dtsi
-index 4f6e2285cc04..230f1198eec7 100644
+index 4f6e2285c..230f1198e 100644
 --- a/arch/arm64/boot/dts/mediatek/mt6795.dtsi
 +++ b/arch/arm64/boot/dts/mediatek/mt6795.dtsi
 @@ -732,7 +732,7 @@ i2c4: i2c@11011000 {
@@ -31,7 +31,7 @@ index 4f6e2285cc04..230f1198eec7 100644
  			clocks = <&infracfg CLK_INFRA_AUDIO>,
  				 <&topckgen CLK_TOP_AUDIO_SEL>,
 diff --git a/sound/soc/mediatek/mt8173/mt8173-afe-pcm.c b/sound/soc/mediatek/mt8173/mt8173-afe-pcm.c
-index d97c5eceff9b..562e513f2dfc 100644
+index d97c5ecef..562e513f2 100644
 --- a/sound/soc/mediatek/mt8173/mt8173-afe-pcm.c
 +++ b/sound/soc/mediatek/mt8173/mt8173-afe-pcm.c
 @@ -1085,6 +1085,12 @@ static irqreturn_t mt8173_afe_irq_handler(int irq, void *dev_id)

@@ -14,7 +14,7 @@ Claude-Session: https://claude.ai/code/session_01FXkgPtVwnAb7GhgWvGh7Jb
  1 file changed, 13 insertions(+), 2 deletions(-)
 
 diff --git a/drivers/power/supply/mt6332-charger.c b/drivers/power/supply/mt6332-charger.c
-index 54eedce13bd3..6e22c989e644 100644
+index 54eedce13..6e22c989e 100644
 --- a/drivers/power/supply/mt6332-charger.c
 +++ b/drivers/power/supply/mt6332-charger.c
 @@ -8,7 +8,8 @@

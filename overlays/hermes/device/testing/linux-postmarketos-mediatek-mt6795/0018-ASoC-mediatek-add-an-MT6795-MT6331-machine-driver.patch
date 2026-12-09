@@ -17,7 +17,7 @@ Claude-Session: https://claude.ai/code/session_01FXkgPtVwnAb7GhgWvGh7Jb
  create mode 100644 sound/soc/mediatek/mt8173/mt6795-mt6331.c
 
 diff --git a/sound/soc/mediatek/Kconfig b/sound/soc/mediatek/Kconfig
-index 224746e7664f..1755982f79ef 100644
+index 224746e76..1755982f7 100644
 --- a/sound/soc/mediatek/Kconfig
 +++ b/sound/soc/mediatek/Kconfig
 @@ -96,6 +96,14 @@ config SND_SOC_MT8173
@@ -36,7 +36,7 @@ index 224746e7664f..1755982f79ef 100644
  	tristate "ASoC Audio driver for MT8173 with MAX98090 codec"
  	depends on SND_SOC_MT8173 && I2C
 diff --git a/sound/soc/mediatek/mt8173/Makefile b/sound/soc/mediatek/mt8173/Makefile
-index c1eed0d2653b..1d0a230f9e08 100644
+index c1eed0d26..1d0a230f9 100644
 --- a/sound/soc/mediatek/mt8173/Makefile
 +++ b/sound/soc/mediatek/mt8173/Makefile
 @@ -6,3 +6,4 @@ obj-$(CONFIG_SND_SOC_MT8173_MAX98090) += mt8173-max98090.o
@@ -46,7 +46,7 @@ index c1eed0d2653b..1d0a230f9e08 100644
 +obj-$(CONFIG_SND_SOC_MT6795_MT6331) += mt6795-mt6331.o
 diff --git a/sound/soc/mediatek/mt8173/mt6795-mt6331.c b/sound/soc/mediatek/mt8173/mt6795-mt6331.c
 new file mode 100644
-index 000000000000..9640567662ba
+index 000000000..964056766
 --- /dev/null
 +++ b/sound/soc/mediatek/mt8173/mt6795-mt6331.c
 @@ -0,0 +1,165 @@

@@ -13,7 +13,7 @@ Claude-Session: https://claude.ai/code/session_01FXkgPtVwnAb7GhgWvGh7Jb
  1 file changed, 74 insertions(+), 3 deletions(-)
 
 diff --git a/sound/soc/codecs/mt6331.c b/sound/soc/codecs/mt6331.c
-index 8e7738479e0c..ebe66fd2ea44 100644
+index 8e7738479..ebe66fd2e 100644
 --- a/sound/soc/codecs/mt6331.c
 +++ b/sound/soc/codecs/mt6331.c
 @@ -64,8 +64,19 @@ struct mt6331_priv {
