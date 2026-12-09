@@ -7,6 +7,15 @@ images are built locally. zynthian's armv7 packages: branch `zynthian-arm7` (see
 
 ## Kernel and device package
 
+Since 7.3.6-r102 (2026-12-09) the kernel's series lives on the kernel fork: branch
+`linux-samsung-s3ve3g-7.3.6` of <https://github.com/hjanetzek/linux> (draft PR #3 as the reading
+view; local worktree `~/bastel/github/linux-s3ve3g`, branch `s3ve3g-7.3.6`), config
+`arch/arm/configs/s3ve3g_defconfig` in it. Changes: commit there, `tools/kernel-fork-push.sh
+linux-samsung-s3ve3g-7.3.6 s3ve3g-7.3.6`; the fork's CI builds the kernel (zImage, QCDT dt.img) and
+has nura-builds put the series into the recipe on main and build the packages (galaxy-s3-neo.yml,
+artifact new-s3ve3g-armv7). See docs/kernel-fork.md. The history below describes how the series
+came about (its patch numbers are those of the recipe before r102).
+
 pmaports' `device-samsung-s3ve3g` is archived: the downstream kernel 3.4 (LineageOS), which can't run
 systemd and has framebuffer graphics only, and no binary packages. The mainline kernel
 `linux-postmarketos-qcom-msm8226` (msm8226-mainline's fork, 6.16) has a device tree for the phone,

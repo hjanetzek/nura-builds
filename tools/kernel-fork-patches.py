@@ -23,6 +23,7 @@ skips that check for a test build of an unpushed branch.
 Usage: kernel-fork-patches.py RECIPE_DIR BRANCH [--ref LOCAL_REF] [--base v7.3.6]
            [--tree ~/src/linux] [--fork https://github.com/hjanetzek/linux] [--local]
            [--sums-from OTHER/APKBUILD]
+       kernel-fork-patches.py --name RECIPE_DIR      (prints "<pkgname> <pkgver>-r<pkgrel>")
 BRANCH is the fork's branch; --ref the same commits in TREE under another name (default BRANCH);
 BASE defaults to the recipe's pkgver as a tag (v<pkgver>); TREE to the current directory.
 """
@@ -81,6 +82,11 @@ def block(s, name):
 
 
 def main():
+    if sys.argv[1:2] == ["--name"]:
+        # kernel-fork-patches.py --name RECIPE_DIR: "<pkgname> <pkgver>-r<pkgrel>", expanded
+        e = shell_vars(open(os.path.join(sys.argv[2], "APKBUILD")).read())
+        print(e("$pkgname"), e("$pkgver") + "-r" + e("$pkgrel"))
+        return
     ap = argparse.ArgumentParser()
     ap.add_argument("recipe")
     ap.add_argument("branch")

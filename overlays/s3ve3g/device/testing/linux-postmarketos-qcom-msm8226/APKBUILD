@@ -1,9 +1,11 @@
 # nura-builds overlay (targets/s3ve3g.sh): pmaports' recipe at 6b904fc480
 # (6.16.12-r4), copied over the pmaports recipe by scripts/setup.sh. Since 7.3.4: mainline (kernel.org)
-# with msm8226-mainline's patch stack (its 56 commits on top of v6.16.12 in tag v6.16.12-msm8226-u2,
-# ported to v7.3.4, rebased onto v7.3.6: patch 0000, one mbox with the commits), as
-# msm8226-mainline has no newer branch. Changes are marked
-# "nura-builds:": the Samsung Galaxy S III Neo's device tree (eMMC, SD card, USB, keys, touch,
+# with msm8226-mainline's patch stack (its commits on top of v6.16.12 in tag v6.16.12-msm8226-u2,
+# ported to v7.3.4, rebased onto v7.3.6), as msm8226-mainline has no newer branch, plus ours. Since
+# r102 the series lives on the kernel fork (https://github.com/hjanetzek/linux, branch
+# $_fork_branch at $_fork_commit; local worktree ~/bastel/github/linux-s3ve3g), put in as numbered
+# patches by nura-builds' kernel-fork.yml (docs/kernel-fork.md). Config: the series'
+# arch/arm/configs/s3ve3g_defconfig. Ours: the Samsung Galaxy S III Neo's device tree (eMMC, SD card, USB, keys, touch,
 # sensors, Wi-Fi, splash framebuffer; it had the serial port only), the ALSA sequencer, the
 # YAS532 magnetometer and the Terminus 16x32 console font in the config; an early console into
 # a RAM buffer (earlycon=ramcon,<address>: the log until a reset, read from TWRP as /proc/last_kmsg).
@@ -20,13 +22,13 @@ _flavor="postmarketos-qcom-msm8226"
 pkgname=linux-$_flavor
 pkgver=7.3.6
 # nura-builds: pkgrel + 100 as for pmaports' 6.16.12 (pmaports has no 7.3 yet)
-pkgrel=102
+pkgrel=103
 _fork_commit=fad373b989df146cb3d364ed0fc30356dfeea832
 _fork_branch=linux-samsung-s3ve3g-7.3.6
 pkgdesc="Mainline Kernel fork for APQ8026/MSM8226/MSM8926 devices"
 arch="armv7"
 _carch="arm"
-url="https://github.com/msm8226-mainline/linux"
+url="https://github.com/hjanetzek/linux/tree/$_fork_branch"
 license="GPL-2.0-only"
 options="!strip !check !tracedeps
 	pmb:cross-native
@@ -50,12 +52,11 @@ makedepends="
 	zstd
 "
 
-_config="config-$_flavor.$arch"
+_defconfig="s3ve3g_defconfig"
 
 # Source
 source="
 	https://cdn.kernel.org/pub/linux/kernel/v${pkgver%%.*}.x/linux-$pkgver.tar.xz
-	$_config
 	0001-FROMLIST-v1-net-qrtr-Turn-QRTR-into-a-bus.patch
 	0002-FROMLIST-v1-net-qrtr-Define-macro-to-convert-QMI-ver.patch
 	0003-FROMLIST-v1-iio-Add-Qualcomm-Sensor-Manager-drivers.patch
@@ -148,9 +149,8 @@ builddir="$srcdir/linux-$pkgver"
 
 prepare() {
 	default_prepare
-	cp "$srcdir/config-$_flavor.$arch" .config
-	# nura-builds: the options added to the config with their dependencies resolved
-	make ARCH="$_carch" LLVM=1 olddefconfig
+	# nura-builds: the config from the series (arch/arm/configs/s3ve3g_defconfig)
+	make ARCH="$_carch" LLVM=1 "$_defconfig"
 }
 
 build() {
@@ -192,7 +192,6 @@ package() {
 
 sha512sums="
 2fe38d23748aaf916a15e57b1e3ac44191d70a1cd006dc1a1fc2e2ae4827275bc36cecf2a3d45e11cc979da85ab33cbfbc8d1270da3738929fa8032527a410ff  linux-7.3.6.tar.xz
-331cb1630c279f74bfc740182eb09b621925542c421250e8baa191e5ba96e1fab62f52690f6901eb7213b5791bb08edcf8591b2e4420a13765c778431d503550  config-postmarketos-qcom-msm8226.armv7
 ecf79e6c8257e4dd766b0394d75b3c93fad86f53f03bc37984a3df394b0f6d591b91e97b45b9c4966b83c1a0f191ddb163882f6dad35a8ef350d13a64a09e134  0001-FROMLIST-v1-net-qrtr-Turn-QRTR-into-a-bus.patch
 df21e68b6cd969e80ed8177e2377590d29abc4d8c5dde9e870918814337b8a68dd12900d194ec4dded414d3defea9abbaeb9bc82c65bfb79a10679089ac9cfaa  0002-FROMLIST-v1-net-qrtr-Define-macro-to-convert-QMI-ver.patch
 c202bf6614c5f20f1d57dda7389ecb17053c11cf0cecef8360bfc9f854bd6cdc7c09ba471fbb778ad43e879d7e1bc963004ff5e1559d191490c893ed5d3aad88  0003-FROMLIST-v1-iio-Add-Qualcomm-Sensor-Manager-drivers.patch

@@ -1,15 +1,15 @@
 # Kernel branches: the fork, the local trees, the recipes, CI
 
 How the mainline kernels of our devices are developed, published and packaged. The Xiaomi Redmi
-Note 2 (hermes) was the first on this scheme, the S5 mini (exynos3470) follows; the Galaxy S III
-Neo (msm8226) still keeps its series only as patches in its nura-builds overlay.
+Note 2 (hermes) was the first on this scheme, then the S5 mini (exynos3470) and the Galaxy S III Neo
+(msm8226).
 
 ## The pieces
 
 | What | Where |
 |---|---|
 | Shared git store (full clone) | `~/bastel/github/linux-msm8226-next` |
-| Device worktrees of that store | `linux-mt6795` (hermes), `linux-exynos3470` (S5 mini), `linux-msm8226-q6asm` |
+| Device worktrees of that store | `linux-mt6795` (hermes), `linux-exynos3470` (S5 mini), `linux-s3ve3g` (S III Neo), `linux-msm8226-q6asm` |
 | Build output, per tree | `linux-<tree>-out` (`make O=...`) |
 | The fork | <https://github.com/hjanetzek/linux> (remote `fork`) |
 | Upstream bases | remote `stable` (kernel.org stable tree: the `vX.Y.Z` tags), `origin` (msm8226-mainline) |
@@ -143,5 +143,5 @@ new options matter, `make savedefconfig` on the new tree and commit it on the br
 | Device | Fork branch (PR) | Local branch, worktree | Recipe | Overlay branch, CI |
 |---|---|---|---|---|
 | Xiaomi Redmi Note 2 (hermes) | `linux-xiaomi-hermes-7.3.6` ([#1](https://github.com/hjanetzek/linux/pull/1)) | `mt6795-hermes-smp`, `linux-mt6795` | `linux-postmarketos-mediatek-mt6795` | `hermes`, `xiaomi-hermes.yml` |
-| Galaxy S III Neo (s3ve3g) | not yet (patches in `overlays/s3ve3g`) | `linux-msm8226-next` | `linux-postmarketos-qcom-msm8226` | `main`, `galaxy-s3-neo.yml` |
+| Galaxy S III Neo (s3ve3g) | `linux-samsung-s3ve3g-7.3.6` ([#3](https://github.com/hjanetzek/linux/pull/3)) | `s3ve3g-7.3.6`, `linux-s3ve3g` | `linux-postmarketos-qcom-msm8226` | `main`, `galaxy-s3-neo.yml` (started by kernel-fork.yml) |
 | Galaxy S5 mini (kminilte) | `linux-samsung-kminilte-7.3.6` ([#2](https://github.com/hjanetzek/linux/pull/2)) | `exynos3470`, `linux-exynos3470` | `linux-postmarketos-exynos3470` | `main`, `samsung-kminilte.yml` (started by kernel-fork.yml) |
