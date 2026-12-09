@@ -135,10 +135,26 @@ jobs:
           done
           [ -n "$id" ] || { echo "the sets.yml run didn't appear"; exit 1; }
           echo "build: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$id" | tee -a "$GITHUB_STEP_SUMMARY"
-          gh run watch "$id" -R "$GITHUB_REPOSITORY" --interval 60 > /dev/null || true
-          # green isn't enough (KEEPGOING): the package has to be in the release
-          if gh release view "$SETS_ARCH" -R "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' | grep -qxF "$pkg-$ver.apk"; then
-            echo "$pkg-$ver published ($SETS_ARCH)" | tee -a "$GITHUB_STEP_SUMMARY"
-          else
-            echo "$pkg-$ver not in the $SETS_ARCH release" | tee -a "$GITHUB_STEP_SUMMARY"; exit 1
-          fi
+          published() {
+            gh release view "$SETS_ARCH" -R "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' | grep -qxF "$pkg-$ver.apk"
+          }
+          # green isn't enough (KEEPGOING): the package has to be in the release. sets.yml allows one
+          # waiting run per branch: a newer one (a push to main) replaces ours, and that newer run
+          # plans against the release, so it builds our package too: then wait for it instead
+          for round in 1 2 3 4; do
+            until gh run view "$id" -R "$GITHUB_REPOSITORY" --json status --jq .status 2>/dev/null | grep -qx completed; do
+              sleep 120
+            done
+            if published; then
+              echo "$pkg-$ver published ($SETS_ARCH, run $id)" | tee -a "$GITHUB_STEP_SUMMARY"; exit 0
+            fi
+            c=$(gh run view "$id" -R "$GITHUB_REPOSITORY" --json conclusion --jq .conclusion)
+            [ "$c" = cancelled ] || break
+            # the newest sets.yml run on the branch after ours
+            next=$(gh run list -R "$GITHUB_REPOSITORY" --workflow sets.yml --branch "$NURA_BRANCH" --limit 10 \
+              --json databaseId --jq "[.[] | select(.databaseId > $id)][-1].databaseId // empty")
+            [ -n "$next" ] || break
+            echo "run $id was replaced: waiting for $next" | tee -a "$GITHUB_STEP_SUMMARY"
+            id=$next
+          done
+          echo "$pkg-$ver not in the $SETS_ARCH release" | tee -a "$GITHUB_STEP_SUMMARY"; exit 1
