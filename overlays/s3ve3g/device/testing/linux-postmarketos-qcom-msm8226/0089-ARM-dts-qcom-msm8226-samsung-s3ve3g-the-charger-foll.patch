@@ -1,0 +1,29 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Hannes Janetzek <hannes.janetzek@gmail.com>
+Date: Wed, 9 Dec 2026 06:07:23 +0100
+Subject: [PATCH] ARM: dts: qcom: msm8226-samsung-s3ve3g: the charger follows
+ the SM5502's cable type
+
+The SMBB charger's USB input limit follows the SM5502 USB switch's
+cable type (500 mA standard port, 1 A charging port, 1.5 A charger)
+instead of staying at 500 mA.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ arch/arm/boot/dts/qcom/qcom-msm8226-samsung-s3ve3g.dts | 3 +++
+ 1 file changed, 3 insertions(+)
+
+diff --git a/arch/arm/boot/dts/qcom/qcom-msm8226-samsung-s3ve3g.dts b/arch/arm/boot/dts/qcom/qcom-msm8226-samsung-s3ve3g.dts
+index c67cff48e..fda2bb7c2 100644
+--- a/arch/arm/boot/dts/qcom/qcom-msm8226-samsung-s3ve3g.dts
++++ b/arch/arm/boot/dts/qcom/qcom-msm8226-samsung-s3ve3g.dts
+@@ -1330,6 +1330,9 @@ &smbb {
+ 	qcom,auto-recharge-threshold-voltage = <4100000>;
+ 	qcom,minimum-input-voltage = <4300000>;
+ 
++	/* the SM5502 tells the source's type: the USB input limit follows it (500 mA, 1 A, 1.5 A) */
++	extcon = <&muic>;
++
+ 	status = "okay";
+ };
+ 

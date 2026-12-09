@@ -22,8 +22,8 @@ _flavor="postmarketos-qcom-msm8226"
 pkgname=linux-$_flavor
 pkgver=7.3.6
 # nura-builds: pkgrel + 100 as for pmaports' 6.16.12 (pmaports has no 7.3 yet)
-pkgrel=104
-_fork_commit=6459a95d8ab3a4d20cf343b3926ada87feb6aabd
+pkgrel=105
+_fork_commit=f15b8e5e8d96088db3fc7a3079ef46e5e87ab014
 _fork_branch=linux-samsung-s3ve3g-7.3.6
 pkgdesc="Mainline Kernel fork for APQ8026/MSM8226/MSM8926 devices"
 arch="armv7"
@@ -144,6 +144,8 @@ source="
 	0085-ARM-dts-qcom-msm8226-samsung-s3ve3g-battery-comparat.patch
 	0086-ARM-configs-add-s3ve3g_defconfig-Galaxy-S-III-Neo.patch
 	0087-extcon-sm5502-report-USB-charging-downstream-ports-C.patch
+	0088-power-supply-qcom_smbb-USB-input-limit-from-a-USB-sw.patch
+	0089-ARM-dts-qcom-msm8226-samsung-s3ve3g-the-charger-foll.patch
 	mkqcdt-v1.py
 "
 builddir="$srcdir/linux-$pkgver"
@@ -280,5 +282,7 @@ e96bfa1a7e1b6acef26cc74b471e88c29e616299fab329aa54bc2c7df147212820fccbd115c86c1f
 dea8644ac92322dbb85af8435b5cf799edb40bd0e05975e9f0793432b31d4068dbb16e8abbee4cd3838b6e1de298cc774333a4293c3638e8e98aa1eec07700e0  0085-ARM-dts-qcom-msm8226-samsung-s3ve3g-battery-comparat.patch
 d15e5b521f4c2d3c07cefbfa6e06081b75d19e652f5146d3a30a58f533a2d13e9971ca9faba81acd9fc62f00b5c47c5e3e88dcbbb9ea14f9610bd54584ce7aad  0086-ARM-configs-add-s3ve3g_defconfig-Galaxy-S-III-Neo.patch
 1833074ee1ae28ae56b01eba5c240cb1cd2575187d4d03bc130876142400be6abe50e990bb6e10d0639f155765cfe104bec33f3d251293be657f19620c62d1d4  0087-extcon-sm5502-report-USB-charging-downstream-ports-C.patch
+64d63eab9f2a1f828b8bb52abc4296ca1be83944c36f50f492ce811f7d70b2da0154ef6aa095433a70f15ba46aa0132b18b4e5d804887165e8e3952b806cd210  0088-power-supply-qcom_smbb-USB-input-limit-from-a-USB-sw.patch
+6c0a1b9602a5135138e6a8df3e1d68dfbcbd9cbf62a8c091265852124a356e3e3275a9239039d8cfff53c5a920278783d2473a188c0ac5d55e54bd25798dcfa8  0089-ARM-dts-qcom-msm8226-samsung-s3ve3g-the-charger-foll.patch
 c7d62c94326e266ced08e0093f20d2ec18681501b79c6f232a79af045706737e9212c58de1b5e3cd2e66b37ead3946fdd1ebca425f5d6efae6808b54d6d5073f  mkqcdt-v1.py
 "
