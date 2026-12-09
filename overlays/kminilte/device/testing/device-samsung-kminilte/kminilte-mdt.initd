@@ -1,9 +1,10 @@
 #!/sbin/openrc-run
 # Samsung Galaxy S5 mini: MicroDexed-touch as the session (/usr/bin/kminilte-mdt, on the display
-# with kmsdrm, rotated, through PipeWire's JACK; settings in /etc/conf.d/kminilte-mdt). Not started
-# by default: "rc-update add kminilte-mdt default" makes it the phone's session.
+# through MDT's DRM backend, rotated, through PipeWire's JACK; settings in /etc/conf.d/kminilte-mdt).
+# In the default runlevel (kernel-mainline's post-install): the phone starts into MDT; without the
+# package microdexed-touch it fails ("rc-update del kminilte-mdt default" then).
 
-description="MicroDexed-touch session (kmsdrm, PipeWire/JACK)"
+description="MicroDexed-touch session (DRM, PipeWire/JACK)"
 supervisor=supervise-daemon
 command=/usr/bin/kminilte-mdt
 respawn_delay=5
