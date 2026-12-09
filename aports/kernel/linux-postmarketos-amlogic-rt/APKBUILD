@@ -12,8 +12,8 @@
 maintainer="Ferass El Hafidi <funderscore@postmarketos.org>"
 pkgname=linux-postmarketos-amlogic-rt
 pkgver=7.2.14
-pkgrel=5
-_fork_commit=d0096f2a12597f16a3c2ed3c43707d7d7c388171
+pkgrel=6
+_fork_commit=48a5c61bede6ce59e74ee9596d2aac31791b4f07
 _fork_branch=linux-hardkernel-odroid-n2-7.2.14
 pkgdesc="Mainline kernel for Amlogic devices, PREEMPT_RT"
 arch="aarch64"
@@ -80,6 +80,7 @@ source="
 	0023-ASoC-cs42xx8-hold-reset-for-1-ms-at-probe.patch
 	0024-ASoC-meson-axg-tdm-formatter-optional-channel-swap-f.patch
 	0025-arm64-configs-add-odroid_n2_rt_defconfig-ODROID-N2-N.patch
+	0026-tools-linux-types.h-Add-128-bit-integer-types-for-ar.patch
 "
 builddir="$srcdir/linux-$pkgver"
 
@@ -166,4 +167,5 @@ a98bc7081510a7e6997a9dfbb829960996c7335857e4aaaf0df3705dc65c76f5032669dc698322ed
 f219f3c6613e051be3e794ea131870652af356d75cc4652f3cf8d269d246ca8e3b174e17ccfd3b702cf411faf55586e9e73b78b93bb3ddf2941566336e92f637  0023-ASoC-cs42xx8-hold-reset-for-1-ms-at-probe.patch
 736948286b8004c2520a1ba59dd1941ac914269b32b984505d298f50634f6d5eba29dc9d2572fec696dfacaf09a3279a9f45b442537915c24c045e1a3eef954f  0024-ASoC-meson-axg-tdm-formatter-optional-channel-swap-f.patch
 5a138e3f135d5ab9323d44a2f8ef6ba0bffd3a8782dba240ec1346fc09de9a96f45da077290dbf42696d53e2a05da8742eac9da2877dfb096a7531287439266e  0025-arm64-configs-add-odroid_n2_rt_defconfig-ODROID-N2-N.patch
+a813cf72da470576c81cb83bc5b0d912ec0b247b81e5ceb7a6f173e5b69a10926d611ce885f3ee1c94c011cb3038fc005e25b6d8cb1432ac77374acf871578aa  0026-tools-linux-types.h-Add-128-bit-integer-types-for-ar.patch
 "
