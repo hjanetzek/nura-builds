@@ -22,8 +22,8 @@ _flavor="postmarketos-qcom-msm8226"
 pkgname=linux-$_flavor
 pkgver=7.3.6
 # nura-builds: pkgrel + 100 as for pmaports' 6.16.12 (pmaports has no 7.3 yet)
-pkgrel=103
-_fork_commit=fad373b989df146cb3d364ed0fc30356dfeea832
+pkgrel=104
+_fork_commit=6459a95d8ab3a4d20cf343b3926ada87feb6aabd
 _fork_branch=linux-samsung-s3ve3g-7.3.6
 pkgdesc="Mainline Kernel fork for APQ8026/MSM8226/MSM8926 devices"
 arch="armv7"
@@ -143,6 +143,7 @@ source="
 	0084-ARM-dts-qcom-msm8226-samsung-s3ve3g-a-battery-therma.patch
 	0085-ARM-dts-qcom-msm8226-samsung-s3ve3g-battery-comparat.patch
 	0086-ARM-configs-add-s3ve3g_defconfig-Galaxy-S-III-Neo.patch
+	0087-extcon-sm5502-report-USB-charging-downstream-ports-C.patch
 	mkqcdt-v1.py
 "
 builddir="$srcdir/linux-$pkgver"
@@ -278,5 +279,6 @@ aa72d37fbeb26cbad07cb1580d7cbb8e96ed448c7b1413c14f56d519708a955d46782eb9d909a93a
 e96bfa1a7e1b6acef26cc74b471e88c29e616299fab329aa54bc2c7df147212820fccbd115c86c1fc53815934975c23ab5111bdcc330eb092c246dcc37a85b30  0084-ARM-dts-qcom-msm8226-samsung-s3ve3g-a-battery-therma.patch
 dea8644ac92322dbb85af8435b5cf799edb40bd0e05975e9f0793432b31d4068dbb16e8abbee4cd3838b6e1de298cc774333a4293c3638e8e98aa1eec07700e0  0085-ARM-dts-qcom-msm8226-samsung-s3ve3g-battery-comparat.patch
 d15e5b521f4c2d3c07cefbfa6e06081b75d19e652f5146d3a30a58f533a2d13e9971ca9faba81acd9fc62f00b5c47c5e3e88dcbbb9ea14f9610bd54584ce7aad  0086-ARM-configs-add-s3ve3g_defconfig-Galaxy-S-III-Neo.patch
+1833074ee1ae28ae56b01eba5c240cb1cd2575187d4d03bc130876142400be6abe50e990bb6e10d0639f155765cfe104bec33f3d251293be657f19620c62d1d4  0087-extcon-sm5502-report-USB-charging-downstream-ports-C.patch
 c7d62c94326e266ced08e0093f20d2ec18681501b79c6f232a79af045706737e9212c58de1b5e3cd2e66b37ead3946fdd1ebca425f5d6efae6808b54d6d5073f  mkqcdt-v1.py
 "
