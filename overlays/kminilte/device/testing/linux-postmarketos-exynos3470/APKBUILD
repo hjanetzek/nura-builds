@@ -1,19 +1,22 @@
 # nura-builds overlay (overlays/kminilte): mainline for the Samsung Galaxy S5 mini (Exynos 3470),
-# v7.3.6 with the bring-up series from ~/bastel/github/linux-exynos3470 (branch exynos3470,
-# git format-patch v7.3.6..exynos3470). See docs/samsung-kminilte.md.
-# Kernel config: exynos_defconfig plus the bring-up options (the working config of that tree,
-# including CONFIG_DEBUG_KMINILTE_BRINGUP: phase stripes on the splash screen, the seclog console)
+# v7.3.6 with the bring-up series of the kernel fork (https://github.com/hjanetzek/linux, branch
+# $_fork_branch at $_fork_commit; developed in ~/bastel/github/linux-exynos3470, branch exynos3470),
+# as numbered patches, put in by nura-builds' kernel-fork.yml (docs/kernel-fork.md). See
+# docs/samsung-kminilte.md.
+# Kernel config: arch/arm/configs/kminilte_defconfig from the series (exynos_defconfig plus the
+# bring-up options, including CONFIG_DEBUG_KMINILTE_BRINGUP: phase stripes on the splash screen,
+# the seclog console)
 maintainer=""
 pkgname=linux-postmarketos-exynos3470
 pkgver=7.3.6
-pkgrel=18
+pkgrel=19
 _fork_commit=4c62c9a9a979cd34e0627f9fbc07006c0ad20450
 _fork_branch=linux-samsung-kminilte-7.3.6
 pkgdesc="Mainline kernel for the Samsung Galaxy S5 mini (Exynos 3470), bring-up"
 arch="armv7"
 _carch="arm"
 _flavor="${pkgname#linux-}"
-url="https://kernel.org"
+url="https://github.com/hjanetzek/linux/tree/$_fork_branch"
 license="GPL-2.0-only"
 options="!strip !check !tracedeps pmb:cross-native"
 makedepends="
@@ -33,10 +36,9 @@ makedepends="
 	zstd
 "
 
-_config="config-$_flavor.$arch"
+_defconfig="kminilte_defconfig"
 source="
 	https://cdn.kernel.org/pub/linux/kernel/v${pkgver%%.*}.x/linux-$pkgver.tar.xz
-	$_config
 	0001-serial-earlycon-ramcon-an-early-console-into-a-RAM-b.patch
 	0002-ARM-COMMAND_LINE_SIZE-2048.patch
 	0003-ARM-dts-samsung-exynos3470-and-the-Galaxy-S5-mini-km.patch
@@ -88,14 +90,9 @@ source="
 "
 builddir="$srcdir/linux-$pkgver"
 
-prepare() {
-	default_prepare
-	cp -v "$srcdir/$_config" .config
-}
-
 build() {
 	unset LDFLAGS
-	make ARCH="$_carch" LLVM=1 olddefconfig
+	make ARCH="$_carch" LLVM=1 "$_defconfig"
 	make ARCH="$_carch" LLVM=1 \
 		KBUILD_BUILD_VERSION="$((pkgrel + 1 ))-postmarketOS"
 }
@@ -116,7 +113,6 @@ package() {
 
 sha512sums="
 2fe38d23748aaf916a15e57b1e3ac44191d70a1cd006dc1a1fc2e2ae4827275bc36cecf2a3d45e11cc979da85ab33cbfbc8d1270da3738929fa8032527a410ff  linux-7.3.6.tar.xz
-4915477e998db006467f22ef56a26089f34c05c3df08feee6b37bdb3fa24e497735d5cd91a97ba8bf85e5c18950f9bbda998b94c713a7e6cf7ef40f1b105ab3e  config-postmarketos-exynos3470.armv7
 8edaf26d1969715a412a8e24dc7ed2f80a20b297de66846dd574d6844875fa3f19501675b4df32675502ba5de83308f0ae153223b6bdd402d74fc2063e959f6a  0001-serial-earlycon-ramcon-an-early-console-into-a-RAM-b.patch
 1f48a0b2fdede8e3bff3e80d756a89c064bd3c5f4c96352852d3f730cb3fb5ccd4c42d7e6486de0958169ad691e9ba4bac380d02ce38f78885090948bc0a8a02  0002-ARM-COMMAND_LINE_SIZE-2048.patch
 0aba5f6b521a97ba914d8b3113423f312348778bbb186c1d9db19f8dccb4cd8703d953417ed93fa49bbdcc2259419f2bd2dbb8c7393b4d49e10e9d75c1a15ff8  0003-ARM-dts-samsung-exynos3470-and-the-Galaxy-S5-mini-km.patch
