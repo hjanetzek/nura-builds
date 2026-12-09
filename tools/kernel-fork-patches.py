@@ -51,6 +51,27 @@ def field(s, pattern, what):
     return m.group(1)
 
 
+def shell_vars(s):
+    """$var, ${var} and ${var%%.*} expanded from the APKBUILD's one-line assignments
+    (pkgname=linux-$_flavor, _config="config-$_flavor.$arch", ...), as far as they are simple"""
+    vals = {}
+    for m in re.finditer(r'^(\w+)="?([^"\n]*)"?\s*$', s, re.M):
+        vals.setdefault(m.group(1), m.group(2))
+
+    def expand(t, depth=0):
+        def one(m):
+            name, op = m.group(1) or m.group(3), m.group(2)
+            v = vals.get(name)
+            if v is None:
+                return m.group(0)
+            v = expand(v, depth + 1) if depth < 5 else v
+            if op == "%%.*":
+                v = v.split(".")[0]
+            return v
+        return re.sub(r"\$\{(\w+)(%%\.\*)?\}|\$(\w+)", one, t)
+    return expand
+
+
 def block(s, name):
     """the "..." block of a shell variable: (start, end, content)"""
     m = re.search(rf'^{name}="(.*?)"', s, re.M | re.S)
@@ -152,16 +173,12 @@ def main():
             if l.strip():
                 h, n = l.split(None, 1)
                 known.setdefault(n.strip(), h)
-    pv = {"pkgver": pkgver, "pkgver%%.*": pkgver.split(".")[0]}
-    flavor = field(s, r"^pkgname=linux-(\S+)", "pkgname=linux-*")
-    arch = field(s, r'^arch="?(\w+)', "arch=")
+    expand = shell_vars(s)
     sums = []
     for l in block(s, "source")[2].split("\n"):
-        l = l.strip()
+        l = expand(l.strip())
         if not l:
             continue
-        l = re.sub(r"\$\{(pkgver%%\.\*|pkgver)\}|\$(pkgver)", lambda m: pv[m.group(1) or m.group(2)], l)
-        l = l.replace("$_config", f"config-{flavor}.{arch}").replace("$_flavor", flavor)
         name = l.split("::")[0] if "::" in l else os.path.basename(l)
         local = os.path.join(a.recipe, name)
         if "://" not in l:
