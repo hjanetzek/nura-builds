@@ -56,7 +56,10 @@ def shell_vars(s):
     """$var, ${var} and ${var%%.*} expanded from the APKBUILD's one-line assignments
     (pkgname=linux-$_flavor, _config="config-$_flavor.$arch", ...), as far as they are simple"""
     vals = {}
-    for m in re.finditer(r'^(\w+)="?([^"\n]*)"?\s*$', s, re.M):
+    # name="value" (also over several lines: _config="a b c" as a list), name=value
+    for m in re.finditer(r'^(\w+)="(.*?)"', s, re.M | re.S):
+        vals.setdefault(m.group(1), " ".join(m.group(2).split()))
+    for m in re.finditer(r'^(\w+)=([^"\s]\S*)\s*$', s, re.M):
         vals.setdefault(m.group(1), m.group(2))
 
     def expand(t, depth=0):
@@ -181,10 +184,8 @@ def main():
                 known.setdefault(n.strip(), h)
     expand = shell_vars(s)
     sums = []
-    for l in block(s, "source")[2].split("\n"):
-        l = expand(l.strip())
-        if not l:
-            continue
+    entries = [e for l in block(s, "source")[2].split("\n") for e in expand(l.strip()).split()]
+    for l in entries:
         name = l.split("::")[0] if "::" in l else os.path.basename(l)
         local = os.path.join(a.recipe, name)
         if "://" not in l:

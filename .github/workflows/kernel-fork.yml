@@ -5,7 +5,12 @@
 #   (tools/kernel-fork-patches.py --patches --bump: pkgver from the branch name, pkgrel 0 for a new
 #   release, +1 for a new commit; the same commit: nothing to do, success)
 # - commits the recipe to the overlay branch (a push by this token starts no workflows, so:)
-# - starts that branch's workflow, waits for it, and checks its artifact for the new kernel package
+# - starts that branch's workflow, waits for it, and checks its artifact for the new kernel package;
+#   or, for kernels in aports/ (sets: the set, e.g. kernels), starts sets.yml for that package on
+#   main, which publishes it, and checks the release <sets_arch> for it (a set run is green even
+#   when a package failed)
+# Optional payload: pkgver (default: the branch name's last part, linux-<device>-<version>), sets,
+# sets_arch (default aarch64).
 #
 #   POST /repos/hjanetzek/nura-builds/dispatches
 #   {"event_type": "kernel-fork", "client_payload": {"branch": "linux-xiaomi-hermes-7.3.6",
@@ -26,7 +31,10 @@ on:
       recipe: { description: "recipe directory", required: true }
       nura_branch: { description: "overlay branch", required: true }
       workflow: { description: "that branch's workflow", required: true }
-      artifact: { description: "that workflow's artifact with the packages", required: true }
+      artifact: { description: "that workflow's artifact with the packages (overlay builds)", default: "" }
+      pkgver: { description: "pkgver (default: the branch name's last part)", default: "" }
+      sets: { description: "aports kernels: the set to build and publish (e.g. kernels)", default: "" }
+      sets_arch: { description: "with sets: the architecture", default: "aarch64" }
 
 # one recipe update at a time per overlay branch, queued (each commit must land)
 concurrency:
@@ -50,6 +58,9 @@ jobs:
       NURA_BRANCH: ${{ inputs.nura_branch || github.event.client_payload.nura_branch }}
       WORKFLOW: ${{ inputs.workflow || github.event.client_payload.workflow }}
       ARTIFACT: ${{ inputs.artifact || github.event.client_payload.artifact }}
+      PKGVER: ${{ inputs.pkgver || github.event.client_payload.pkgver }}
+      SETS: ${{ inputs.sets || github.event.client_payload.sets }}
+      SETS_ARCH: ${{ inputs.sets_arch || github.event.client_payload.sets_arch || 'aarch64' }}
     steps:
       # the tools from main, the recipe on the overlay branch
       - uses: actions/checkout@v7
@@ -68,7 +79,7 @@ jobs:
           cd overlay
           rc=0
           python3 ../main/tools/kernel-fork-patches.py "$RECIPE" "$BRANCH" \
-            --patches "$RUNNER_TEMP/series/patches" --commit "$SHA" --pkgver "${BRANCH##*-}" --bump || rc=$?
+            --patches "$RUNNER_TEMP/series/patches" --commit "$SHA" --pkgver "${PKGVER:-${BRANCH##*-}}" --bump || rc=$?
           case $rc in
             0) ;;
             3) echo "the recipe is at $SHA already" | tee -a "$GITHUB_STEP_SUMMARY"; echo "skip=1" >> "$GITHUB_OUTPUT"; exit 0 ;;
@@ -87,7 +98,7 @@ jobs:
           done
           git log -1 --format='%h %s' | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Build (the overlay branch's workflow)
-        if: steps.recipe.outputs.skip != '1'
+        if: steps.recipe.outputs.skip != '1' && env.SETS == ''
         run: |
           start=$(date -u +%Y-%m-%dT%H:%M:%SZ)
           gh workflow run "$WORKFLOW" -R "$GITHUB_REPOSITORY" --ref "$NURA_BRANCH"
@@ -107,3 +118,27 @@ jobs:
           f="${{ steps.recipe.outputs.pkg }}-${{ steps.recipe.outputs.ver }}.apk"
           [ -f "$RUNNER_TEMP/art/$f" ] || { echo "$f not in $ARTIFACT"; ls "$RUNNER_TEMP/art"; exit 1; }
           echo "$f built (artifact $ARTIFACT of run $id)" | tee -a "$GITHUB_STEP_SUMMARY"
+      # aports kernels: sets.yml on main builds and publishes the package; check the release
+      - name: Build and publish (sets.yml)
+        if: steps.recipe.outputs.skip != '1' && env.SETS != ''
+        run: |
+          start=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+          pkg="${{ steps.recipe.outputs.pkg }}"; ver="${{ steps.recipe.outputs.ver }}"
+          gh workflow run sets.yml -R "$GITHUB_REPOSITORY" --ref "$NURA_BRANCH" \
+            -f sets="$SETS" -f arch="$SETS_ARCH" -f packages="$pkg" -f force=true
+          id=
+          for i in $(seq 1 30); do
+            id=$(gh run list -R "$GITHUB_REPOSITORY" --workflow sets.yml --event workflow_dispatch --limit 10 \
+              --json databaseId,createdAt --jq "[.[] | select(.createdAt >= \"$start\")][-1].databaseId // empty")
+            [ -n "$id" ] && break
+            sleep 10
+          done
+          [ -n "$id" ] || { echo "the sets.yml run didn't appear"; exit 1; }
+          echo "build: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$id" | tee -a "$GITHUB_STEP_SUMMARY"
+          gh run watch "$id" -R "$GITHUB_REPOSITORY" --interval 60 > /dev/null || true
+          # green isn't enough (KEEPGOING): the package has to be in the release
+          if gh release view "$SETS_ARCH" -R "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' | grep -qxF "$pkg-$ver.apk"; then
+            echo "$pkg-$ver published ($SETS_ARCH)" | tee -a "$GITHUB_STEP_SUMMARY"
+          else
+            echo "$pkg-$ver not in the $SETS_ARCH release" | tee -a "$GITHUB_STEP_SUMMARY"; exit 1
+          fi
