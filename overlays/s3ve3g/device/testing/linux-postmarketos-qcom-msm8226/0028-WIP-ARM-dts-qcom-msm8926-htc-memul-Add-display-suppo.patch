@@ -1,0 +1,56 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Luca Weiss <luca@z3ntu.xyz>
+Date: Wed, 11 Oct 2023 19:33:33 +0200
+Subject: [PATCH] WIP ARM: dts: qcom: msm8926-htc-memul: Add display support
+
+(cherry picked from commit 3733e6cc0b67777a3ef0603bf3ff12affd6a93a9)
+---
+ .../boot/dts/qcom/qcom-msm8926-htc-memul.dts  | 35 +++++++++++++++++++
+ 1 file changed, 35 insertions(+)
+
+diff --git a/arch/arm/boot/dts/qcom/qcom-msm8926-htc-memul.dts b/arch/arm/boot/dts/qcom/qcom-msm8926-htc-memul.dts
+index a1330b044..1a8a40847 100644
+--- a/arch/arm/boot/dts/qcom/qcom-msm8926-htc-memul.dts
++++ b/arch/arm/boot/dts/qcom/qcom-msm8926-htc-memul.dts
+@@ -210,6 +210,41 @@ &pm8226_vib {
+ 	status = "okay";
+ };
+ 
++&mdss {
++	status = "okay";
++};
++
++&mdss_dsi0 {
++	vdda-supply = <&pm8226_l4>;
++	vdd-supply = <&pm8226_l23>;
++	vddio-supply = <&pm8226_lvs1>;
++
++	panel@0 {
++		compatible = "htc,memul-panel-novatek35521";
++		reg = <0>;
++
++		// qcom,platform-enable-gpio = <&msmgpio 109 0>;
++		// qcom,platform-reset-gpio = <&msmgpio 25 0>;
++		// qcom,platform-te-gpio = <&msmgpio 24 0>;
++		reset-gpios = <&tlmm 109 GPIO_ACTIVE_LOW>; // FIXME most likely wrong
++
++		port {
++			panel_in: endpoint {
++				remote-endpoint = <&mdss_dsi0_out>;
++			};
++		};
++	};
++};
++
++&mdss_dsi0_out {
++	remote-endpoint = <&panel_in>;
++	data-lanes = <0 1 2>;
++};
++
++&mdss_dsi0_phy {
++	vddio-supply = <&pm8226_l8>;
++};
++
+ &rpm_requests {
+ 	regulators {
+ 		compatible = "qcom,rpm-pm8226-regulators";

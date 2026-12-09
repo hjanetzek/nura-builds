@@ -1,0 +1,31 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: =?UTF-8?q?Matti=20Lehtim=C3=A4ki?= <matti.lehtimaki@gmail.com>
+Date: Sun, 1 Jan 2023 15:45:36 +0200
+Subject: [PATCH] dt-bindings: remoteproc: qcom: wcnss: Add qcom,wcn3660a
+ compatible
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+WCN3660A is a variant of WCN3660, but with the same regulator
+requirements as WCN3620/WCN3680. Add a new qcom,wcn3660a compatible
+to describe it from device trees.
+
+Signed-off-by: Matti Lehtimäki <matti.lehtimaki@gmail.com>
+(cherry picked from commit 2b383aec7100c4a6a418dec2830c0b8e4831be3c)
+---
+ Documentation/devicetree/bindings/remoteproc/qcom,wcnss-pil.yaml | 1 +
+ 1 file changed, 1 insertion(+)
+
+diff --git a/Documentation/devicetree/bindings/remoteproc/qcom,wcnss-pil.yaml b/Documentation/devicetree/bindings/remoteproc/qcom,wcnss-pil.yaml
+index a55e55f5f..3ef24133e 100644
+--- a/Documentation/devicetree/bindings/remoteproc/qcom,wcnss-pil.yaml
++++ b/Documentation/devicetree/bindings/remoteproc/qcom,wcnss-pil.yaml
+@@ -117,6 +117,7 @@ properties:
+         enum:
+           - qcom,wcn3620
+           - qcom,wcn3660
++          - qcom,wcn3660a
+           - qcom,wcn3660b
+           - qcom,wcn3680
+ 

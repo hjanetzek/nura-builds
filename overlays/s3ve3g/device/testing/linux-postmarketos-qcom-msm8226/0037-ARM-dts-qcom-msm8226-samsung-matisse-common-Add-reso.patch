@@ -1,0 +1,37 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: exkc <exkc@exkc.moe>
+Date: Wed, 29 Oct 2025 20:25:56 +0800
+Subject: [PATCH] ARM: dts: qcom: msm8226-samsung-matisse-common: Add resources
+ to simplefb
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+This ensures that the clocks and power domain stay on which are required
+to keep the framebuffer alive.
+
+Tested-by: Hakşiye Kuşkebabı <muhammedhakank2009@gmail.com>
+Signed-off-by: Karl Chan <exkc@exkc.moe>
+(cherry picked from commit 3253928f88e9c9c6f9d1ade1c331794e62947050)
+---
+ .../boot/dts/qcom/qcom-msm8226-samsung-matisse-common.dtsi | 7 +++++++
+ 1 file changed, 7 insertions(+)
+
+diff --git a/arch/arm/boot/dts/qcom/qcom-msm8226-samsung-matisse-common.dtsi b/arch/arm/boot/dts/qcom/qcom-msm8226-samsung-matisse-common.dtsi
+index e0e7eafc4..b796ce04a 100644
+--- a/arch/arm/boot/dts/qcom/qcom-msm8226-samsung-matisse-common.dtsi
++++ b/arch/arm/boot/dts/qcom/qcom-msm8226-samsung-matisse-common.dtsi
+@@ -38,6 +38,13 @@ framebuffer0: framebuffer@3200000 {
+ 			height = <800>;
+ 			stride = <(1280 * 3)>;
+ 			format = "r8g8b8";
++			clocks = <&mmcc MDSS_AHB_CLK>,
++				 <&mmcc MDSS_AXI_CLK>,
++				 <&mmcc MDSS_BYTE0_CLK>,
++				 <&mmcc MDSS_MDP_CLK>,
++				 <&mmcc MDSS_PCLK0_CLK>,
++				 <&mmcc MDSS_VSYNC_CLK>;
++			power-domains = <&mmcc MDSS_GDSC>;
+ 		};
+ 	};
+ 

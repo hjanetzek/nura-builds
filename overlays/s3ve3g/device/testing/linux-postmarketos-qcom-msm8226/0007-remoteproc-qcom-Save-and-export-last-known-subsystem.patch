@@ -1,0 +1,150 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Alexey Minnekhanov <alexeymin@postmarketos.org>
+Date: Tue, 25 Feb 2025 00:24:31 +0300
+Subject: [PATCH] remoteproc: qcom: Save and export last known subsystem status
+
+Some qcom SoC drivers need to know if a particular remote processor
+is running or not. Subsystem restart internals have almost all the
+information needed, it just lacks tracking last known status of a
+rproc.
+
+Add a last_status struct member to qcom_ssr_subsystem, update it
+during all notifications about state changes, and  add an exported
+function qcom_ssr_last_status() to report it. This way other drivers
+can query the state of any remote processor.
+
+Signed-off-by: Alexey Minnekhanov <alexeymin@postmarketos.org>
+(cherry picked from commit f8a28d067cb36c8dd34809f2e8394733a43b797d)
+---
+ drivers/remoteproc/qcom_common.c      | 35 +++++++++++++++++++++++++++
+ include/linux/remoteproc/qcom_rproc.h |  9 +++++++
+ 2 files changed, 44 insertions(+)
+
+diff --git a/drivers/remoteproc/qcom_common.c b/drivers/remoteproc/qcom_common.c
+index 5294e327f..04364fbf2 100644
+--- a/drivers/remoteproc/qcom_common.c
++++ b/drivers/remoteproc/qcom_common.c
+@@ -84,6 +84,7 @@ struct minidump_global_toc {
+ 
+ struct qcom_ssr_subsystem {
+ 	const char *name;
++	enum qcom_ssr_notify_type last_status;
+ 	struct srcu_notifier_head notifier_list;
+ 	struct list_head list;
+ };
+@@ -395,6 +396,7 @@ static struct qcom_ssr_subsystem *qcom_ssr_get_subsys(const char *name)
+ 		goto out;
+ 	}
+ 	info->name = kstrdup_const(name, GFP_KERNEL);
++	info->last_status = QCOM_SSR_STATUS_UNKNOWN;
+ 	srcu_init_notifier_head(&info->notifier_list);
+ 
+ 	/* Add to global notification list */
+@@ -447,6 +449,27 @@ int qcom_unregister_ssr_notifier(void *notify, struct notifier_block *nb)
+ }
+ EXPORT_SYMBOL_GPL(qcom_unregister_ssr_notifier);
+ 
++/**
++ * qcom_ssr_last_status() - get last known subsytem state
++ * @name:	subsystem name, e.g. "lpass"
++ *
++ * This function can be used to check if specific remote processor
++ * is running or stopped.
++ *
++ * Return: last known status, or QCOM_SSR_STATUS_UNKNOWN.
++ */
++enum qcom_ssr_notify_type qcom_ssr_last_status(const char *name)
++{
++	struct qcom_ssr_subsystem *info;
++
++	info = qcom_ssr_get_subsys(name);
++	if (IS_ERR(info))
++		return QCOM_SSR_STATUS_UNKNOWN;
++
++	return info->last_status;
++}
++EXPORT_SYMBOL_GPL(qcom_ssr_last_status);
++
+ static int ssr_notify_prepare(struct rproc_subdev *subdev)
+ {
+ 	struct qcom_rproc_ssr *ssr = to_ssr_subdev(subdev);
+@@ -455,6 +478,9 @@ static int ssr_notify_prepare(struct rproc_subdev *subdev)
+ 		.crashed = false,
+ 	};
+ 
++	/* save last known status */
++	ssr->info->last_status = QCOM_SSR_BEFORE_POWERUP;
++
+ 	srcu_notifier_call_chain(&ssr->info->notifier_list,
+ 				 QCOM_SSR_BEFORE_POWERUP, &data);
+ 	return 0;
+@@ -468,6 +494,9 @@ static int ssr_notify_start(struct rproc_subdev *subdev)
+ 		.crashed = false,
+ 	};
+ 
++	/* save last known status */
++	ssr->info->last_status = QCOM_SSR_AFTER_POWERUP;
++
+ 	srcu_notifier_call_chain(&ssr->info->notifier_list,
+ 				 QCOM_SSR_AFTER_POWERUP, &data);
+ 	return 0;
+@@ -481,6 +510,9 @@ static void ssr_notify_stop(struct rproc_subdev *subdev, bool crashed)
+ 		.crashed = crashed,
+ 	};
+ 
++	/* save last known status */
++	ssr->info->last_status = QCOM_SSR_BEFORE_SHUTDOWN;
++
+ 	srcu_notifier_call_chain(&ssr->info->notifier_list,
+ 				 QCOM_SSR_BEFORE_SHUTDOWN, &data);
+ }
+@@ -493,6 +525,9 @@ static void ssr_notify_unprepare(struct rproc_subdev *subdev)
+ 		.crashed = false,
+ 	};
+ 
++	/* save last known status */
++	ssr->info->last_status = QCOM_SSR_AFTER_SHUTDOWN;
++
+ 	srcu_notifier_call_chain(&ssr->info->notifier_list,
+ 				 QCOM_SSR_AFTER_SHUTDOWN, &data);
+ }
+diff --git a/include/linux/remoteproc/qcom_rproc.h b/include/linux/remoteproc/qcom_rproc.h
+index 82b211518..d608ae2c2 100644
+--- a/include/linux/remoteproc/qcom_rproc.h
++++ b/include/linux/remoteproc/qcom_rproc.h
+@@ -7,12 +7,14 @@ struct notifier_block;
+  * enum qcom_ssr_notify_type - Startup/Shutdown events related to a remoteproc
+  * processor.
+  *
++ * @QCOM_SSR_STATUS_UNKNOWN:	This will not be reported in SSR notification.
+  * @QCOM_SSR_BEFORE_POWERUP:	Remoteproc about to start (prepare stage)
+  * @QCOM_SSR_AFTER_POWERUP:	Remoteproc is running (start stage)
+  * @QCOM_SSR_BEFORE_SHUTDOWN:	Remoteproc crashed or shutting down (stop stage)
+  * @QCOM_SSR_AFTER_SHUTDOWN:	Remoteproc is down (unprepare stage)
+  */
+ enum qcom_ssr_notify_type {
++	QCOM_SSR_STATUS_UNKNOWN,
+ 	QCOM_SSR_BEFORE_POWERUP,
+ 	QCOM_SSR_AFTER_POWERUP,
+ 	QCOM_SSR_BEFORE_SHUTDOWN,
+@@ -29,6 +31,8 @@ struct qcom_ssr_notify_data {
+ void *qcom_register_ssr_notifier(const char *name, struct notifier_block *nb);
+ int qcom_unregister_ssr_notifier(void *notify, struct notifier_block *nb);
+ 
++enum qcom_ssr_notify_type qcom_ssr_last_status(const char *name);
++
+ #else
+ 
+ static inline void *qcom_register_ssr_notifier(const char *name,
+@@ -43,6 +47,11 @@ static inline int qcom_unregister_ssr_notifier(void *notify,
+ 	return 0;
+ }
+ 
++static inline enum qcom_ssr_notify_type qcom_ssr_last_status(const char *name)
++{
++	return QCOM_SSR_STATUS_UNKNOWN;
++}
++
+ #endif
+ 
+ #endif

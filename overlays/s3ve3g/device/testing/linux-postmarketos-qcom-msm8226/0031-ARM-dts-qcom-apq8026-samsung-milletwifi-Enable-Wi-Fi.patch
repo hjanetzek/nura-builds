@@ -1,0 +1,64 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Bryant Mairs <bryant@mai.rs>
+Date: Sun, 29 Oct 2023 16:17:06 +0100
+Subject: [PATCH] ARM: dts: qcom: apq8026-samsung-milletwifi: Enable Wi-Fi and
+ Bluetooth
+
+Enable Wi-Fi and Bluetooth support for milletwifi. This device
+uses the WCN3660A that is already supported, so it only needs to be
+enabled in the DTS.
+
+Signed-off-by: Bryant Mairs <bryant@mai.rs>
+(cherry picked from commit 6dcea6685a71ac7273beb28fc1d4127fa9f08fbe)
+---
+ .../qcom/qcom-apq8026-samsung-milletwifi.dts  | 30 +++++++++++++++++++
+ 1 file changed, 30 insertions(+)
+
+diff --git a/arch/arm/boot/dts/qcom/qcom-apq8026-samsung-milletwifi.dts b/arch/arm/boot/dts/qcom/qcom-apq8026-samsung-milletwifi.dts
+index b4fb42be4..46a7be9b9 100644
+--- a/arch/arm/boot/dts/qcom/qcom-apq8026-samsung-milletwifi.dts
++++ b/arch/arm/boot/dts/qcom/qcom-apq8026-samsung-milletwifi.dts
+@@ -316,6 +316,29 @@ touchscreen@48 {
+ 	};
+ };
+ 
++&pronto {
++	vddmx-supply = <&pm8226_l3>;
++	vddpx-supply = <&pm8226_l6>;
++
++	pinctrl-0 = <&wcnss_pin_a>;
++	pinctrl-names = "default";
++
++	status = "okay";
++
++	iris {
++		vddxo-supply = <&pm8226_l10>;
++		vddrfa-supply = <&pm8226_l24>;
++		vddpa-supply = <&pm8226_l16>;
++		vdddig-supply = <&pm8226_l24>;
++	};
++
++	smd-edge {
++		wcnss {
++			status = "okay";
++		};
++	};
++};
++
+ &rpm_requests {
+ 	regulators {
+ 		compatible = "qcom,rpm-pm8226-regulators";
+@@ -562,6 +585,13 @@ tsp_int_rst_default_state: tsp-int-rst-default-state {
+ 		drive-strength = <10>;
+ 		bias-pull-up;
+ 	};
++
++	wcnss_pin_a: wcnss-pin-active-state {
++		pins = "gpio40", "gpio41", "gpio42", "gpio43", "gpio44";
++		function = "wlan";
++		drive-strength = <6>;
++		bias-pull-down;
++	};
+ };
+ 
+ &usb {

@@ -1,0 +1,23 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Luca Weiss <luca@lucaweiss.eu>
+Date: Wed, 28 May 2025 00:10:30 +0200
+Subject: [PATCH] sns_smgr: qrtr instance id 0 for 8226/8974
+
+(cherry picked from commit df4abc58aac09e788c2d73b4b1c8797f365eadb8)
+---
+ drivers/iio/common/qcom_smgr/qmi/sns_smgr.h | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/drivers/iio/common/qcom_smgr/qmi/sns_smgr.h b/drivers/iio/common/qcom_smgr/qmi/sns_smgr.h
+index a741dfd87..3c6d9749b 100644
+--- a/drivers/iio/common/qcom_smgr/qmi/sns_smgr.h
++++ b/drivers/iio/common/qcom_smgr/qmi/sns_smgr.h
+@@ -19,7 +19,7 @@
+ 
+ #define SNS_SMGR_QMI_SVC_ID			0x0100
+ #define SNS_SMGR_QMI_SVC_V1			1
+-#define SNS_SMGR_QMI_INS_ID			50
++#define SNS_SMGR_QMI_INS_ID			0
+ 
+ #define SNS_SMGR_ALL_SENSOR_INFO_MSG_ID		0x05
+ #define SNS_SMGR_SINGLE_SENSOR_INFO_MSG_ID	0x06

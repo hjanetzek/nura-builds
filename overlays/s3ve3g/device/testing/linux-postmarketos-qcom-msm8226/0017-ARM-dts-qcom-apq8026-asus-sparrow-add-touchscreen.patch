@@ -1,0 +1,35 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Luca Weiss <luca@z3ntu.xyz>
+Date: Fri, 19 Nov 2021 20:32:36 +0100
+Subject: [PATCH] ARM: dts: qcom: apq8026-asus-sparrow: add touchscreen
+
+Downstream driver so no applicable for mainline right now.
+
+(cherry picked from commit 3a133fc0b0930cd48afbbd1f0ee94125d16d6316)
+---
+ arch/arm/boot/dts/qcom/qcom-apq8026-asus-sparrow.dts | 12 ++++++++++++
+ 1 file changed, 12 insertions(+)
+
+diff --git a/arch/arm/boot/dts/qcom/qcom-apq8026-asus-sparrow.dts b/arch/arm/boot/dts/qcom/qcom-apq8026-asus-sparrow.dts
+index a2ca45601..d66a416ef 100644
+--- a/arch/arm/boot/dts/qcom/qcom-apq8026-asus-sparrow.dts
++++ b/arch/arm/boot/dts/qcom/qcom-apq8026-asus-sparrow.dts
+@@ -63,6 +63,18 @@ &adsp {
+ 	status = "okay";
+ };
+ 
++&blsp1_i2c5 {
++	status = "okay";
++
++	IT7260@46 {
++		compatible = "ITE,IT7260_ts";
++		reg = <0x46>;
++		interrupt-parent = <&tlmm>;
++		interrupts = <17 0x2>;
++		reset = <16>;
++	};
++};
++
+ &blsp1_uart1 {
+ 	status = "okay";
+ 

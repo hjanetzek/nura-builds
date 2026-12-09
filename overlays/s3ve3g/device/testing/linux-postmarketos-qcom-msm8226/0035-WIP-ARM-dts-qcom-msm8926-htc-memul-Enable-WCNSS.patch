@@ -1,0 +1,68 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Luca Weiss <luca@z3ntu.xyz>
+Date: Tue, 23 Apr 2024 22:48:31 +0200
+Subject: [PATCH] WIP ARM: dts: qcom: msm8926-htc-memul: Enable WCNSS
+
+WIP: Appears to work fine, but needs mdt_loader hack to load full .mdt
+file into memory for qcom_mdt_read_metadata, not just what the code
+thinks it needs...
+
+Signed-off-by: Luca Weiss <luca@z3ntu.xyz>
+(cherry picked from commit 339599ff69e204f1b19c3a562bd378236447858c)
+---
+ .../boot/dts/qcom/qcom-msm8926-htc-memul.dts  | 35 +++++++++++++++++++
+ 1 file changed, 35 insertions(+)
+
+diff --git a/arch/arm/boot/dts/qcom/qcom-msm8926-htc-memul.dts b/arch/arm/boot/dts/qcom/qcom-msm8926-htc-memul.dts
+index 292165fbe..ba0ae8e4c 100644
+--- a/arch/arm/boot/dts/qcom/qcom-msm8926-htc-memul.dts
++++ b/arch/arm/boot/dts/qcom/qcom-msm8926-htc-memul.dts
+@@ -296,6 +296,32 @@ test2: test2-state {
+ 	};
+ };
+ 
++&pronto {
++	// TODO: .mbn would be better but squashed firmware seems broken
++	firmware-name = "qcom/msm8926/memul/wcnss.mdt";
++
++	vddmx-supply = <&pm8226_l3>;
++	vddpx-supply = <&pm8226_l6>;
++
++	pinctrl-names = "default";
++	pinctrl-0 = <&wcnss_pin_a>;
++
++	status = "okay";
++
++	iris {
++		vddxo-supply = <&pm8226_l10>;
++		vddrfa-supply = <&pm8226_l24>;
++		vddpa-supply = <&pm8226_l16>;
++		vdddig-supply = <&pm8226_l24>;
++	};
++
++	smd-edge {
++		wcnss {
++			status = "okay";
++		};
++	};
++};
++
+ &rpm_requests {
+ 	regulators {
+ 		compatible = "qcom,rpm-pm8226-regulators";
+@@ -471,6 +497,15 @@ &smbb {
+ 	status = "okay";
+ };
+ 
++&tlmm {
++	wcnss_pin_a: wcnss-pin-active-state {
++		pins =  "gpio40", "gpio41", "gpio42", "gpio43", "gpio44";
++		function = "wlan";
++		drive-strength = <6>;
++		bias-pull-down;
++	};
++};
++
+ &usb {
+ 	extcon = <&smbb>;
+ 	dr_mode = "peripheral";

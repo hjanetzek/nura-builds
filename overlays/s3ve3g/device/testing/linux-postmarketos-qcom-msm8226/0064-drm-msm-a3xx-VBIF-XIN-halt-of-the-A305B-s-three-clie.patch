@@ -1,0 +1,42 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: nura-builds <nura-builds@localhost>
+Date: Wed, 9 Dec 2026 03:29:01 +0100
+Subject: [PATCH] drm/msm/a3xx: VBIF XIN halt of the A305B's three clients
+
+Since "drm/msm/a3xx: Drain VBIF before GPU suspend" (be0e82b8e0c9, 7.2) the runtime suspend
+halts the VBIF's XIN clients and waits for all six acks. The A305B of MSM8226 has three: it
+acks bits 0-2 (VBIF_XIN_HALT_CTRL1 reads 0x70007), so every runtime suspend spun for the 1 s
+idle timeout and then failed with -EBUSY. A submit arriving meanwhile waited for the suspend
+to give up: zynthian's frames took 100-1000 ms instead of 15-20 ms (view switches by touch
+about 560 ms instead of instant on 6.16). Halt and wait for the three clients on A305B.
+
+Since 7.3.6 stable has upstream's fix for A306/A306A ("drm/msm/a3xx: fix VBIF halt mask for
+A306/A306A", b5434691654441448c6d20a8ba887e29d3f81042) the A305B is added to its condition.
+
+Measured on the phone (zynthian on eglfs, view switches over OSC at 0.3-3 s intervals):
+GPU job run -> completion IRQ median 20 ms, max 24 ms (before: up to 900 ms, 1 in 3 jobs over
+100 ms); runtime suspend 1.4-2.2 ms (before: 1.0 s, then -EBUSY).
+---
+ drivers/gpu/drm/msm/adreno/a3xx_gpu.c | 9 +++++++--
+ 1 file changed, 7 insertions(+), 2 deletions(-)
+
+diff --git a/drivers/gpu/drm/msm/adreno/a3xx_gpu.c b/drivers/gpu/drm/msm/adreno/a3xx_gpu.c
+index f672abd5e..e6adb9d6b 100644
+--- a/drivers/gpu/drm/msm/adreno/a3xx_gpu.c
++++ b/drivers/gpu/drm/msm/adreno/a3xx_gpu.c
+@@ -505,8 +505,13 @@ static int a3xx_vbif_halt(struct msm_gpu *gpu)
+ 	u32 ack;
+ 	int ret;
+ 
+-	/* A306(A) only have three VBIF XIN ports. */
+-	if (adreno_is_a306(adreno_gpu) || adreno_is_a306a(adreno_gpu))
++	/*
++	 * A306(A) only have three VBIF XIN ports. So has the A305B (MSM8226): it acks bits 0-2 only
++	 * (HALT_CTRL1 0x70007), and waiting for six made every runtime suspend time out after 1 s
++	 * and fail with -EBUSY, while a new submit waited for it (100-1000 ms stalls of the UI).
++	 */
++	if (adreno_is_a306(adreno_gpu) || adreno_is_a306a(adreno_gpu) ||
++	    adreno_is_a305b(adreno_gpu))
+ 		mask = GENMASK(2, 0);
+ 
+ 	gpu_write(gpu, REG_A3XX_VBIF_XIN_HALT_CTRL0, mask);

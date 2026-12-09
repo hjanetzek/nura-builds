@@ -1,0 +1,48 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Luca Weiss <luca@z3ntu.xyz>
+Date: Sun, 1 Oct 2023 23:51:07 +0200
+Subject: [PATCH] leds: qcom-lpg: Add data for PM8226 LPG
+
+There's a LUT with PWM present on the PM8226 PMIC, but no TRILED is
+found on this PMIC.
+
+Signed-off-by: Luca Weiss <luca@z3ntu.xyz>
+(cherry picked from commit 19f50a70cc11de0ddca5bedc1eb943b4848e1eec)
+---
+ drivers/leds/rgb/leds-qcom-lpg.c | 16 ++++++++++++++++
+ 1 file changed, 16 insertions(+)
+
+diff --git a/drivers/leds/rgb/leds-qcom-lpg.c b/drivers/leds/rgb/leds-qcom-lpg.c
+index d7d6518de..1a1892353 100644
+--- a/drivers/leds/rgb/leds-qcom-lpg.c
++++ b/drivers/leds/rgb/leds-qcom-lpg.c
+@@ -1667,6 +1667,21 @@ static const struct lpg_data pm660l_lpg_data = {
+ 	},
+ };
+ 
++static const struct lpg_data pm8226_lpg_data = {
++	.lut_base = 0xb000,
++	.lut_size = 64,
++
++	.num_channels = 6,
++	.channels = (const struct lpg_channel_data[]) {
++		{ .base = 0xb100 },
++		{ .base = 0xb200 },
++		{ .base = 0xb300 },
++		{ .base = 0xb400 },
++		{ .base = 0xb500 },
++		{ .base = 0xb600 },
++	},
++};
++
+ static const struct lpg_data pm8916_pwm_data = {
+ 	.num_channels = 1,
+ 	.channels = (const struct lpg_channel_data[]) {
+@@ -1823,6 +1838,7 @@ static const struct of_device_id lpg_of_table[] = {
+ 	{ .compatible = "qcom,pm660l-lpg", .data = &pm660l_lpg_data },
+ 	{ .compatible = "qcom,pm8150b-lpg", .data = &pm8150b_lpg_data },
+ 	{ .compatible = "qcom,pm8150l-lpg", .data = &pm8150l_lpg_data },
++	{ .compatible = "qcom,pm8226-lpg", .data = &pm8226_lpg_data },
+ 	{ .compatible = "qcom,pm8350c-pwm", .data = &pm8350c_pwm_data },
+ 	{ .compatible = "qcom,pm8916-pwm", .data = &pm8916_pwm_data },
+ 	{ .compatible = "qcom,pm8941-lpg", .data = &pm8941_lpg_data },

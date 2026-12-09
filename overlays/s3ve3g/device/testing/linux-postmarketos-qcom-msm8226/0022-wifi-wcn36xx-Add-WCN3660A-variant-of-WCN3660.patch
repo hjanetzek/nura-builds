@@ -1,0 +1,28 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: =?UTF-8?q?Matti=20Lehtim=C3=A4ki?= <matti.lehtimaki@gmail.com>
+Date: Sun, 1 Jan 2023 18:37:16 +0200
+Subject: [PATCH] wifi: wcn36xx: Add WCN3660A variant of WCN3660
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+The variant is similar to WCN3660/WCN3660B.
+
+Signed-off-by: Matti Lehtimäki <matti.lehtimaki@gmail.com>
+(cherry picked from commit 79400b6f70016fbd41c9c79a1ff3f6beefca0330)
+---
+ drivers/net/wireless/ath/wcn36xx/main.c | 1 +
+ 1 file changed, 1 insertion(+)
+
+diff --git a/drivers/net/wireless/ath/wcn36xx/main.c b/drivers/net/wireless/ath/wcn36xx/main.c
+index ad8a4bd91..0bbe8cf06 100644
+--- a/drivers/net/wireless/ath/wcn36xx/main.c
++++ b/drivers/net/wireless/ath/wcn36xx/main.c
+@@ -1538,6 +1538,7 @@ static int wcn36xx_platform_get_resources(struct wcn36xx *wcn,
+ 		if (of_device_is_compatible(iris_node, "qcom,wcn3620"))
+ 			wcn->rf_id = RF_IRIS_WCN3620;
+ 		if (of_device_is_compatible(iris_node, "qcom,wcn3660") ||
++		    of_device_is_compatible(iris_node, "qcom,wcn3660a") ||
+ 		    of_device_is_compatible(iris_node, "qcom,wcn3660b"))
+ 			wcn->rf_id = RF_IRIS_WCN3660;
+ 		if (of_device_is_compatible(iris_node, "qcom,wcn3680"))

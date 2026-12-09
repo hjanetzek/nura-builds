@@ -1,0 +1,179 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Bartosz Dudziak <bartosz.dudziak@snejp.pl>
+Date: Sat, 1 May 2021 15:20:48 +0200
+Subject: [PATCH] ARM: dts: qcom: msm8226: Add wcnss remoteproc node
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+Add support for Qualcomm Wireless Connectivity Subsystem (WCNSS) which
+enables wireless and bluetooth connectivity in MSM8226 SoC.
+
+Signed-off-by: Bartosz Dudziak <bartosz.dudziak@snejp.pl>
+Co-developed-by: Matti Lehtimäki <matti.lehtimaki@gmail.com>
+Signed-off-by: Matti Lehtimäki <matti.lehtimaki@gmail.com>
+(cherry picked from commit a7a188d31f0597f5f667a2c448ea87bbfdf737fa)
+---
+ .../qcom/msm8926-sony-xperia-yukon-eagle.dts  |  1 +
+ .../qcom/qcom-apq8026-samsung-milletwifi.dts  |  1 +
+ arch/arm/boot/dts/qcom/qcom-msm8226.dtsi      | 96 +++++++++++++++++++
+ .../boot/dts/qcom/qcom-msm8926-htc-memul.dts  |  1 +
+ 4 files changed, 99 insertions(+)
+
+diff --git a/arch/arm/boot/dts/qcom/msm8926-sony-xperia-yukon-eagle.dts b/arch/arm/boot/dts/qcom/msm8926-sony-xperia-yukon-eagle.dts
+index b3ef39726..74534070f 100644
+--- a/arch/arm/boot/dts/qcom/msm8926-sony-xperia-yukon-eagle.dts
++++ b/arch/arm/boot/dts/qcom/msm8926-sony-xperia-yukon-eagle.dts
+@@ -12,6 +12,7 @@
+ /delete-node/ &mba_region;
+ /delete-node/ &mpss_region;
+ /delete-node/ &smem_region;
++/delete-node/ &wcnss_region;
+ 
+ / {
+ 	model = "Sony Xperia M2";
+diff --git a/arch/arm/boot/dts/qcom/qcom-apq8026-samsung-milletwifi.dts b/arch/arm/boot/dts/qcom/qcom-apq8026-samsung-milletwifi.dts
+index a8543ca7b..b4fb42be4 100644
+--- a/arch/arm/boot/dts/qcom/qcom-apq8026-samsung-milletwifi.dts
++++ b/arch/arm/boot/dts/qcom/qcom-apq8026-samsung-milletwifi.dts
+@@ -15,6 +15,7 @@
+ /delete-node/ &mba_region;
+ /delete-node/ &mpss_region;
+ /delete-node/ &smem_region;
++/delete-node/ &wcnss_region;
+ 
+ / {
+ 	model = "Samsung Galaxy Tab 4 8.0 Wi-Fi";
+diff --git a/arch/arm/boot/dts/qcom/qcom-msm8226.dtsi b/arch/arm/boot/dts/qcom/qcom-msm8226.dtsi
+index bcf14a3b1..1d07195fa 100644
+--- a/arch/arm/boot/dts/qcom/qcom-msm8226.dtsi
++++ b/arch/arm/boot/dts/qcom/qcom-msm8226.dtsi
+@@ -226,6 +226,11 @@ mba_region: mba@d100000 {
+ 			status = "disabled";
+ 		};
+ 
++		wcnss_region: wcnss@d200000 {
++			reg = <0x0d200000 0xa00000>;
++			no-map;
++		};
++
+ 		adsp_region: adsp@dc00000 {
+ 			reg = <0x0dc00000 0x1900000>;
+ 			no-map;
+@@ -291,6 +296,32 @@ modem_smp2p_in: slave-kernel {
+ 		};
+ 	};
+ 
++	smp2p-wcnss {
++		compatible = "qcom,smp2p";
++		qcom,smem = <451>, <431>;
++
++		interrupt-parent = <&intc>;
++		interrupts = <GIC_SPI 143 IRQ_TYPE_EDGE_RISING>;
++
++		mboxes = <&apcs 18>;
++
++		qcom,local-pid = <0>;
++		qcom,remote-pid = <4>;
++
++		wcnss_smp2p_out: master-kernel {
++			qcom,entry-name = "master-kernel";
++
++			#qcom,smem-state-cells = <1>;
++		};
++
++		wcnss_smp2p_in: slave-kernel {
++			qcom,entry-name = "slave-kernel";
++
++			interrupt-controller;
++			#interrupt-cells = <2>;
++		};
++	};
++
+ 	smsm {
+ 		compatible = "qcom,smsm";
+ 		#address-cells = <1>;
+@@ -733,6 +764,71 @@ rng@f9bff000 {
+ 			clock-names = "core";
+ 		};
+ 
++		pronto: remoteproc@fb204000 {
++			compatible = "qcom,pronto-v2-pil", "qcom,pronto";
++			reg = <0xfb204000 0x2000>, <0xfb202000 0x1000>, <0xfb21b000 0x3000>;
++			reg-names = "ccu", "dxe", "pmu";
++
++			memory-region = <&wcnss_region>;
++
++			interrupts-extended = <&intc GIC_SPI 149 IRQ_TYPE_EDGE_RISING>,
++					      <&wcnss_smp2p_in 0 IRQ_TYPE_EDGE_RISING>,
++					      <&wcnss_smp2p_in 1 IRQ_TYPE_EDGE_RISING>,
++					      <&wcnss_smp2p_in 2 IRQ_TYPE_EDGE_RISING>,
++					      <&wcnss_smp2p_in 3 IRQ_TYPE_EDGE_RISING>;
++			interrupt-names = "wdog", "fatal", "ready", "handover", "stop-ack";
++
++			power-domains = <&rpmpd MSM8226_VDDCX>;
++			power-domain-names = "cx";
++
++			qcom,smem-states = <&wcnss_smp2p_out 0>;
++			qcom,smem-state-names = "stop";
++
++			status = "disabled";
++
++			iris {
++				compatible = "qcom,wcn3660a";
++
++				clocks = <&rpmcc RPM_SMD_CXO_A1>;
++				clock-names = "xo";
++			};
++
++			smd-edge {
++				interrupts = <GIC_SPI 142 IRQ_TYPE_EDGE_RISING>;
++
++				mboxes = <&apcs 17>;
++				qcom,smd-edge = <6>;
++				qcom,remote-pid = <4>;
++
++				label = "pronto";
++
++				wcnss {
++					compatible = "qcom,wcnss";
++					qcom,smd-channels = "WCNSS_CTRL";
++					status = "disabled";
++
++					qcom,mmio = <&pronto>;
++
++					bluetooth {
++						compatible = "qcom,wcnss-bt";
++					};
++
++					wifi {
++						compatible = "qcom,wcnss-wlan";
++
++						interrupts = <GIC_SPI 145 IRQ_TYPE_EDGE_RISING>,
++							     <GIC_SPI 146 IRQ_TYPE_EDGE_RISING>;
++						interrupt-names = "tx", "rx";
++
++						qcom,smem-states = <&apps_smsm 10>,
++								   <&apps_smsm 9>;
++						qcom,smem-state-names = "tx-enable",
++									"tx-rings-empty";
++					};
++				};
++			};
++		};
++
+ 		sram@fc190000 {
+ 			compatible = "qcom,msm8226-rpm-stats";
+ 			reg = <0xfc190000 0x10000>;
+diff --git a/arch/arm/boot/dts/qcom/qcom-msm8926-htc-memul.dts b/arch/arm/boot/dts/qcom/qcom-msm8926-htc-memul.dts
+index cb571aa13..a1330b044 100644
+--- a/arch/arm/boot/dts/qcom/qcom-msm8926-htc-memul.dts
++++ b/arch/arm/boot/dts/qcom/qcom-msm8926-htc-memul.dts
+@@ -12,6 +12,7 @@
+ /delete-node/ &mba_region;
+ /delete-node/ &mpss_region;
+ /delete-node/ &smem_region;
++/delete-node/ &wcnss_region;
+ 
+ / {
+ 	model = "HTC One Mini 2";
