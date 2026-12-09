@@ -79,7 +79,7 @@ jobs:
           cd overlay
           rc=0
           python3 ../main/tools/kernel-fork-patches.py "$RECIPE" "$BRANCH" \
-            --patches "$RUNNER_TEMP/series/patches" --commit "$SHA" --pkgver "${PKGVER:-${BRANCH##*-}}" --bump || rc=$?
+            --patches "$RUNNER_TEMP/series/patches" --commit "$SHA" --series-url "$SERIES" --pkgver "${PKGVER:-${BRANCH##*-}}" --bump || rc=$?
           case $rc in
             0) ;;
             3) echo "the recipe is at $SHA already" | tee -a "$GITHUB_STEP_SUMMARY"; echo "skip=1" >> "$GITHUB_OUTPUT"; exit 0 ;;

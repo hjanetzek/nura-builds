@@ -104,6 +104,15 @@ Image, gzipped, DTB appended).
 Update the draft PR's description when the "what works" list changes (`gh pr edit N -R
 hjanetzek/linux --body-file ...`); the commit list updates itself.
 
+## Series mode (big series)
+
+A recipe with a `_fork_series=` line doesn't carry the patches: `kernel-fork-patches.py` puts the
+fork's release asset (`series/<branch>/<branch>-<sha12>.tar.gz`) into `source=` with its sha512
+and sets `_fork_series` to its URL; the recipe's `prepare()` applies `$srcdir/patches/*.patch`.
+For series that would bloat this repository: the Raspberry Pi 4 (`linux-rpi-rt`, Alpine's rpi
+patch, 8.7 MB). The fork's CI makes the asset reproducibly and never replaces it, so the checksum
+holds.
+
 ## A new kernel release
 
 ```sh
@@ -145,3 +154,5 @@ new options matter, `make savedefconfig` on the new tree and commit it on the br
 | Xiaomi Redmi Note 2 (hermes) | `linux-xiaomi-hermes-7.3.6` ([#1](https://github.com/hjanetzek/linux/pull/1)) | `mt6795-hermes-smp`, `linux-mt6795` | `linux-postmarketos-mediatek-mt6795` | `hermes`, `xiaomi-hermes.yml` |
 | Galaxy S III Neo (s3ve3g) | `linux-samsung-s3ve3g-7.3.6` ([#3](https://github.com/hjanetzek/linux/pull/3)) | `s3ve3g-7.3.6`, `linux-s3ve3g` | `linux-postmarketos-qcom-msm8226` | `main`, `galaxy-s3-neo.yml` (started by kernel-fork.yml) |
 | Galaxy S5 mini (kminilte) | `linux-samsung-kminilte-7.3.6` ([#2](https://github.com/hjanetzek/linux/pull/2)) | `exynos3470`, `linux-exynos3470` | `linux-postmarketos-exynos3470` | `main`, `samsung-kminilte.yml` (started by kernel-fork.yml) |
+| ODROID N2/N2+ (RT) | `linux-hardkernel-odroid-n2-7.2.14` ([#4](https://github.com/hjanetzek/linux/pull/4)) | `odroid-n2-7.2.14`, `linux-odroid-n2` | `aports/kernel/linux-postmarketos-amlogic-rt` | `main`, `sets.yml` (set kernels, published to aarch64) |
+| Raspberry Pi 4 (RT) | `linux-raspberrypi-rpi4-6.18.64` ([#5](https://github.com/hjanetzek/linux/pull/5)) | `rpi4-6.18.64`, `linux-rpi4` | `aports/kernel/linux-rpi-rt` (series mode) | `main`, `sets.yml` (set kernels, published to aarch64) |

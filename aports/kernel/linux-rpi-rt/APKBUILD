@@ -4,7 +4,9 @@
 # branch $_fork_branch at $_fork_commit, docs/kernel-fork.md): Alpine's rpi patch as one commit and
 # arch/arm64/configs/bcm2711_rt_defconfig (bcm2711_defconfig with Alpine's config changes, PREEMPT_RT
 # (mainline since 6.12, no RT patch needed) and a 1000 Hz timer), on kernel.org's release; put in as
-# numbered patches by nura-builds' kernel-fork.yml. For zynthian on the Raspberry Pi 4
+# the fork's release asset with the series ($_fork_series: series mode, the Raspberry Pi tree's
+# 8.7 MB patch stays out of this repository), applied in prepare(); updated by nura-builds'
+# kernel-fork.yml. For zynthian on the Raspberry Pi 4
 # (device-zynthian-rpi4's kernel choice, docs/zynthian-rpi.md). Same flavor and
 # paths as linux-rpi (vmlinuz-rpi, the dtbs, the overlays), so it replaces it rather than being
 # installed beside it: postmarketOS' mkinitfs and the bootloader's config.txt expect one kernel.
@@ -13,9 +15,10 @@
 
 pkgname=linux-rpi-rt
 pkgver=6.18.64
-pkgrel=1
+pkgrel=2
 _fork_commit=fce52fd67c1f27c6a2dffe816f47f9969f081250
 _fork_branch=linux-raspberrypi-rpi4-6.18.64
+_fork_series="https://github.com/hjanetzek/linux/releases/download/series/linux-raspberrypi-rpi4-6.18.64/linux-raspberrypi-rpi4-6.18.64-fce52fd67c1f.tar.gz"
 pkgdesc="Linux kernel with Raspberry Pi patches, PREEMPT_RT"
 url="https://github.com/raspberrypi/linux"
 depends="initramfs-generator linux-firmware-brcm !linux-rpi"
@@ -26,8 +29,7 @@ makedepends="$_depends_dev gcc>=13.1.1_git20230603 sed installkernel bc linux-he
 options="!strip !check"
 _defconfig="bcm2711_rt_defconfig"
 source="https://cdn.kernel.org/pub/linux/kernel/v${pkgver%%.*}.x/linux-$pkgver.tar.xz
-	0001-Raspberry-Pi-kernel-tree-for-6.18.64-Alpine-s-rpi-6..patch
-	0002-arm64-configs-add-bcm2711_rt_defconfig-Raspberry-Pi-.patch
+	linux-raspberrypi-rpi4-6.18.64-fce52fd67c1f.tar.gz::$_fork_series
 "
 arch="aarch64"
 license="GPL-2.0-only"
@@ -43,6 +45,12 @@ esac
 
 prepare() {
 	default_prepare
+	# the series from the fork's release asset (series mode: not in source= as patches)
+	local p
+	for p in "$srcdir"/patches/[0-9][0-9][0-9][0-9]-*.patch; do
+		msg "$(basename "$p")"
+		patch -p1 -N -i "$p" -d "$builddir" || return 1
+	done
 
 	# remove localversion from patch if any
 	rm -f localversion*
@@ -211,6 +219,5 @@ _dev() {
 
 sha512sums="
 e4031153fcd1ecf04f74dfe00ef210eebdf52897f47dd9ce37d39c6a7e69b962bc87026ac5225d62500d3e0f7cd8dabde0f94c2834e4ad3c30d9022732c407e3  linux-6.18.64.tar.xz
-a2d0ef8aad061a5f851e1af4d19dc5edde20cd7044feeea2d87a92556b6099a724db7a91e528493dc691ed2c5ba8a0afdb934b292aff7eb17c5d9a1205a454f5  0001-Raspberry-Pi-kernel-tree-for-6.18.64-Alpine-s-rpi-6..patch
-10a96c56f006829d04d65d10cf83fa83ef982be1ff4256296f3b36be299b9db056c3748a9fd80dddb8718d6d0b7d6f6d3cd26ba6a7349a6dfcf6ce903d4233b2  0002-arm64-configs-add-bcm2711_rt_defconfig-Raspberry-Pi-.patch
+e301fab20b494349da3734ca94a65c59857d25343b9a583606068048d2271df3542627e2ef5327f64b1667469612e41883eefda2d250ef19017fb809e16bd033  linux-raspberrypi-rpi4-6.18.64-fce52fd67c1f.tar.gz
 "

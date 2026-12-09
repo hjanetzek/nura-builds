@@ -101,6 +101,7 @@ def main():
     ap.add_argument("--sums-from")
     ap.add_argument("--patches", help="a series made elsewhere (the fork's CI): its *.patch files")
     ap.add_argument("--commit", help="with --patches: the commit the series ends at")
+    ap.add_argument("--series-url", help="series mode: the fork's release asset (default: derived)")
     ap.add_argument("--pkgver", help="set pkgver (the base release of the branch)")
     ap.add_argument("--bump", action="store_true",
                     help="pkgrel: 0 for a new pkgver, +1 for a new commit; nothing to do: exit 3")
@@ -142,13 +143,34 @@ def main():
     for f in os.listdir(a.recipe):
         if re.match(r"^\d{4}-.*\.patch$", f):
             os.remove(os.path.join(a.recipe, f))
-    if a.patches:
+    if re.search(r"^_fork_series=", s, re.M):
+        # series mode (big series, e.g. the Raspberry Pi tree): the recipe doesn't carry the patches
+        # but the fork's release asset with them (its prepare() applies $srcdir/patches/*.patch)
+        url = a.series_url or f"{a.fork}/releases/download/series/{a.branch}/{a.branch}-{tip[:12]}.tar.gz"
+        name = url.rsplit("/", 1)[1]
+        s = re.sub(r'^_fork_series=.*$', f'_fork_series="{url}"', s, count=1, flags=re.M)
+        st, en, src = block(s, "source")
+        lines = [l for l in src.split("\n") if "$_fork_series" not in l and "/releases/download/series/" not in l
+                 and not re.search(r"\d{4}-.*\.patch\s*$", l)]
+        at = next(i for i, l in enumerate(lines) if l.strip()) + 1
+        lines[at:at] = [f"\t{name}::$_fork_series"]
+        s = s[:st] + "\n".join(lines) + s[en:]
+        patches = [name]
+    elif a.patches:
         for f in sorted(os.listdir(a.patches)):
             if re.match(r"^\d{4}-.*\.patch$", f):
                 shutil.copy(os.path.join(a.patches, f), a.recipe)
     else:
         git(a.tree, "format-patch", "--zero-commit", "--no-signature", "--no-numbered", "--quiet",
             "-o", os.path.abspath(a.recipe), f"{base}..{tip}")
+    if not re.search(r"^_fork_series=", s, re.M):
+        s = put_patches(s, a, tip)
+    else:
+        print(f"{apkbuild}: series asset {patches[0]}")
+    return finish(s, a, tip, apkbuild)
+
+
+def put_patches(s, a, tip):
     patches = sorted(f for f in os.listdir(a.recipe) if re.match(r"^\d{4}-.*\.patch$", f))
     if not patches:
         sys.exit(f"no patches for {a.branch} ({tip[:12]})")
@@ -165,8 +187,10 @@ def main():
     else:
         at = next(i for i, l in enumerate(keep) if l.strip()) + 1
     keep[at:at] = [f"\t{p}" for p in patches]
-    s = s[:st] + "\n".join(keep) + s[en:]
+    return s[:st] + "\n".join(keep) + s[en:]
 
+
+def finish(s, a, tip, apkbuild):
     for var, val in (("_fork_branch", a.branch), ("_fork_commit", tip)):
         if re.search(rf"^{var}=", s, re.M):
             s = re.sub(rf"^{var}=.*$", f"{var}={val}", s, count=1, flags=re.M)
@@ -203,8 +227,11 @@ def main():
     st, en, _ = block(s, "sha512sums")
     s = s[:st] + "\n" + "\n".join(sums) + "\n" + s[en:]
     open(apkbuild, "w").write(s)
+    ver = field(s, r"^pkgver=(\S+)", "pkgver=")
     rel = field(s, r"^pkgrel=(\d+)", "pkgrel=")
-    print(f"{apkbuild}: {pkgver}-r{rel}, {len(patches)} patches of {a.branch} ({tip[:12]})")
+    n = len([e for e in entries if re.search(r"\d{4}-.*\.patch$", e)])
+    what = f"{n} patches" if n else "the series asset"
+    print(f"{apkbuild}: {ver}-r{rel}, {what} of {a.branch} ({tip[:12]})")
 
 
 if __name__ == "__main__":
