@@ -12,7 +12,7 @@ maintainer=""
 pkgname=device-xiaomi-hermes
 pkgdesc="Xiaomi Redmi Note 2"
 pkgver=1
-pkgrel=5
+pkgrel=6
 url="https://postmarketos.org"
 license="MIT"
 arch="aarch64"
@@ -37,6 +37,8 @@ source="
 	deviceinfo
 	kernel-cmdline.conf
 	unudhcpd.rndis0.confd
+	unudhcpd.conf
+	unudhcpd.usb0.confd
 	hermes-printk.conf
 	ucm-mt6795-mt6331.conf
 	ucm-mt6795-mt6331-HiFi.conf
@@ -58,6 +60,9 @@ package() {
 	install -Dm644 "$srcdir"/unudhcpd.rndis0.confd "$pkgdir"/etc/conf.d/unudhcpd.rndis0
 	mkdir -p "$pkgdir"/etc/init.d
 	ln -s unudhcpd "$pkgdir"/etc/init.d/unudhcpd.rndis0
+	# the USB network's own addresses (172.16.45.1/.2), initramfs and after
+	install -Dm644 "$srcdir"/unudhcpd.conf "$pkgdir"/etc/unudhcpd.conf
+	install -Dm644 "$srcdir"/unudhcpd.usb0.confd "$pkgdir"/etc/conf.d/unudhcpd.usb0
 	install -Dm644 "$srcdir"/hermes-printk.conf "$pkgdir"/etc/sysctl.d/50-xiaomi-hermes-printk.conf
 }
 
@@ -96,9 +101,11 @@ kernel_mainline() {
 }
 
 sha512sums="
-3a109d9b5d15d76b8bd1b08bef03eb7a3b8044df072084d0cde5da500621a44b2c698885315de7601628dd9ec6bb1e5cf9f5e22c40d9d59607af75fd2d98bd37  deviceinfo
+ebf19dc370c09896694dc2453ba2c6a9b1f1615cc7d91d52d04ef5611d864ce7bef27693906bfec0a5f51dae637d838c4d940b45dc51473da3cc1372f2593f80  deviceinfo
 1574898a6ec16f0c738fa61c4523c78fed68c27b19d00b5a703f677acc38eafcf1dcb40f9158627a2f35e26681ca1a18ea45d0c23bae7bc72075af33c629c4e1  kernel-cmdline.conf
-8b754637a0a4733c30d4a874ab4bd08a59fb58df4b66b339dd71cbb25912d0899cab73fc2f8b3c432f9b77f66d3824e161aef60710b8e703c94a1aaf3bc8a7c7  unudhcpd.rndis0.confd
+c83405071a0db094a55557f9274e98429e51215078af3bc76e9f1be3d0214157995daa7f80ddac0def4851ebd2c371725ec8bb072bf3fbd1d7521f62ec90371d  unudhcpd.rndis0.confd
+7be59c787174166a599e6f8b06da0891a2a13755178e52d4376cb12dd6e41a17c18bd7a11fdb917ded28823c4296185da065956b21f4fb405980d8624e1798b7  unudhcpd.conf
+be6f3cbdf384476f88a203515e94f8081d881e2e4965788a59bdbad90b620e9e480cef22f524d9b8271e7d7630f23c4bd902e879c73a763941f0a06de61eb2e6  unudhcpd.usb0.confd
 725e62a1a9a9cf4991b62dd770e4c1ec8fa29ec05cf09482f2b50b46edc2a8003df6d1ea6b23be0fcfae8802d1f8c71f08d0cdc4a9a5925846c9e51afd6ae4ab  hermes-printk.conf
 34f320a8094f36752c345e85b552de3ed9a42464a34f21b213be76c2db03469e0bc286a5595ccdde5a9a9fbaf65a58245b728a858df7254005655d344c86e87d  ucm-mt6795-mt6331.conf
 972e5681c8454340e429b6465977d80a8df7d43c27850381d4b33952375501c606fe33f2742227cedb7cf0de7c44d5db9de6904a0917c099dadc758537ceb1a3  ucm-mt6795-mt6331-HiFi.conf

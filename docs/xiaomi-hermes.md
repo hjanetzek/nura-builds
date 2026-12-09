@@ -119,13 +119,13 @@ and `userdata` only; TWRP stays in `recovery` as the way back. Unbrick: mtkclien
 
 The kernel tarball is kept in `out/hermes/pmb-dist/cache_distfiles` (the host's pmbootstrap
 distfiles directory belongs to root); the builder copies it to the VM. The image's user password
-is in `out/hermes/user-password.txt`; SSH over USB at 172.16.42.1.
+is in `out/hermes/user-password.txt`; SSH over USB at 172.16.45.1 (device r6 on: the phone's own /24, PC 172.16.45.2; before: 172.16.42.1).
 
 Back to Android/TWRP: `fastboot flash boot out/hermes/backup-20261207/boot.img` (with a broken
 `boot`, TWRP doesn't start either, see above), then `fastboot oem reboot-recovery`.
 
 Without fastboot: when the initramfs doesn't find its root, postmarketOS' debug shell is on telnet
-172.16.42.1:23 (USB network up, DHCP from the phone); `tools/hermes-netflash.py IMAGE /dev/mmcblk0pN`
+172.16.45.1:23 (r6 on; 172.16.42.1 before) (USB network up, DHCP from the phone); `tools/hermes-netflash.py IMAGE /dev/mmcblk0pN`
 writes an image through it (`nc -l` on the phone) and compares MD5 sums: p7 = boot, p17 = userdata
 (`/sys/block/mmcblk0/mmcblk0pN/uevent` PARTNAME). 25 MB/s, no key presses, no sparse limits.
 

@@ -39,3 +39,11 @@ deviceinfo_flash_fastboot_partition_rootfs="userdata"
 # gzip: the 3.10 kernel's initramfs decompressors (RD_GZIP; mkinitfs' default zstd isn't there)
 deviceinfo_initfs_compression="gzip"
 deviceinfo_create_initfs_extra="true"
+
+# nura-builds: USB networking of its own, so several phones can be on one PC: this phone's gadget
+# has a fixed MAC on the PC's side (a stable interface name enx024e52484501 there instead of a new
+# random one per boot) and its own serial number; the addresses are in /etc/unudhcpd.conf
+# (172.16.45.1 the phone, 172.16.45.2 the PC; nura-builds' scheme: 172.16.42 pmOS' default,
+# .43 S III Neo, .44 S5 mini, .45 Redmi Note 2)
+deviceinfo_usb_serialnumber="xiaomi-hermes"
+deviceinfo_usb_network_host_addr="02:4e:52:48:45:01"
