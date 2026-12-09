@@ -9,8 +9,8 @@
 maintainer=""
 pkgname=linux-postmarketos-exynos3470
 pkgver=7.3.6
-pkgrel=19
-_fork_commit=4c62c9a9a979cd34e0627f9fbc07006c0ad20450
+pkgrel=20
+_fork_commit=91ff450f374d325d5987d970de03cae672f8b3c0
 _fork_branch=linux-samsung-kminilte-7.3.6
 pkgdesc="Mainline kernel for the Samsung Galaxy S5 mini (Exynos 3470), bring-up"
 arch="armv7"
@@ -87,6 +87,8 @@ source="
 	0046-ARM-dts-exynos3470-kminilte-the-flip-cover-s-Hall-se.patch
 	0047-drm-exynos-drm-bridge-samsung-dsim-keep-the-display-.patch
 	0048-ARM-configs-add-kminilte_defconfig-Galaxy-S5-mini-br.patch
+	0049-extcon-sm5502-report-USB-charging-downstream-ports-C.patch
+	0050-power-supply-rt5033_charger-input-current-limit-per-.patch
 "
 builddir="$srcdir/linux-$pkgver"
 
@@ -161,4 +163,6 @@ a67defff8f19ab26d9e2fcf357e5e97bb2616e2c87011dc9dfeb62b0658b2614ff81e35a7e9be5c4
 ad5cb437a1f919bfd2509237e0d3df764b81a4e3aeb20a6b2f303c8e0b2d1e72661b87f9fe347ef27248abe0c229191f9277352a8c210b5e613abc1f3d474845  0046-ARM-dts-exynos3470-kminilte-the-flip-cover-s-Hall-se.patch
 20cc0b6720ecc51e4c61f969c12e3c34cf24b87ba033373bd29cf91ad7f292f99babf207b862e1c9136825c2f6b9b524d5660908ed279abd12c73c8f56b74b72  0047-drm-exynos-drm-bridge-samsung-dsim-keep-the-display-.patch
 c7d883c7f57dcc6b96dfd19bc7740236a0c103fa67f70c599a91062b8c441cbfe7823ab15f91c27a17d8bcdbaad056fb1164837112d50a74b4815bbffa096be1  0048-ARM-configs-add-kminilte_defconfig-Galaxy-S5-mini-br.patch
+fafcd030ff3c79119c070884af836079ed4ab00929665ac47353b983c1dc7f24d76846720628cb8aed08d02ad34b99abc8ac3c8149242c386beaf3779d197d1f  0049-extcon-sm5502-report-USB-charging-downstream-ports-C.patch
+47d87b843aecb5f8f85d76750f52f84a9564eec179ca68ec9f5b21470c857ff49f184ca3519766c34821ca36afeaa05f6c6b53960ac9ebc486e5de32da38fb4a  0050-power-supply-rt5033_charger-input-current-limit-per-.patch
 "
