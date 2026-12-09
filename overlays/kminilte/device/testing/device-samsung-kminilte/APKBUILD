@@ -10,7 +10,7 @@ pkgname=device-samsung-kminilte
 pkgdesc="Samsung Galaxy S5 Mini"
 pkgver=5
 # nura-builds: pmaports' pkgrel + 100
-pkgrel=117
+pkgrel=118
 url="https://postmarketos.org"
 license="MIT"
 arch="armv7"
@@ -32,6 +32,8 @@ source="
 	deviceinfo
 	fb.modes
 	unudhcpd.rndis0.confd
+	unudhcpd.conf
+	unudhcpd.usb0.confd
 	ucm-kminilte.conf
 	ucm-HiFi.conf
 	kminilte-powerkey.sh
@@ -56,6 +58,9 @@ package() {
 	devicepkg_package $startdir $pkgname
 	install -Dm644 "$srcdir"/fb.modes "$pkgdir"/etc/fb.modes
 	install -Dm644 "$srcdir"/unudhcpd.rndis0.confd "$pkgdir"/etc/conf.d/unudhcpd.rndis0
+	# the USB network's own addresses (172.16.44.1/.2), initramfs and after
+	install -Dm644 "$srcdir"/unudhcpd.conf "$pkgdir"/etc/unudhcpd.conf
+	install -Dm644 "$srcdir"/unudhcpd.usb0.confd "$pkgdir"/etc/conf.d/unudhcpd.usb0
 	mkdir -p "$pkgdir"/etc/init.d
 	ln -s unudhcpd "$pkgdir"/etc/init.d/unudhcpd.rndis0
 }
@@ -116,9 +121,11 @@ nonfree_firmware() {
 }
 
 sha512sums="
-f91cb5dcba1a16fb877a0d2c6435b3de58c13ad59d50b6c1802f5c2300a6ca6457ac730865dd5d00a4ac7f7bf9f233ce595f94b1ec9dcfbee32a3399b14704ed  deviceinfo
+d08782397712f37db2bd27e95deabfe8992c099160a1f3ab1bf72e227f5af3c3b2eb3a12c0a5d52f298b0a75fefeff59c30c388de71f070b19d4d8c5a045efba  deviceinfo
 854d057ec3a4e01e0abff32c98db1c19acb1ef7f6027036954e3e80f67ae424383b74ed90dfb0db65149f6689badfdc0230ea67220cf5c316b3331985cbf1e97  fb.modes
-8b754637a0a4733c30d4a874ab4bd08a59fb58df4b66b339dd71cbb25912d0899cab73fc2f8b3c432f9b77f66d3824e161aef60710b8e703c94a1aaf3bc8a7c7  unudhcpd.rndis0.confd
+5228c3eea3100c3f2f4262608442a62bfbed8afb33b7806800e913d6db5910fc9452eb86e7de7410a144bb0514507a889eb6454e96672227a80442056c3c97d2  unudhcpd.rndis0.confd
+10b7bf2fd511b6058bd273c99390d765162890f102d099bee69cab2e0f343f63c4a2c8632a481b6a56f4e885062f264ec28c74a89b84fbf82e9e5f0102475456  unudhcpd.conf
+c9dc8a5b9c777dd8d9b067fb15796f57db0af72e3dbea48e058561e33aeb8a3aa095000ded4af0e75566c6e3e31ca2bc99537513e9259965d33d438fed4decbc  unudhcpd.usb0.confd
 c1b78cc9914bb104359954c6a2eeec709e2a7f441f39f6b16e5234c0f56a7477e54b6f06b3ed055179f720e826a9010d06697d26e41678c595911ad3e43e2ad6  ucm-kminilte.conf
 ddece00c818b350310b4f39f0d7df15587eff0eed6b901ef0558e1c353f15040aa73768f604103a51d4c089b82900e427d4ef28331406106975d35684cbea5b9  ucm-HiFi.conf
 3b906c8f6d2b297815b010fd74e0a202a77e8f1ec77f68a3028a4eecad49e61475c991817ab4b425367f67ef85da404b041f8321e2cae7e16991016927342290  kminilte-powerkey.sh
