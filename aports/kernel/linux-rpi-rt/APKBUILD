@@ -15,10 +15,10 @@
 
 pkgname=linux-rpi-rt
 pkgver=6.18.64
-pkgrel=2
-_fork_commit=fce52fd67c1f27c6a2dffe816f47f9969f081250
+pkgrel=3
+_fork_commit=174dccbd678aef8d4f568e4dc6fcf982aa2af618
 _fork_branch=linux-raspberrypi-rpi4-6.18.64
-_fork_series="https://github.com/hjanetzek/linux/releases/download/series/linux-raspberrypi-rpi4-6.18.64/linux-raspberrypi-rpi4-6.18.64-fce52fd67c1f.tar.gz"
+_fork_series="https://github.com/hjanetzek/linux/releases/download/series/linux-raspberrypi-rpi4-6.18.64/linux-raspberrypi-rpi4-6.18.64-174dccbd678a.tar.gz"
 pkgdesc="Linux kernel with Raspberry Pi patches, PREEMPT_RT"
 url="https://github.com/raspberrypi/linux"
 depends="initramfs-generator linux-firmware-brcm !linux-rpi"
@@ -29,7 +29,7 @@ makedepends="$_depends_dev gcc>=13.1.1_git20230603 sed installkernel bc linux-he
 options="!strip !check"
 _defconfig="bcm2711_rt_defconfig"
 source="https://cdn.kernel.org/pub/linux/kernel/v${pkgver%%.*}.x/linux-$pkgver.tar.xz
-	linux-raspberrypi-rpi4-6.18.64-fce52fd67c1f.tar.gz::$_fork_series
+	linux-raspberrypi-rpi4-6.18.64-174dccbd678a.tar.gz::$_fork_series
 "
 arch="aarch64"
 license="GPL-2.0-only"
@@ -219,5 +219,5 @@ _dev() {
 
 sha512sums="
 e4031153fcd1ecf04f74dfe00ef210eebdf52897f47dd9ce37d39c6a7e69b962bc87026ac5225d62500d3e0f7cd8dabde0f94c2834e4ad3c30d9022732c407e3  linux-6.18.64.tar.xz
-e301fab20b494349da3734ca94a65c59857d25343b9a583606068048d2271df3542627e2ef5327f64b1667469612e41883eefda2d250ef19017fb809e16bd033  linux-raspberrypi-rpi4-6.18.64-fce52fd67c1f.tar.gz
+a361c600e49fb9c3af948963f74da55bb6ccf8e1dd3e0c05ca594386c669a0da3cbacc467a3242d3bc9177083dd6606c941b434960cacdcf2320b2bccfe15f96  linux-raspberrypi-rpi4-6.18.64-174dccbd678a.tar.gz
 "
