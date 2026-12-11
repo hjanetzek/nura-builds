@@ -12,7 +12,7 @@
 # tkinterweb (help viewer) is left out: its Tkhtml library isn't packaged.
 pkgname=zynthian-ui
 pkgver=2610_git20261102
-pkgrel=4
+pkgrel=5
 pkgdesc="zynthian synthesizer platform: user interface and engine manager"
 url="https://github.com/zynthian/zynthian-ui"
 arch="aarch64 x86_64 armv7"
@@ -34,6 +34,7 @@ depends="
 	py3-numpy
 	py3-pexpect
 	py3-pyside6
+	qt6-qtdeclarative
 	py3-pillow
 	py3-psutil
 	py3-pyalsaaudio
@@ -58,6 +59,7 @@ depends="
 	zynthian-sys-config
 	zyncoder
 	zynthian-jalv
+	uniwidgets
 	"
 makedepends="
 	bash

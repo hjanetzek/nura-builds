@@ -14,7 +14,7 @@
 pkgname=zynthian-ui-vangelis
 _commit=fcbd1694bcf08b04c19afd2ddd1d68d14fc4e400
 pkgver=0_git20261106
-pkgrel=5
+pkgrel=6
 pkgdesc="zynthian synthesizer platform: user interface and engine manager (upstream vangelis, Tk UI)"
 url="https://github.com/zynthian/zynthian-ui"
 arch="aarch64 armv7 x86_64"
@@ -58,6 +58,7 @@ depends="
 	zyncoder
 	zynthian-data
 	zynthian-jalv
+	uniwidgets
 	zynthian-sys-config
 	so:libasound.so.2
 	so:libjack.so.0

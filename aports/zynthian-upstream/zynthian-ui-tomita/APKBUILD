@@ -14,7 +14,7 @@
 pkgname=zynthian-ui-tomita
 _commit=a94037ec6f6a198023dad5141734684542376e12
 pkgver=0_git20261119
-pkgrel=2
+pkgrel=3
 pkgdesc="zynthian synthesizer platform: user interface and engine manager (upstream tomita, Tk UI)"
 url="https://github.com/zynthian/zynthian-ui"
 arch="aarch64 armv7 x86_64"
@@ -58,6 +58,7 @@ depends="
 	zyncoder
 	zynthian-data
 	zynthian-jalv
+	uniwidgets
 	zynthian-sys-config
 	so:libasound.so.2
 	so:libjack.so.0
