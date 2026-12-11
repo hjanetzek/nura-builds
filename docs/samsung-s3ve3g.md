@@ -5,6 +5,8 @@ DSI), MMS144 touch, SM5502 USB switch (MUIC). Branch `galaxy-s3-neo`: target `ta
 workflow `galaxy-s3-neo.yml` (pushes to `galaxy-s3-neo*`), the kernel and the device package only;
 images are built locally. zynthian's armv7 packages: branch `zynthian-arm7` (see the README).
 
+I/O beyond the stock features (microSD/SDIO, the second SIM's pads, audio outputs, test points): [samsung-s3ve3g-io.md](samsung-s3ve3g-io.md).
+
 ## Kernel and device package
 
 Since 7.3.6-r102 (2026-12-09) the kernel's series lives on the kernel fork: branch
