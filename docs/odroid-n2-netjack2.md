@@ -7,8 +7,9 @@ a phone (Pixel 3, sdm845, postmarketOS) plugged into the N2's USB 3 port runs Mi
 (no resampling). In use the phone only sends audio (phone -> CS42448 outputs); the return path is
 only used for measuring.
 
-State 2026-12-12: the link runs at 128 frames (2.67 ms) with network latency 1, round trip
-phone -> N2 -> phone 8.0 ms (digital). Long test and analog latency: below.
+State 2026-12-12: the link runs at 128 frames (2.67 ms) with network latency 1: 30 min without a
+gap or an xrun, round trip phone -> N2 -> phone 8.0 ms (digital); phone -> CS42448 output about
+9.6 ms (8.3 to 10.9 ms, see below).
 
 ## The link: CDC-NCM
 
@@ -91,14 +92,29 @@ Digital round trip phone -> N2 -> phone, no gaps and no xruns in any of these ru
 | 256 | 1 | 768 frames, 16.0 ms (3 periods) | 60 s |
 | 128 (2.67 ms) | 1 | 384 frames, 8.0 ms (3 periods) | 60 s |
 
+**30 min at 128 frames, network latency 1** (counter client and the N2's loop as above, the
+N2 also writing the counter to the unconnected OUT7): 675 000 blocks, no gap, no client xrun, no
+xrun, lost-packet or error line in either jackd's log; the round trip 384 frames throughout.
+
+Analog (the loop cable OUT1/2 -> IN1/2, `jack-impulse-delay.py`, 19 clicks each, all alike):
+
+| path | round trip |
+|---|---|
+| on the N2: OUT1 -> cable -> IN1 | 408 frames, 8.50 ms (3 periods + 24 frames of DAC and ADC filters) |
+| phone -> N2 -> OUT1 -> cable -> IN1 -> N2 -> phone | 664 frames, 13.83 ms |
+| phone -> N2 -> phone, digital (above) | 384 frames, 8.00 ms |
+
+The analog leg adds 280 frames to the digital loop: 2 periods of the N2's playback buffer and the
+converters. **Phone -> CS42448 output** (the path used, one way; not measurable directly without a
+common clock): the network's forward share of the 384-frame round trip plus the N2's playback
+side (256 frames and about 12 of the DAC filter): about 460 frames, 9.6 ms, if the network splits
+evenly; 8.3 to 10.9 ms for a forward share of 1 to 2 of its 3 periods.
+
 At 128 frames it first broke down (the slave losing the master, "Recv connection lost", the
 master piling up stale netmaster clients): the NCM timer, a non-RT test client and the deleted
 shm files together; with those fixed it held.
 
 Open:
-- 30 min at 128 (running) and at 256.
-- Analog latency: the loop cable OUT1/2 -> IN1/2; the phone -> CS42448 output time from the
-  analog round trips through the phone and locally on the N2, and the digital one above.
 - MDT on the phone with its output through the N2; then with MDT's UI under load (the case for
   or against an RT kernel on the phone: try pinning jackd and the dwc3 interrupt to a big core,
   the cpuidle states and network latency 2 first).
