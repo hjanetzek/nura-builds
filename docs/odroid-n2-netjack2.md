@@ -1,0 +1,104 @@
+# NetJACK2 between the ODROID N2 and a Pixel 3 over USB (CDC-NCM)
+
+The box idea (the user's test plan, maintained by the pico-sd-expander session): the ODROID N2
+with the CS42448 (docs/odroid-n2-cs42448.md) is the only audio hardware and the NetJACK2 master;
+a phone (Pixel 3, sdm845, postmarketOS) plugged into the N2's USB 3 port runs MicroDexed-touch
+(MDT) with its UI and sends its audio to the N2 as a NetJACK2 slave, in the N2's clock domain
+(no resampling). In use the phone only sends audio (phone -> CS42448 outputs); the return path is
+only used for measuring.
+
+State 2026-12-12: the link runs at 128 frames (2.67 ms) with network latency 1, round trip
+phone -> N2 -> phone 8.0 ms (digital). Long test and analog latency: below.
+
+## The link: CDC-NCM
+
+- The Pixel 3 already offers CDC-NCM as its pmOS USB network (configfs gadget `g1`, function
+  `ncm.usb0`, 172.16.42.1/16; its unudhcpd gives the host 172.16.42.2). On the N2: `cdc_ncm`,
+  interface `usb1`, behind the N2's GenesysLogic USB 3.1 hub. Speed: SuperSpeed
+  (`/sys/class/udc/a600000.usb/current_speed` on the phone). The phone charges from the N2 (CDP,
+  about 1.4 A).
+- **Ping RTT** (1000 pings, 1 ms interval, N2 -> phone): 1.48 / 2.12 / 3.02 ms (min/avg/max)
+  with cdc_ncm's defaults. The host driver aggregates up to `tx_timer_usecs` (400 µs) before
+  sending: with `echo 0 > /sys/class/net/usb1/cdc_ncm/tx_timer_usecs` on the N2: 0.48 / 0.61 /
+  0.96 ms. The rest is mostly the gadget's own aggregation timer (fixed in f_ncm). Runtime
+  setting only so far (to make permanent: a udev rule on the N2).
+
+## JACK on both ends
+
+N2 (master), jack2 1.9.22 from Alpine (`jack`; it has jackd and the internal clients, no
+example tools):
+
+```
+sudo systemd-run --unit=nura-jackd --collect --uid=jeff --gid=jeff -p SupplementaryGroups=audio \
+  -p LimitRTPRIO=95 -p LimitMEMLOCK=infinity -E HOME=/home/jeff -E JACK_NO_AUDIO_RESERVATION=1 \
+  jackd -R -P 80 -t 2000 -I netmanager -d alsa --playback=hw:ODROIDN2,0 --capture=hw:ODROIDN2,3 \
+  --rate=48000 --period=128 --nperiods=2 --outchannels=8 --inchannels=6
+```
+
+Pixel 3 (slave): its `pipewire-jack` provides libjack, and `postmarketos-ui-zynthian` depends
+on it by name, so jack2 can't be installed next to it. Instead `apk fetch jack` unpacked into
+`~/jack2` (jackd and libjack from there, `LD_LIBRARY_PATH=~/jack2/usr/lib`,
+`JACK_DRIVER_DIR=~/jack2/usr/lib/jack`); PipeWire (`pipewire.socket`, `pipewire-pulse.socket`,
+`wireplumber`, the services) and the UI (`tinydm`, i.e. cage and zynthian; the user service
+`zynthian-webconf`) stopped for the tests, nothing uninstalled or disabled (a reboot brings them
+back):
+
+```
+sudo systemd-run --unit=nura-jackd-net --collect --uid=jeff --gid=jeff -p SupplementaryGroups=audio \
+  -p LimitRTPRIO=95 -p LimitMEMLOCK=infinity -E HOME=/home/jeff -E JACK_NO_AUDIO_RESERVATION=1 \
+  -E LD_LIBRARY_PATH=/home/jeff/jack2/usr/lib -E JACK_DRIVER_DIR=/home/jeff/jack2/usr/lib/jack \
+  /home/jeff/jack2/usr/bin/jackd -R -P 80 -t 2000 -d net --multicast-ip=172.16.42.2 \
+  --client-name=pixel3 --latency=1
+```
+
+The master's IP as `--multicast-ip` (no multicast route needed). The N2 then has a client
+`pixel3` with `to_slave_1..6` (to the phone) and `from_slave_1..8` (from it); nothing is
+connected automatically. Both jackds run SCHED_FIFO (N2: 80 for the ALSA driver, 75 for the
+netmanager's threads; Pixel: 80). The Pixel's kernel is `PREEMPT` (not RT), 1000 Hz.
+
+Pitfalls (each cost a round):
+- **jackd's ALSA and net drivers misparse short options with values** in this build (`-r 48000
+  -p 128` came out as rate, period and channels all 48000; `-P hw:...` as no device): use the long
+  forms with `=`.
+- **systemd-logind deletes a user's `/dev/shm` files when their last session ends**
+  (`RemoveIPC=yes`): with jackd started from an SSH session or as a unit, the next SSH logout
+  removed its socket and shm files while it kept running, and clients couldn't connect any more.
+  `loginctl enable-linger jeff` on both devices (set 2026-12-12).
+- **A JACK client that finds no server starts its own** and on the way removes the running
+  server's files: clients always with `JACK_NO_START_SERVER=1` / `no_start_server=True`.
+- **A client started from SSH gets no RT priority** (`ulimit -r` is 0 for jeff; "Cannot use
+  real-time scheduling (RR/75)"): test clients also as units with `LimitRTPRIO=95`
+  (`systemd-run --pipe --wait`).
+- jackd needs `JACK_NO_AUDIO_RESERVATION=1` (no D-Bus session).
+- Restarting the slave without stopping the master: the master logs some hundred "Process error"
+  for 2 s until it notices; harmless, but restart master and slave in that order when changing the
+  period.
+
+## Measurements
+
+Tools: `tools/odroid-n2/netjack-counter.py` on the slave (a sample counter as float through the
+link and back; round trip per block, gaps = lost or late packets), `tools/odroid-n2/netjack-master-loop.py`
+on the N2 (loops `from_slave_1` back to `to_slave_1` and to `system:playback_7`, by connections
+only), `tools/odroid-n2/jack-impulse-delay.py` (clicks through an analog loop). Python
+`JACK-Client` in a venv (`~/jackvenv`) on both.
+
+Digital round trip phone -> N2 -> phone, no gaps and no xruns in any of these runs:
+
+| period | network latency | round trip | duration |
+|---|---|---|---|
+| 256 (5.33 ms) | 5 (default) | 1792 frames, 37.3 ms (7 periods) | 3 min |
+| 256 | 2 | 1024 frames, 21.3 ms (4 periods) | 60 s |
+| 256 | 1 | 768 frames, 16.0 ms (3 periods) | 60 s |
+| 128 (2.67 ms) | 1 | 384 frames, 8.0 ms (3 periods) | 60 s |
+
+At 128 frames it first broke down (the slave losing the master, "Recv connection lost", the
+master piling up stale netmaster clients): the NCM timer, a non-RT test client and the deleted
+shm files together; with those fixed it held.
+
+Open:
+- 30 min at 128 (running) and at 256.
+- Analog latency: the loop cable OUT1/2 -> IN1/2; the phone -> CS42448 output time from the
+  analog round trips through the phone and locally on the N2, and the digital one above.
+- MDT on the phone with its output through the N2; then with MDT's UI under load (the case for
+  or against an RT kernel on the phone: try pinning jackd and the dwc3 interrupt to a big core,
+  the cpuidle states and network latency 2 first).
