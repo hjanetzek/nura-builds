@@ -1,0 +1,42 @@
+# uniwidgets (github.com/hjanetzek/uniwidgets): one widget declaration for zynthian's Tk and Qt UIs
+# and a standalone runner, a shim for Tk widgets in Qt. Pure Python and QML: the Python package
+# (with its QML files), uw-check and uniwidgets-run, and the widget declarations of some plugins as
+# LV2 bundles (/usr/lib/lv2/<plugin>-zyngui.lv2). zynthian-ui and its variants depend on it.
+#
+# Built, installed and checked with uniwidgets' Makefile (its README, "Installing / packaging"):
+# python -m build --wheel --no-isolation, python -m installer, the bundles and the licence copied.
+# Optional at run time (Alpine has no optdepends): py3-pyside6 and qt6-qtdeclarative for the Qt
+# parts (the Qt UI, uniwidgets-run; the Tk path doesn't need them, so the Tk UIs zynthian-ui-tomita
+# and -vangelis don't pull them in; zynthian-ui depends on them itself), py3-lilv (uw-check reads
+# plugin TTLs through lilv), zynthian-jalv, py3-pillow (third-party Tk widgets that use PIL images,
+# on the Qt shim; zynthian-ui depends on it itself).
+pkgname=uniwidgets
+pkgver=0.1.1
+pkgrel=0
+pkgdesc="One widget declaration for zynthian's Tk and Qt UIs and a standalone runner"
+url="https://github.com/hjanetzek/uniwidgets"
+arch="noarch"
+license="GPL-3.0-or-later"
+depends="python3"
+makedepends="python3 py3-setuptools py3-build py3-installer py3-wheel"
+# python3-tkinter: uw-check's test loads a declaration that imports tkinter; PySide6: the Qt tests
+# (they skip without it)
+checkdepends="py3-pytest python3-tkinter py3-pyside6 qt6-qtdeclarative"
+subpackages="$pkgname-pyc"
+source="$pkgname-$pkgver.tar.gz::https://github.com/hjanetzek/uniwidgets/archive/v$pkgver.tar.gz"
+
+build() {
+	make PYTHON=python3
+}
+
+check() {
+	make PYTHON=python3 check
+}
+
+package() {
+	make PYTHON=python3 DESTDIR="$pkgdir" PREFIX=/usr install
+}
+
+sha512sums="
+1b0206e53d89e74d5d3271c739901850b6bd25849121362ae3e5b1745ab239876ee1e89ec47546eb96eb34242e5cf2c617b3038675d0b54d1fc3ce06fd4644a3  uniwidgets-0.1.1.tar.gz
+"

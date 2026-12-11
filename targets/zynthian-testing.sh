@@ -17,5 +17,6 @@ zynthian-ui https://github.com/hjanetzek/zynthian-ui testing -
 # than the last (an upgrade on the devices) whatever the branch's history does
 STAGES="testing"
 STAGES_armv7="testing"
-STAGE_testing="--src=@zynthian-ui zynthian-ui-testing"
+# uniwidgets first: zynthian-ui-testing depends on it (up to date once the zynthian target published it)
+STAGE_testing="uniwidgets; --src=@zynthian-ui zynthian-ui-testing"
 SEED_testing="scripts/zynthian-ui-testing.sh"
