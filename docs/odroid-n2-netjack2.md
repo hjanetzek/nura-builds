@@ -110,11 +110,33 @@ common clock): the network's forward share of the 384-frame round trip plus the 
 side (256 frames and about 12 of the DAC filter): about 460 frames, 9.6 ms, if the network splits
 evenly; 8.3 to 10.9 ms for a forward share of 1 to 2 of its 3 periods.
 
+**MDT on the phone, output through the N2** (2026-12-12): `microdexed-touch` r121 from the
+release, as a unit (`-p "SupplementaryGroups=audio video input"`, `LimitRTPRIO=95`,
+`LimitMEMLOCK=infinity`, `LD_LIBRARY_PATH=~/jack2/usr/lib`, `JACK_NO_START_SERVER=1`):
+`microdexed-touch --display drm --rotate 90 --touch auto --audio-driver jack --jack-connect auto`
+(DRM dumb buffer, no SDL or GPU; the panel 1080x2160 portrait, MDT 720x360 at scale 3; touch
+stmfts). MDT's out_l/out_r -> the slave's system:playback_1/2 -> on the N2 `pixel3:from_slave_1/2`
+-> `system:playback_1/2` (CS42448 OUT1/2). The user played and edited performances: works well.
+`/dev/cpu_dma_latency` is denied to MDT (no PM QoS request: the phone's deep idle states stay
+allowed). A live performance with a modal resonator: JACK DSP load (the graph's time per period)
+median 6.0 %, max 6.5 % (MDT's own display: 6 %); per thread over 20 s of playing, in % of one
+core: mdt-audio1 4.7, mdt-audio2 4.7, mdt (the JACK callback) 4.2 (all SCHED_FIFO 75),
+mdt-sketch 3.1, the main thread 1.4, mdt-timer 0.8, jackd 0.9: 19.8 % of one core in all (of 8).
+
+**The N2's MIDI keyboard to MDT on the phone**: `aseqnet` (alsa-utils) as server on the N2
+(the keyboard, a Komplete Kontrol M32, 20:0 -> its port), as client on the phone
+(`aseqnet 172.16.42.2`), its port -> MDT's input (MDT takes it as a device "connected by hand").
+TCP over the NCM link, beside JACK (not sample accurate). Works; the clean way later: MIDI inside
+NetJACK2 (jackd's MIDI on the N2, a2jmidid on the phone).
+
 At 128 frames it first broke down (the slave losing the master, "Recv connection lost", the
 master piling up stale netmaster clients): the NCM timer, a non-RT test client and the deleted
 shm files together; with those fixed it held.
 
 Open:
-- MDT on the phone with its output through the N2; then with MDT's UI under load (the case for
-  or against an RT kernel on the phone: try pinning jackd and the dwc3 interrupt to a big core,
-  the cpuidle states and network latency 2 first).
+- A stress test as on the S5 mini (out/kminilte/mdt-measure: the Dexed polyphony sweep and
+  the sequencer through MDT's control port, 0 xruns per 12-s window, a 5-min soak), with the
+  xruns from jackd on both ends and the NetJACK2 gaps instead of pw-top; the case for or against
+  an RT kernel on the phone (first: pinning jackd and the dwc3 interrupt to a big core, the
+  cpuidle states / MDT's PM QoS, network latency 2).
+- 64 frames (MDT built with -DMDT_AUDIO_BLOCK_SAMPLES=64), later with local packages.
