@@ -4,6 +4,7 @@
 Description=a2jmidid: ALSA MIDI devices into JACK (nura box)
 After=nura-jackd.service
 BindsTo=nura-jackd.service
+PartOf=nura-jackd.service
 
 [Service]
 User=jeff
@@ -16,6 +17,8 @@ ExecStartPre=/bin/sleep 2
 ExecStart=/usr/bin/a2jmidid -e
 Restart=on-failure
 RestartSec=2
+# it takes over a minute to stop once JACK is gone; it keeps no state worth a clean stop
+TimeoutStopSec=3
 
 [Install]
 WantedBy=nura-jackd.service

@@ -1,0 +1,8 @@
+# The phone as MDT box: NetJACK2 slave of the ODROID N2 + MicroDexed-touch on the panel
+# (nura-mode box; docs/odroid-n2-netjack2.md)
+[Unit]
+Description=nura box mode: MDT through the ODROID N2
+Requires=multi-user.target nura-box-quiet.service nura-jackd-net.service nura-mdt-box.service
+Conflicts=tinydm.service nura-jackd-alsa.service nura-zynthian-user.service nura-zynthian.target
+After=multi-user.target
+AllowIsolate=yes

@@ -3,6 +3,7 @@
 Description=NetJACK2 and keyboard auto-connect (nura box)
 After=nura-jackd.service
 BindsTo=nura-jackd.service
+PartOf=nura-jackd.service
 
 [Service]
 User=jeff

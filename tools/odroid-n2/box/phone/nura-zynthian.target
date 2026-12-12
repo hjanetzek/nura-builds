@@ -1,0 +1,8 @@
+# The phone as zynthian (the kiosk session through tinydm) on its own audio with jack2
+# (nura-mode zynthian)
+[Unit]
+Description=nura zynthian mode: zynthian on the phone's audio
+Requires=multi-user.target nura-jackd-alsa.service nura-zynthian-user.service tinydm.service
+Conflicts=nura-jackd-net.service nura-mdt-box.service nura-box-quiet.service nura-box.target
+After=multi-user.target
+AllowIsolate=yes

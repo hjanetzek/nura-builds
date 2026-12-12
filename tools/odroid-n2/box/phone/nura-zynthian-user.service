@@ -1,0 +1,10 @@
+# zynthian mode: zynthian's user services on again (box mode stops them), after its JACK server.
+[Unit]
+Description=zynthian's user services in zynthian mode (nura)
+After=user@10000.service nura-jackd-alsa.service
+PartOf=nura-zynthian.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=-/usr/bin/systemctl --user -M jeff@ start zynthian-webconf.service

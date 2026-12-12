@@ -1,0 +1,20 @@
+#!/bin/sh
+# nura-mode box|zynthian [--boot]: switch the phone between MDT as the ODROID N2's NetJACK2 box
+# and zynthian on its own audio (docs/odroid-n2-netjack2.md); --boot also makes it the default
+# at boot. Without arguments: the current and the boot mode.
+set -eu
+case "${1:-}" in
+box|zynthian)
+	if [ "${2:-}" = "--boot" ]; then
+		sudo systemctl set-default "nura-$1.target"
+	fi
+	exec sudo systemctl isolate "nura-$1.target" ;;
+"")
+	for m in box zynthian; do
+		if systemctl is-active -q "nura-$m.target"; then echo "now: $m"; fi
+	done
+	echo "boot: $(systemctl get-default)" ;;
+*)
+	echo "usage: nura-mode box|zynthian [--boot]" >&2
+	exit 2 ;;
+esac

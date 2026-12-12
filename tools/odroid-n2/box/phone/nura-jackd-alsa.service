@@ -1,0 +1,20 @@
+# zynthian mode (nura-zynthian.target): jack2 on the phone's own audio (sdm845, UCM HiFi with
+# Speaker1), started before tinydm's zynthian session, which connects to JACK once at start-up.
+[Unit]
+Description=JACK on the phone's audio (nura zynthian mode)
+After=sound.target alsa-restore.service
+Before=tinydm.service
+PartOf=nura-zynthian.target
+
+[Service]
+User=jeff
+Group=jeff
+SupplementaryGroups=audio
+LimitRTPRIO=95
+LimitMEMLOCK=infinity
+Environment=HOME=/home/jeff JACK_NO_AUDIO_RESERVATION=1 NURA_ZYNTHIAN_PERIOD=256
+EnvironmentFile=-/etc/default/nura-box
+ExecStartPre=-/usr/sbin/alsaucm -c hw:0 set _verb HiFi set _enadev Speaker1
+ExecStart=/usr/sbin/jackd -R -P 80 -t 2000 -d alsa --device=hw:0 --rate=48000 --period=${NURA_ZYNTHIAN_PERIOD} --nperiods=2
+Restart=on-failure
+RestartSec=2
