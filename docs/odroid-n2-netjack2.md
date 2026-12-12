@@ -123,6 +123,26 @@ median 6.0 %, max 6.5 % (MDT's own display: 6 %); per thread over 20 s of playin
 core: mdt-audio1 4.7, mdt-audio2 4.7, mdt (the JACK callback) 4.2 (all SCHED_FIFO 75),
 mdt-sketch 3.1, the main thread 1.4, mdt-timer 0.8, jackd 0.9: 19.8 % of one core in all (of 8).
 
+**Stress test as on the S5 mini** (2026-12-12, 128 frames, network latency 1): MDT's
+`port/tools/dexed_poly.py` (held Dexed notes through the control port, 12-s windows, 1 thread /
+3 threads never split / 3 threads automatic), xruns from `tools/odroid-n2/jack-xrun-log.py` on
+the phone (JACK's xrun callback, DSP load per second) and both jackds' logs, per window:
+
+| notes | 1 thread | 3 never | 3 auto | with the sequencer: 1 | 3 auto |
+|---|---|---|---|---|---|
+| 1 | 131 | 94 | 93 | 168 | 120 |
+| 16 | 180 | 130 | 114 | 205 | 137 |
+| 32 | 233 | 142 | 142 | 254 | 161 |
+| 64 | 296 (max 409) | 178 (max 269) | 179 (max 262) | 353 | 205 |
+
+(block µs, mean, of a 2667-µs period; "with the sequencer": a performance with the modal
+resonator on channel 14 and OB-Xd on 15, its sequencer running at 99 bpm). No xrun in any window,
+nothing in either jackd's log; DSP load (JACK) mean 6.6 %, max 12.1 % (sweep), 8.0 / 14.5 %
+(sweep with the sequencer). **5-min soak**: 64 Dexed notes, 3 threads, the sequencer running:
+block 201 / 340 µs, 0 xruns, DSP load mean 8.5 %, max 9.3 %. For comparison the S5 mini (Exynos
+3470) runs 64 notes at about 0.5 of the period. MDT's "1 blocks silent (audio lock held)" during
+the sweeps: the script's own configuration switches and counter reads.
+
 **The N2's MIDI keyboard to MDT on the phone**: `aseqnet` (alsa-utils) as server on the N2
 (the keyboard, a Komplete Kontrol M32, 20:0 -> its port), as client on the phone
 (`aseqnet 172.16.42.2`), its port -> MDT's input (MDT takes it as a device "connected by hand").
@@ -134,9 +154,7 @@ master piling up stale netmaster clients): the NCM timer, a non-RT test client a
 shm files together; with those fixed it held.
 
 Open:
-- A stress test as on the S5 mini (out/kminilte/mdt-measure: the Dexed polyphony sweep and
-  the sequencer through MDT's control port, 0 xruns per 12-s window, a 5-min soak), with the
-  xruns from jackd on both ends and the NetJACK2 gaps instead of pw-top; the case for or against
-  an RT kernel on the phone (first: pinning jackd and the dwc3 interrupt to a big core, the
-  cpuidle states / MDT's PM QoS, network latency 2).
+- The same under UI load (playing and editing during a sweep), the case for or against an RT
+  kernel on the phone (first: pinning jackd and the dwc3 interrupt to a big core, the cpuidle
+  states / MDT's PM QoS, network latency 2).
 - 64 frames (MDT built with -DMDT_AUDIO_BLOCK_SAMPLES=64), later with local packages.
