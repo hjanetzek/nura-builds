@@ -13,8 +13,8 @@
 maintainer="Ferass El Hafidi <funderscore@postmarketos.org>"
 pkgname=linux-postmarketos-amlogic-rt
 pkgver=7.2.14
-pkgrel=8
-_fork_commit=4b01ddc1b39a608120985e57bdc5fc48266229cc
+pkgrel=9
+_fork_commit=d0e1057b2af5551f054f2f03c775aaedf9f4947a
 _fork_branch=linux-hardkernel-odroid-n2-7.2.14
 pkgdesc="Mainline kernel for Amlogic devices, PREEMPT_RT"
 arch="aarch64"
@@ -78,6 +78,7 @@ source="
 	0025-arm64-configs-add-odroid_n2_rt_defconfig-ODROID-N2-N.patch
 	0026-tools-linux-types.h-Add-128-bit-integer-types-for-ar.patch
 	0027-arm64-configs-odroid_n2_rt-Landlock-for-Arch-s-pacma.patch
+	0028-ASoC-meson-axg-tdm-interface-no-rate-symmetry-before.patch
 "
 builddir="$srcdir/linux-$pkgver"
 
@@ -141,4 +142,5 @@ f219f3c6613e051be3e794ea131870652af356d75cc4652f3cf8d269d246ca8e3b174e17ccfd3b70
 5a138e3f135d5ab9323d44a2f8ef6ba0bffd3a8782dba240ec1346fc09de9a96f45da077290dbf42696d53e2a05da8742eac9da2877dfb096a7531287439266e  0025-arm64-configs-add-odroid_n2_rt_defconfig-ODROID-N2-N.patch
 a813cf72da470576c81cb83bc5b0d912ec0b247b81e5ceb7a6f173e5b69a10926d611ce885f3ee1c94c011cb3038fc005e25b6d8cb1432ac77374acf871578aa  0026-tools-linux-types.h-Add-128-bit-integer-types-for-ar.patch
 7bc55f65847b7d9828a2ed4c9cae24bdb6836834d8eff54f4687c2f3ad54b74286b0a9a7474db9fdf1d1446069ab456ce54ecdb4f2fa055de708317f9c61327f  0027-arm64-configs-odroid_n2_rt-Landlock-for-Arch-s-pacma.patch
+943686885ee3782ae93210cc7993cf259903a1c9175d18f622d2e280961ef0b832531d4484bca1249f2f05f2fdbe2a9e6f53f011a2271b4810dc00a3c1a07222  0028-ASoC-meson-axg-tdm-interface-no-rate-symmetry-before.patch
 "
