@@ -143,6 +143,36 @@ block 201 / 340 µs, 0 xruns, DSP load mean 8.5 %, max 9.3 %. For comparison the
 3470) runs 64 notes at about 0.5 of the period. MDT's "1 blocks silent (audio lock held)" during
 the sweeps: the script's own configuration switches and counter reads.
 
+**64 frames** (2026-12-12): MDT built with `-DMDT_AUDIO_BLOCK_SAMPLES=64` (a test package
+`microdexed-touch-2.0.13_git20261211053942-r900` from the multicore-plugins session, mdt main
+79fccf5f, `apk add --allow-untrusted`), both jackds at 64 frames (1.33 ms), network latency 1:
+- the counter: 2 min, no gap, no xrun; round trip 192 frames, 4.0 ms
+- the Dexed sweep (no sequencer), block µs mean, of 1333: 1 note 68 / 35 / 35 (1 thread / 3
+  never / 3 auto), 16 notes 90 / 57 / 49, 64 notes 174 / 88 / 89; no xrun, DSP load mean 7.1 %,
+  max 15.1 %
+- analog, one pass phone -> OUT3 -> cable -> IN1 -> phone: 344 frames, 7.17 ms
+
+**All channels at once, a chain through the phone** (64 frames; the user's loop cables OUT3/4 ->
+IN1/2, OUT5/6 -> IN3/4, OUT7/8 -> IN5/6): on the N2 every `from_slave_k -> system:playback_k`
+and `system:capture_j -> to_slave_j`; on the phone MDT -> playback_3/4, capture_1/2 ->
+playback_5/6, capture_3/4 -> playback_7/8, capture_5/6 -> playback_1/2 (OUT1/2 to listen): 8
+outputs and 6 inputs in use, three passes through the phone and the link. The user played MDT
+through it ("still feels like acceptable latency"). Clicks from playback_3 to capture_5 (the end
+of the third pass): 899 frames, 18.73 ms, all alike; with the last way out to OUT1/2 about 24 ms
+from MDT to the ear. (A first run, while the N2's eMMC was failing, below, had left and right
+swapped on every pass; after the reboot the same cables give OUT3 -> IN1 and OUT4 -> IN2, on the
+N2 alone and through the phone, and the same 344 / 899 frames: not reproducible, not explained.)
+
+**The N2's eMMC hung** after 3.6 h (`mmc1: cache flush error -110`, `tried to HW reset card,
+got error -110`, `recovery failed`; the root file system remounted read-only, /boot's superblock
+write failed): the eMMC module was loose (the user). Reboot: the root journal recovered, /boot
+(ext2) checked clean with `e2fsck -f`. The dmesg: out/odroid-n2/emmc-hang-2026-12-12.txt.
+
+**The first jackd start after a boot gets no capture** ("Cannot open PCM device alsa_pcm for
+capture. Falling back to playback-only mode"; then the slave's to_slave ports carry digital
+zeros); a second start opens both. Seen at both first starts so far; open (a jackd unit should
+check for `system:capture_*` and restart, or find the cause).
+
 **The N2's MIDI keyboard to MDT on the phone**: `aseqnet` (alsa-utils) as server on the N2
 (the keyboard, a Komplete Kontrol M32, 20:0 -> its port), as client on the phone
 (`aseqnet 172.16.42.2`), its port -> MDT's input (MDT takes it as a device "connected by hand").
