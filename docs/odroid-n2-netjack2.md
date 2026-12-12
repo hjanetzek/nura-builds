@@ -168,10 +168,40 @@ got error -110`, `recovery failed`; the root file system remounted read-only, /b
 write failed): the eMMC module was loose (the user). Reboot: the root journal recovered, /boot
 (ext2) checked clean with `e2fsck -f`. The dmesg: out/odroid-n2/emmc-hang-2026-12-12.txt.
 
-**The first jackd start after a boot gets no capture** ("Cannot open PCM device alsa_pcm for
-capture. Falling back to playback-only mode"; then the slave's to_slave ports carry digital
-zeros); a second start opens both. Seen at both first starts so far; open (a jackd unit should
-check for `system:capture_*` and restart, or find the cause).
+**The first jackd start after a boot got no capture** ("Cannot open PCM device alsa_pcm for
+capture. Falling back to playback-only mode"; the slave's to_slave ports then carried digital
+zeros); a second start opened both. strace: `openat("/dev/snd/pcmC1D3c") = -1 EINVAL`, with the
+playback PCM open and not configured yet (jackd opens both before configuring either). The cause
+is in `axg_tdm_iface_startup` (sound/soc/meson/axg-tdm-interface.c, also in mainline): with the
+other direction active it applies rate symmetry with `iface->rate`, which is 0 until the first
+hw_params since boot, and `snd_pcm_hw_constraint_single(rate, 0)` fails. Later starts worked with
+the previous stream's rate still set (which would also pin a new duplex stream to a stale rate).
+Fix: kernel commit d0e1057b2af5 on the fork's `linux-hardkernel-odroid-n2-7.2.14` (symmetry only
+once a rate is set), tested as a module (`/lib/modules/7.2.14/updates/meson/`, built in the
+builder VM's tree): the first start after boot has capture and real data. Package: r9 (its first
+CI run failed in setup, Alpine had removed the pinned apk-tools-static 3.0.11; rebuilt after the
+pin was dropped).
+
+**MIDI inside NetJACK2** (instead of aseqnet): the slave with `--midi-in-ports=1
+--midi-out-ports=0`; on the N2 `a2jmidid -e` as a unit with the RT limits (without them it ran
+non-RT in the master's 64-frame graph, the slave lost the master again and again, and the master
+piled up netmaster clients) and the keyboard's a2j port -> `pixel3:midi_to_slave_1` (that
+connection was once found gone without the port being recreated: an auto-connect is needed).
+On the phone first `a2jmidid` (MDT's ALSA input mirrored as a JACK port,
+`system:midi_capture_1` -> it); then **JACK MIDI in MDT itself** (mdt branch `jack-midi`,
+9528c637, by the multicore-plugins session): `microdexed-touch:midi_in`/`midi_out`, a MIDI
+device "JACK MIDI" in a midi_usb slot, `--jack-midi-connect auto` (finds the slave's
+`system:midi_capture_1`, which the net driver marks physical). No a2jmidid on the phone; the
+user played, `echo midi | nc -u 127.0.0.1 5000`: "in=23 in_dropped=0". Events apply before the
+next period renders (at most a period late).
+
+**Dev loop for MDT without the builder VM**: the branch to the N2 with `git archive` (plus the
+submodules teensy-audio, arduino_midi_library and circle-stdlib with its libs/circle: the host
+build needs Circle's FatFs), built on the N2 (`apk add cmake samurai build-base python3 ctags
+sdl2-dev alsa-lib-dev jack-dev libdrm-dev zlib-dev linux-headers`; `cmake -S port/host -B
+port/host/build -G Ninja -DCMAKE_BUILD_TYPE=Release -DMDT_AUDIO_BLOCK_SAMPLES=64`, 307 s from
+scratch), the binary to `~/mdt-dev/mdt` on the phone and started through the package's wrapper
+with `MDT_BIN=/home/jeff/mdt-dev/mdt` (the packaged binary stays).
 
 **The N2's MIDI keyboard to MDT on the phone**: `aseqnet` (alsa-utils) as server on the N2
 (the keyboard, a Komplete Kontrol M32, 20:0 -> its port), as client on the phone
