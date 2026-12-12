@@ -1,0 +1,60 @@
+#!/usr/bin/env python3
+# The ODROID N2 as NetJACK2 master (docs/odroid-n2-netjack2.md): keeps the connections of every
+# NetJACK2 slave (a phone running MDT) and of the MIDI keyboards, once a second, so a slave that
+# reconnects (a new netmaster client) or a keyboard plugged in again (a2jmidid makes a new port)
+# is wired again:
+#   <slave>:from_slave_K   -> system:playback_K   (the slave's audio to the CS42448's outputs)
+#   system:capture_J       -> <slave>:to_slave_J  (the CS42448's inputs to the slave; --no-inputs)
+#   a2j:<device> (capture) -> <slave>:midi_to_slave_1  (hardware keyboards; not --exclude)
+# The client is never activated: it only reads and connects ports, takes no part in the audio
+# cycle and needs no RT priority. JACK-Client (jack.py, _jack.py) from /usr/lib/nura-box or the
+# environment; python's cffi backend (py3-cffi).
+import argparse, re, sys, time
+sys.path.insert(0, "/usr/lib/nura-box")
+import jack
+ap = argparse.ArgumentParser()
+ap.add_argument("--exclude", default="Midi Through", help="regex of keyboard ports to leave out")
+ap.add_argument("--no-inputs", action="store_true", help="don't send the CS42448's inputs to the slaves")
+ap.add_argument("--interval", type=float, default=1.0)
+a = ap.parse_args()
+excl = re.compile(a.exclude) if a.exclude else None
+def log(*m):
+    print(*m, flush=True)
+def want(c):
+    pairs = []
+    names = lambda pat, **kw: [p.name for p in c.get_ports(pat, **kw)]
+    for f in names(r":from_slave_\d+$", is_audio=True, is_output=True):
+        k = f.rsplit("_", 1)[1]
+        if names(rf"^system:playback_{k}$"):
+            pairs.append((f, f"system:playback_{k}"))
+    if not a.no_inputs:
+        for t in names(r":to_slave_\d+$", is_audio=True, is_input=True):
+            j = t.rsplit("_", 1)[1]
+            if names(rf"^system:capture_{j}$"):
+                pairs.append((f"system:capture_{j}", t))
+    kbd = [s for s in names(r"^a2j:.* \(capture\): ", is_midi=True, is_output=True)
+           if not (excl and excl.search(s))]
+    for d in names(r":midi_to_slave_1$", is_midi=True, is_input=True):
+        pairs += [(s, d) for s in kbd]
+    return pairs
+c = None
+while True:
+    try:
+        if c is None:
+            c = jack.Client("netjack-autoconnect", no_start_server=True)
+            log("connected to JACK")
+        for s, d in want(c):
+            if d not in {q.name for q in c.get_all_connections(s)}:
+                try:
+                    c.connect(s, d); log("connected", s, "->", d)
+                except jack.JackErrorCode as e:
+                    log("failed", s, "->", d, e)
+    except (jack.JackError, jack.JackOpenError) as e:
+        log("JACK:", e)
+        try:
+            if c is not None: c.close()
+        except Exception:
+            pass
+        c = None
+        time.sleep(2)
+    time.sleep(a.interval)

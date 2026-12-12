@@ -1,0 +1,21 @@
+# The N2's ALSA MIDI devices (keyboards) as JACK MIDI ports, for the NetJACK2 slave
+# (nura-netjack-autoconnect connects them). With RT: it runs in the 64-frame graph.
+[Unit]
+Description=a2jmidid: ALSA MIDI devices into JACK (nura box)
+After=nura-jackd.service
+BindsTo=nura-jackd.service
+
+[Service]
+User=jeff
+Group=jeff
+SupplementaryGroups=audio
+LimitRTPRIO=95
+LimitMEMLOCK=infinity
+Environment=HOME=/home/jeff JACK_NO_START_SERVER=1
+ExecStartPre=/bin/sleep 2
+ExecStart=/usr/bin/a2jmidid -e
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=nura-jackd.service

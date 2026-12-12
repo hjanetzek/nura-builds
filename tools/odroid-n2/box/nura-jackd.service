@@ -1,0 +1,21 @@
+# The ODROID N2 as the box's audio master (docs/odroid-n2-netjack2.md): jack2 on the CS42448
+# (TDM-B: 8 out, 6 in), 48 kHz, 64 frames x 2, NetJACK2 netmanager for the phone (slave).
+# Long options only: this jackd misparses the ALSA driver's short options with values.
+[Unit]
+Description=JACK on the CS42448 with the NetJACK2 manager (nura box)
+After=sound.target alsa-restore.service
+Wants=sound.target
+
+[Service]
+User=jeff
+Group=jeff
+SupplementaryGroups=audio
+LimitRTPRIO=95
+LimitMEMLOCK=infinity
+Environment=HOME=/home/jeff JACK_NO_AUDIO_RESERVATION=1
+ExecStart=/usr/sbin/jackd -R -P 80 -t 2000 -I netmanager -d alsa --playback=hw:ODROIDN2,0 --capture=hw:ODROIDN2,3 --rate=48000 --period=64 --nperiods=2 --outchannels=8 --inchannels=6
+Restart=on-failure
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target
