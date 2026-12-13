@@ -31,7 +31,10 @@ STAGES="zynthian upstream"
 # the Rust build fails early); its recipe fetches the Rust crates itself. The kiosk package depends on it.
 # uniwidgets (widget declarations for zynthian's Tk and Qt UIs, noarch, from its release tarball)
 # before zynthian-ui and its variants, which depend on it.
-STAGE_zynthian="--src=@zyncoder zyncoder; zynthian-data; zynthian-sys-config; uniwidgets; --src=@zynthian-ui zynthian-ui; --src=@zynthian-packages zynthian-packages; --src=@zynthian-webconf zynthian-webconf; postmarketos-ui-zynthian"
+# py3-pillow (nura-builds' recipe with Raqm, the pillow set) before zynthian-ui too, which depends
+# on it: reported up to date once the set published it; between a recipe change and the set's
+# publication pmbootstrap would want the newer one built first and refuse the --src build.
+STAGE_zynthian="--src=@zyncoder zyncoder; zynthian-data; zynthian-sys-config; uniwidgets; py3-pillow; --src=@zynthian-ui zynthian-ui; --src=@zynthian-packages zynthian-packages; --src=@zynthian-webconf zynthian-webconf; postmarketos-ui-zynthian"
 SEED_zynthian="aports/zynthian/seed-distfiles.sh"
 # aarch64: also the zynthian kits' hardware (Raspberry Pi 4, docs/zynthian-rpi.md): zyncoder-hw (the
 # kits' builds of zyncore, from the zyncoder checkout) and zynthian-hw (zynthian-kit, the kit setup)
@@ -72,7 +75,7 @@ DEVICES_x86_64="qemu-amd64"
 # zynthian-ui installed, for bringing up the device.
 # Overrides: <VAR>_<arch> (common.sh: STAGES, UI, IMAGE_PACKAGES; STAGE_<stage>_<arch>).
 STAGES_armv7="zynthian"
-STAGE_zynthian_armv7="--src=@zyncoder zyncoder; zynthian-data; zynthian-sys-config; uniwidgets; --src=@zynthian-ui zynthian-ui; --src=@zynthian-packages zynthian-packages; --src=@zynthian-webconf zynthian-webconf"
+STAGE_zynthian_armv7="--src=@zyncoder zyncoder; zynthian-data; zynthian-sys-config; uniwidgets; py3-pillow; --src=@zynthian-ui zynthian-ui; --src=@zynthian-packages zynthian-packages; --src=@zynthian-webconf zynthian-webconf"
 UI_armv7=none
 # OpenRC (channel edge), as on the S III Neo: in systemd-edge the armv7 build chroot fails to install
 # systemd 262 ("failed to commit usr/sbin/init", 2026-11-21; zynthian-arm7's CI and main's qt-base)

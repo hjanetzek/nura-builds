@@ -17,6 +17,7 @@ zynthian-ui https://github.com/hjanetzek/zynthian-ui testing -
 # than the last (an upgrade on the devices) whatever the branch's history does
 STAGES="testing"
 STAGES_armv7="testing"
-# uniwidgets first: zynthian-ui-testing depends on it (up to date once the zynthian target published it)
-STAGE_testing="uniwidgets; --src=@zynthian-ui zynthian-ui-testing"
+# uniwidgets and py3-pillow first: zynthian-ui-testing depends on them (up to date once the zynthian
+# target and the pillow set published them; --src doesn't build missing dependencies)
+STAGE_testing="uniwidgets; py3-pillow; --src=@zynthian-ui zynthian-ui-testing"
 SEED_testing="scripts/zynthian-ui-testing.sh"
