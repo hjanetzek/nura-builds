@@ -12,6 +12,13 @@ set -u
 cfg=${ZYNTHIAN_CONFIG_DIR:-${XDG_CONFIG_HOME:-$HOME/.config}/zynthian}
 ui_dir=${ZYNTHIAN_UI_DIR:-/usr/share/zynthian/zynthian-ui}
 
+# zynthian-ui with its own first-run entry point (desktop/zynthian_firstrun.sh, behind
+# `zynthian --setup-dirs`: lock, setup_desktop.sh dirs, jalv/ and plugins/lv2-widgets): use it;
+# the code below is for zynthian-ui packages without it
+if [ -x "$ui_dir/desktop/zynthian_firstrun.sh" ]; then
+	exec "$ui_dir/desktop/zynthian_firstrun.sh"
+fi
+
 mkdir -p "$cfg" || exit 1
 if command -v flock >/dev/null 2>&1 && exec 9>>"$cfg/.nura-firstrun.lock"; then
 	flock -w 120 9 || echo "zynthian-firstrun: lock not free after 120 s, going on" >&2
