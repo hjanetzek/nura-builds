@@ -136,5 +136,12 @@ qemu-system-x86_64 -nodefaults -machine q35 -enable-kvm -cpu host -smp 4 -m 4G \
 - The qcow2 is the disk itself: copy it first to keep a pristine one, or start from an overlay
   (`qemu-img create -f qcow2 -b zynthian-qemu-amd64.qcow2 -F qcow2 vm.qcow2`).
 
-Not verified on a booted image of the new build (first automatic build pending): the qcow2's size,
-the password `raspberry` on the QEMU image, virtio-sound with the guest kernel, Qt on llvmpipe.
+- Screenshots: QEMU's monitor `screendump` fails with "no surface" when virgl is on; `grim` in the
+  guest works (part of the kiosk package since postmarketos-ui-zynthian r31).
+
+Checked on the 2026-12-13 images (qt6-port's boot tests, run_qemu.sh and the plain command line
+above): the qcow2 (1.78 GB) boots in place and from an overlay; login `user`/`raspberry` and SSH
+(up ~15 s after start); the kiosk's Qt UI at 1280x800, with virgl (OpenGL ES 3.2) and without
+(virtio-vga, llvmpipe); webconf on 8080 and its `/zynws` bridge (a direct 8370 times out, as
+expected); audio on virtio-sound (PipeWire sink "Virtio 1.0 sound (QEMU)", 48 kHz, quantum 256);
+with r31 the first boot without webconf restarts and with jalv's plugin cache written.
