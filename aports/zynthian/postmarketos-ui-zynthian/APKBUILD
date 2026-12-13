@@ -1,7 +1,7 @@
 # Kiosk UI for postmarketOS/Nura: boots straight into zynthian (cage, XWayland, PipeWire).
 pkgname=postmarketos-ui-zynthian
 pkgver=1
-pkgrel=30
+pkgrel=31
 pkgdesc="zynthian synthesizer platform as a kiosk (Wayland, cage)"
 arch="noarch"
 url="https://github.com/zynthian/zynthian-ui"
@@ -15,13 +15,15 @@ options="!check pmb:drm pmb:support-systemd"
 # puredata engine: zynthian-puredata (nura-builds: aports/pd/). DrivenByMoss's controller drivers (with
 # the NI Maschine Mk2/JAM support): drivenbymoss-rust's nura/ recipe. The web configuration
 # (zynthian-webconf, port 8080) and the content pack catalogue it installs from (zynthian-packages):
-# their nura branches' recipes.
+# their nura branches' recipes. grim: screenshots of the kiosk (zynthian-ui's tools/screenshot.sh,
+# its docs/qemu-testing.md).
 depends="
 	drivenbymoss
 	fluid-soundfont-gm
 	fluid-soundfont-gs
 	fluidsynth
 	gigtools
+	grim
 	jack_capture
 	jalv
 	jq
@@ -52,6 +54,9 @@ _pmb_recommends="pipewire-jack"
 source="
 	zynthian.sh
 	zynthian-session.sh
+	zynthian-firstrun
+	zynthian-firstrun.service
+	zynthian-webconf-firstrun.conf
 	zynthian-niri
 	zynthian-niri-ui
 	zynthian-niri-workspaces
@@ -76,6 +81,13 @@ package() {
 	install -Dm644 "$srcdir"/zynthian.sh -t "$pkgdir"/etc/cage-ui/
 	# Shared by the cage and niri sessions: device defaults, audio, zynthian's environment
 	install -Dm644 "$srcdir"/zynthian-session.sh -t "$pkgdir"/usr/libexec/zynthian/
+	# zynthian's first run (the user's configuration and data directories): run by the sessions and
+	# by a user service that zynthian-webconf waits for (it starts with the user manager, before the
+	# kiosk session's zynthian launcher would make them)
+	install -Dm755 "$srcdir"/zynthian-firstrun -t "$pkgdir"/usr/libexec/zynthian/
+	install -Dm644 "$srcdir"/zynthian-firstrun.service -t "$pkgdir"/usr/lib/systemd/user/
+	install -Dm644 "$srcdir"/zynthian-webconf-firstrun.conf \
+		"$pkgdir"/usr/lib/systemd/user/zynthian-webconf.service.d/50-zynthian-firstrun.conf
 	install -Dm644 "$srcdir"/50-zynthian-realtime.conf \
 		-t "$pkgdir"/usr/lib/systemd/system/tinydm.service.d/
 	# PipeWire and WirePlumber run under the user manager: its real-time limits (55-: beside the
@@ -116,7 +128,10 @@ _niri() {
 
 sha512sums="
 b6294f83ce1ae33c841eddd855f73bb70335b1bac342c50a6a518c5543e15cf01e48697275fd85ff85b9c39983b60ef24263b94d594d325c0301a2d4fc6b9ce6  zynthian.sh
-c4aab83b16ff037d3fbf9825dbedc5ba6295fe80250dbb3d19fabe30d348fd0651e29e251df4f7c3fa9cb4da84248871d50964096101ce56420d2a3ba5484b47  zynthian-session.sh
+f9bf0fc74b75ac2b326eda667f4e2efa978e61271f6a1c6d33d283c16e1756f14a37734b7d5d054ebf538a2a4054146f604d4b890d80bdf036029ffdbe197f64  zynthian-session.sh
+9c4debc6eed54571d4d92d66439a35535490cd8be8b805ca042d450522d66a6466009fbe589dc6cb690b61f98368719b0914d9be9bfc533839627459fad88687  zynthian-firstrun
+3811a11589962486ae483242dcb457f4cd32fb278598036ff869c74a0b2f75688f2b4ab6feacb27b0c0933ecd7ce2edd88211d3a618bbe647049e81874417fdf  zynthian-firstrun.service
+168e2ea16d59e6ae00a9275f8704cea54bf62e0c24342d8f3b2a78c88b9401944a268ec427315efaa15b13838cac9594aa3d2e30b9f07fc55bad3e5da8b03487  zynthian-webconf-firstrun.conf
 7c98c7255182664b6ff78a1c3ea2abddebd63d36910f81d409fc601c57d6f1df27de64f832d6e115f157b0e93c4fdceae4d539174ef214fcbd9c69a99041cb1e  zynthian-niri
 69ab1db3623772c585b1b76b30ccd3d0beb43cac5a079be7c8f482cfe88b63d9b4fe50f0686b881d4ff29b2165634791f05447128d8ea2581781ec930f71c68a  zynthian-niri-ui
 a4d530ae0ad45a40b7d7d0a7aa92b27c30fbc388c5241edfec8d015f8915f5b4ece4bcd7cba3c152c13ba7f5273bdb1eb33acaa94c39cc56e142ad85beeb8e4c  zynthian-niri-workspaces
@@ -133,6 +148,6 @@ c87b65ee5b9a3154fcdcb0e4004b439e1c1b13c98aefc144e149a51d5d6f08aae23cbd76ae455008
 54b81ed0de1eed3956e63ed961d035b4e018cae5df82d0851bd25bb32cf3e27d5e49bacdcf7179d4068c35ab5cb06b70f52f459d4ef011a797a5cdcc5dc0018f  kiosk-session
 aebe93b00a0cb3e849c98bdcf90e2ac58f56c351b876902f44cc3b7d11729612ceadf395ae70f6c22ed15df48d0307d8b73d78bb4f1a2803e2bbbdbd29e9490e  zynthian.default
 2d6c5238e95f3d53908b6dd178752a763dd82db56ecf56d59c466548c104844d996861c6740046737a6ac1a2856068abf781f70aca2d697ff4ec1599d989fe07  90-zynthian-touch-rotation.rules
-f2a04121195312230152c9df4fe2b57f384077f8bae76f76480e77d632f7ce19067d8f79e09ea99dfa3addf66ba9112e58bcff293696c12f1a682615c67aaaf2  zynthian-cpu-setup
+03400151e5816776f146f9c63fe631203833706291cd8c95d66224d0a6ee65f0c9435a874519b944412ba6d7832f418534fd6c5588f09dfa74d427e0893751d4  zynthian-cpu-setup
 3ccb07d4057983697b789ce813e30338779df1cdfe7572f04e9535336c2247dc24c6d2f56cf72e1011e862b4c7125e51f48cd45f7a1de152d478578d109f7f9b  60-zynthian-cpu.conf
 "

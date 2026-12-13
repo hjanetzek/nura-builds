@@ -1,0 +1,10 @@
+# zynthian's first run for the user (postmarketos-ui-zynthian): the configuration and data
+# directories (/usr/libexec/zynthian/zynthian-firstrun), before zynthian-webconf (its drop-in
+# zynthian-webconf.service.d/50-zynthian-firstrun.conf). The kiosk session runs the same script.
+[Unit]
+Description=zynthian's configuration and data directories (first run)
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/usr/libexec/zynthian/zynthian-firstrun
