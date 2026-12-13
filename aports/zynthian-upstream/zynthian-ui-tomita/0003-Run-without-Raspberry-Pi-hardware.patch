@@ -16,10 +16,10 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
  2 files changed, 7 insertions(+), 4 deletions(-)
 
 diff --git a/zyngine/zynthian_engine_jalv.py b/zyngine/zynthian_engine_jalv.py
-index 65233dedc..48d2627ef 100644
+index 20b08b4f..e5e2f2a7 100644
 --- a/zyngine/zynthian_engine_jalv.py
 +++ b/zyngine/zynthian_engine_jalv.py
-@@ -611,8 +611,9 @@ class zynthian_engine_jalv(zynthian_engine_jalv_base):
+@@ -803,8 +803,9 @@ class zynthian_engine_jalv(zynthian_engine_jalv_base):
      # Custom plugin info
      # ------------------------------------------------------------------------------
  
@@ -32,7 +32,7 @@ index 65233dedc..48d2627ef 100644
      elif "Raspberry Pi 3" in rbpi_version:
          rpi = "RPi3"
 diff --git a/zyngui/zynthian_wsleds_base.py b/zyngui/zynthian_wsleds_base.py
-index f94f06abd..59b9dd82a 100644
+index 80005521..5c3d085c 100644
 --- a/zyngui/zynthian_wsleds_base.py
 +++ b/zyngui/zynthian_wsleds_base.py
 @@ -21,10 +21,8 @@

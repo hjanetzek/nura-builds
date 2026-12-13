@@ -17,7 +17,7 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
  1 file changed, 31 insertions(+), 1 deletion(-)
 
 diff --git a/zyngine/zynthian_ctrldev_manager.py b/zyngine/zynthian_ctrldev_manager.py
-index a99976421..e8cf3be56 100644
+index 9444c3b0..0df0888d 100644
 --- a/zyngine/zynthian_ctrldev_manager.py
 +++ b/zyngine/zynthian_ctrldev_manager.py
 @@ -24,7 +24,9 @@
@@ -30,7 +30,7 @@ index a99976421..e8cf3be56 100644
  import logging
  import importlib
  import traceback
-@@ -39,6 +41,30 @@ from zyncoder.zyncore import lib_zyncore
+@@ -44,6 +46,30 @@ IDENTITY_RETRY_SECS = 5  # Least time between identity requests to a device that
  DRIVER_DEVELOPMENT = False
  #DRIVER_DEVELOPMENT = True
  
@@ -61,7 +61,7 @@ index a99976421..e8cf3be56 100644
  # ------------------------------------------------------------------------------
  # Zynthian Control Device Manager Class
  # ------------------------------------------------------------------------------
-@@ -72,7 +98,11 @@ class zynthian_ctrldev_manager():
+@@ -82,7 +108,11 @@ class zynthian_ctrldev_manager():
  
          # Find and load new driver modules
          for dirname in self.ctrldev_dirnames:

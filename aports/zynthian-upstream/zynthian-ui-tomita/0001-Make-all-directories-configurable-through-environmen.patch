@@ -36,7 +36,7 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
  zyngine/zynthian_engine_puredata.py           |  3 +-
  zyngine/zynthian_engine_sooperlooper.py       |  3 +-
  zyngine/zynthian_engine_tempo.py              |  3 +-
- zyngine/zynthian_lv2.py                       | 17 +++---
+ zyngine/zynthian_lv2.py                       | 19 ++++---
  zyngine/zynthian_midi_filter.py               |  3 +-
  zyngine/zynthian_processor.py                 |  7 +--
  zyngine/zynthian_state_manager.py             | 15 +++---
@@ -61,11 +61,11 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
  zynlibs/zynmixer/zynmixer.py                  |  5 +-
  zynlibs/zynseq/zynseq.py                      |  3 +-
  zynthian_headless.py                          |  3 +-
- 41 files changed, 174 insertions(+), 79 deletions(-)
+ 41 files changed, 175 insertions(+), 80 deletions(-)
  create mode 100644 zynconf/zynthian_paths.py
 
 diff --git a/zynconf/zynthian_config.py b/zynconf/zynthian_config.py
-index 467ee8759..c266c061b 100644
+index 7ea4067d..cafeb4ae 100644
 --- a/zynconf/zynthian_config.py
 +++ b/zynconf/zynthian_config.py
 @@ -21,6 +21,7 @@
@@ -89,18 +89,18 @@ index 467ee8759..c266c061b 100644
  config_fpath = config_dir + "/zynthian_envars.sh"
  
  # -------------------------------------------------------------------------------
-@@ -309,7 +310,7 @@ def load_plain_envars(fpath, set_env=True):
+@@ -308,7 +309,7 @@ def load_plain_envars(fpath, set_env=True):
  def update_sys():
      try:
          os.environ['ZYNTHIAN_FLAG_MASTER'] = "NONE"
 -        check_output([os.environ.get('ZYNTHIAN_SYS_DIR') + "/scripts/update_zynthian_sys.sh"])
 +        check_output(zynthian_paths.sys_dir + "/scripts/update_zynthian_sys.sh", shell=True)
      except Exception as e:
-         logging.error("Updating Sytem Config: %s" % e)
+         logging.error(f"Updating Sytem Config: {e}")
  
 diff --git a/zynconf/zynthian_paths.py b/zynconf/zynthian_paths.py
 new file mode 100644
-index 000000000..432db653d
+index 00000000..432db653
 --- /dev/null
 +++ b/zynconf/zynthian_paths.py
 @@ -0,0 +1,54 @@
@@ -159,7 +159,7 @@ index 000000000..432db653d
 +# Writable LV2 directory where zynthian installs plugins and presets
 +lv2_dir = _env("ZYNTHIAN_LV2_DIR", f"{plugins_dir}/lv2")
 diff --git a/zyngine/ctrldev/zynthian_ctrldev_akai_apc_key25_mk2_sooperlooper.py b/zyngine/ctrldev/zynthian_ctrldev_akai_apc_key25_mk2_sooperlooper.py
-index ad8b8d521..9ad4efcc8 100644
+index 64ca3eb5..085cae4e 100644
 --- a/zyngine/ctrldev/zynthian_ctrldev_akai_apc_key25_mk2_sooperlooper.py
 +++ b/zyngine/ctrldev/zynthian_ctrldev_akai_apc_key25_mk2_sooperlooper.py
 @@ -22,6 +22,7 @@
@@ -180,7 +180,7 @@ index ad8b8d521..9ad4efcc8 100644
      def __init__(self, state_manager, leds: FeedbackLEDs, idev_in=None, idev_out=None, parent=None):
          """Initialize the controller with required parameters"""
 diff --git a/zyngine/zynthian_audio_recorder.py b/zyngine/zynthian_audio_recorder.py
-index 694197b3b..4cf9a5766 100644
+index 694197b3..4cf9a576 100644
 --- a/zyngine/zynthian_audio_recorder.py
 +++ b/zyngine/zynthian_audio_recorder.py
 @@ -22,6 +22,7 @@
@@ -203,7 +203,7 @@ index 694197b3b..4cf9a5766 100644
      def __init__(self, state_manager):
          self.rec_proc = None
 diff --git a/zyngine/zynthian_ctrldev_manager.py b/zyngine/zynthian_ctrldev_manager.py
-index 4c87cf571..a99976421 100644
+index 91e0cba2..9444c3b0 100644
 --- a/zyngine/zynthian_ctrldev_manager.py
 +++ b/zyngine/zynthian_ctrldev_manager.py
 @@ -22,6 +22,7 @@
@@ -214,7 +214,7 @@ index 4c87cf571..a99976421 100644
  import os
  import glob
  import logging
-@@ -45,7 +46,7 @@ DRIVER_DEVELOPMENT = False
+@@ -50,7 +51,7 @@ DRIVER_DEVELOPMENT = False
  
  class zynthian_ctrldev_manager():
  
@@ -224,7 +224,7 @@ index 4c87cf571..a99976421 100644
  
      # Function to initialise class
 diff --git a/zyngine/zynthian_engine.py b/zyngine/zynthian_engine.py
-index 248f708d7..4501df4be 100644
+index b4a7b464..4e1a6e3f 100644
 --- a/zyngine/zynthian_engine.py
 +++ b/zyngine/zynthian_engine.py
 @@ -21,6 +21,7 @@
@@ -253,7 +253,7 @@ index 248f708d7..4501df4be 100644
      # ---------------------------------------------------------------------------
      # Initialization
 diff --git a/zyngine/zynthian_engine_aeolus.py b/zyngine/zynthian_engine_aeolus.py
-index 62a135b3d..4050c957e 100644
+index d761e6bf..49d702c5 100644
 --- a/zyngine/zynthian_engine_aeolus.py
 +++ b/zyngine/zynthian_engine_aeolus.py
 @@ -21,6 +21,7 @@
@@ -278,7 +278,7 @@ index 62a135b3d..4050c957e 100644
      stop_cc_num = 98
  
 diff --git a/zyngine/zynthian_engine_alsa_mixer.py b/zyngine/zynthian_engine_alsa_mixer.py
-index d593cdf3b..db92900e3 100644
+index 7b6b315a..401bf4bf 100644
 --- a/zyngine/zynthian_engine_alsa_mixer.py
 +++ b/zyngine/zynthian_engine_alsa_mixer.py
 @@ -21,6 +21,7 @@
@@ -299,7 +299,7 @@ index d593cdf3b..db92900e3 100644
  
      # ---------------------------------------------------------------------------
 diff --git a/zyngine/zynthian_engine_audioplayer.py b/zyngine/zynthian_engine_audioplayer.py
-index 325f1657e..6f65f9217 100644
+index 325f1657..6f65f921 100644
 --- a/zyngine/zynthian_engine_audioplayer.py
 +++ b/zyngine/zynthian_engine_audioplayer.py
 @@ -21,6 +21,7 @@
@@ -320,7 +320,7 @@ index 325f1657e..6f65f9217 100644
          self.allow_preset_preload = False
  
 diff --git a/zyngine/zynthian_engine_clippy.py b/zyngine/zynthian_engine_clippy.py
-index e2fa15965..f3ab1572a 100644
+index 2d289d9a..1f99832a 100644
 --- a/zyngine/zynthian_engine_clippy.py
 +++ b/zyngine/zynthian_engine_clippy.py
 @@ -22,6 +22,7 @@
@@ -350,7 +350,7 @@ index e2fa15965..f3ab1572a 100644
          self.libclippy.getGain.restype = ctypes.c_float
          self.libclippy.getJackname.restype = ctypes.c_char_p
 diff --git a/zyngine/zynthian_engine_inet_radio.py b/zyngine/zynthian_engine_inet_radio.py
-index 759323682..f4d28b898 100644
+index 9fc9a0bd..2abdd2b0 100644
 --- a/zyngine/zynthian_engine_inet_radio.py
 +++ b/zyngine/zynthian_engine_inet_radio.py
 @@ -21,6 +21,7 @@
@@ -361,7 +361,7 @@ index 759323682..f4d28b898 100644
  import copy
  import json
  import socket
-@@ -556,7 +557,7 @@ class zynthian_engine_inet_radio(zynthian_engine):
+@@ -557,7 +558,7 @@ class zynthian_engine_inet_radio(zynthian_engine):
              "artwork": "",
              'reset': False
          }
@@ -371,7 +371,7 @@ index 759323682..f4d28b898 100644
  
          self.command = ["vlc",
 diff --git a/zyngine/zynthian_engine_jalv.py b/zyngine/zynthian_engine_jalv.py
-index 364111f45..65233dedc 100644
+index d4b5a7f4..20b08b4f 100644
 --- a/zyngine/zynthian_engine_jalv.py
 +++ b/zyngine/zynthian_engine_jalv.py
 @@ -22,6 +22,7 @@
@@ -382,7 +382,7 @@ index 364111f45..65233dedc 100644
  import os
  import re
  import sys
-@@ -668,9 +669,9 @@ class zynthian_engine_jalv(zynthian_engine_jalv_base):
+@@ -860,9 +861,9 @@ class zynthian_engine_jalv(zynthian_engine_jalv_base):
      }
  
      plugin2native_presets_dir = {
@@ -396,7 +396,7 @@ index 364111f45..65233dedc 100644
  
      # ---------------------------------------------------------------------------
 diff --git a/zyngine/zynthian_engine_pianoteq.py b/zyngine/zynthian_engine_pianoteq.py
-index 673520491..5b5ff390f 100644
+index 5da03ff7..9ba29296 100644
 --- a/zyngine/zynthian_engine_pianoteq.py
 +++ b/zyngine/zynthian_engine_pianoteq.py
 @@ -23,6 +23,7 @@
@@ -426,7 +426,7 @@ index 673520491..5b5ff390f 100644
  PIANOTEQ_CONFIG_DIR = os.path.expanduser('~') + '/.config/Modartt'
  PIANOTEQ_DATA_DIR = os.path.expanduser('~') + '/.local/share/Modartt/Pianoteq'
 diff --git a/zyngine/zynthian_engine_puredata.py b/zyngine/zynthian_engine_puredata.py
-index 37c758693..d55ba6390 100644
+index 7d8909c8..8392db68 100644
 --- a/zyngine/zynthian_engine_puredata.py
 +++ b/zyngine/zynthian_engine_puredata.py
 @@ -21,6 +21,7 @@
@@ -447,7 +447,7 @@ index 37c758693..d55ba6390 100644
              # Don't use custom widget for other pd patches
              self.custom_gui_fpath = None
 diff --git a/zyngine/zynthian_engine_sooperlooper.py b/zyngine/zynthian_engine_sooperlooper.py
-index 27cf5e72a..a8a9cbe05 100644
+index 27cf5e72..a8a9cbe0 100644
 --- a/zyngine/zynthian_engine_sooperlooper.py
 +++ b/zyngine/zynthian_engine_sooperlooper.py
 @@ -21,6 +21,7 @@
@@ -468,7 +468,7 @@ index 27cf5e72a..a8a9cbe05 100644
          self.monitors_dict = {
              "state": 0,
 diff --git a/zyngine/zynthian_engine_tempo.py b/zyngine/zynthian_engine_tempo.py
-index ef963b99c..5bfb36ae4 100644
+index ef963b99..5bfb36ae 100644
 --- a/zyngine/zynthian_engine_tempo.py
 +++ b/zyngine/zynthian_engine_tempo.py
 @@ -21,6 +21,7 @@
@@ -489,7 +489,7 @@ index ef963b99c..5bfb36ae4 100644
  
          self.audio_out = []
 diff --git a/zyngine/zynthian_lv2.py b/zyngine/zynthian_lv2.py
-index a84ca844d..2afab8173 100755
+index c09f9d3b..e2277563 100755
 --- a/zyngine/zynthian_lv2.py
 +++ b/zyngine/zynthian_lv2.py
 @@ -25,6 +25,11 @@
@@ -504,7 +504,7 @@ index a84ca844d..2afab8173 100755
  import json
  import lilv
  import copy
-@@ -190,13 +195,13 @@ try:
+@@ -189,15 +194,15 @@ try:
  except:
      rbpi_version_number = 4
  
@@ -514,6 +514,9 @@ index a84ca844d..2afab8173 100755
 +ENGINE_DEFAULT_CONFIG_FILE = "{}/config/engine_config.json".format(zynthian_paths.sys_dir)
 +ENGINE_CONFIG_FILE = "{}/engine_config.json".format(zynthian_paths.config_dir)
 +JALV_LV2_CONFIG_FILE = "{}/jalv/plugins.json".format(zynthian_paths.config_dir)
+ # Cache of plugin info extracted from LV2 data, so plugins whose data files didn't change are not parsed by lilv
+-LV2_PLUGIN_INFO_CACHE_FILE = "{}/jalv/plugin_info_cache.json".format(os.environ.get('ZYNTHIAN_CONFIG_DIR'))
++LV2_PLUGIN_INFO_CACHE_FILE = "{}/jalv/plugin_info_cache.json".format(zynthian_paths.config_dir)
 +LV2_DIR = zynthian_paths.lv2_dir
  # Touch this file after updating files inside an existing LV2 bundle (e.g. a widget's manifest),
  # so the UI reloads the LV2 data. Adding or removing bundles is detected without it.
@@ -523,7 +526,7 @@ index a84ca844d..2afab8173 100755
  
  engines = None
  engines_by_type = None
-@@ -913,7 +918,7 @@ def generate_plugin_presets_cache(plugin_url, refresh=True):
+@@ -977,7 +982,7 @@ def generate_plugin_presets_cache(plugin_url, refresh=True):
  
  
  def _get_plugin_preset_cache_fpath(plugin_name):
@@ -533,7 +536,7 @@ index a84ca844d..2afab8173 100755
  
  def _generate_plugin_presets_cache(plugin):
 diff --git a/zyngine/zynthian_midi_filter.py b/zyngine/zynthian_midi_filter.py
-index 85ac6208b..961323bb1 100644
+index 6cb97fde..a57c9fab 100644
 --- a/zyngine/zynthian_midi_filter.py
 +++ b/zyngine/zynthian_midi_filter.py
 @@ -50,8 +50,9 @@ import logging
@@ -548,7 +551,7 @@ index 85ac6208b..961323bb1 100644
  # Zynthian specific modules
  
 diff --git a/zyngine/zynthian_processor.py b/zyngine/zynthian_processor.py
-index e4811cbf4..1a8712701 100644
+index a3ec9afb..500de6f6 100644
 --- a/zyngine/zynthian_processor.py
 +++ b/zyngine/zynthian_processor.py
 @@ -22,6 +22,7 @@
@@ -573,18 +576,18 @@ index e4811cbf4..1a8712701 100644
      # ------------------------------------------------------------------------
      # Initialization
 diff --git a/zyngine/zynthian_state_manager.py b/zyngine/zynthian_state_manager.py
-index 4266f5a4f..9782c6480 100644
+index 67c66483..2d41d76b 100644
 --- a/zyngine/zynthian_state_manager.py
 +++ b/zyngine/zynthian_state_manager.py
-@@ -23,6 +23,7 @@
- # ****************************************************************************
+@@ -24,6 +24,7 @@
  
  import os
+ import re
 +from zynconf import zynthian_paths
  import ctypes
  import logging
  import traceback
-@@ -63,10 +64,10 @@ from zyngui import zynthian_gui_config
+@@ -64,10 +65,10 @@ from zyngui import zynthian_gui_config
  # ----------------------------------------------------------------------------
  
  
@@ -599,7 +602,7 @@ index 4266f5a4f..9782c6480 100644
  capture_dir_sdc = my_data_dir + "/capture"
  
  MAIN_MIXBUS_ID = -1
-@@ -95,7 +96,7 @@ class zynthian_state_manager:
+@@ -100,7 +101,7 @@ class zynthian_state_manager:
          self.busy_ts = None
          self.start_busy("zynthian_state_manager")
  
@@ -608,7 +611,7 @@ index 4266f5a4f..9782c6480 100644
          self.default_snapshot_fpath = join(self.snapshot_dir, "default.zss")
          self.last_state_snapshot_fpath = join(self.snapshot_dir, "last_state.zss")
          # Increments each time a snapshot is loaded - modules may use to update if required
-@@ -2970,7 +2971,7 @@ class zynthian_state_manager:
+@@ -3076,7 +3077,7 @@ class zynthian_state_manager:
                  if os.environ.get('ZYNTHIAN_STABLE_TAG', "") == "last":
                      stable_branch = os.environ.get('ZYNTHIAN_STABLE_BRANCH', "oram")
                      for repo in repos:
@@ -617,7 +620,7 @@ index 4266f5a4f..9782c6480 100644
                          branch = get_repo_branch(path)
                          # Get last tag release
                          check_output(["git", "-C", path, "remote", "update", "origin", "--prune"],
-@@ -2986,7 +2987,7 @@ class zynthian_state_manager:
+@@ -3092,7 +3093,7 @@ class zynthian_state_manager:
                  # else => Check for commits to pull
                  else:
                      for repo in repos:
@@ -627,7 +630,7 @@ index 4266f5a4f..9782c6480 100644
                          local_hash = check_output(["git", "-C", path, "rev-parse", "HEAD"],
                                                    encoding="utf-8", stderr=STDOUT).strip()
 diff --git a/zyngine/zynthian_tts.py b/zyngine/zynthian_tts.py
-index 53b2ff0f3..f70b539da 100644
+index 8018f51d..46b51bcb 100644
 --- a/zyngine/zynthian_tts.py
 +++ b/zyngine/zynthian_tts.py
 @@ -22,6 +22,7 @@
@@ -648,7 +651,7 @@ index 53b2ff0f3..f70b539da 100644
  TTS_FLITE_VOICES_PATH = f"{TTS_DATA_PATH}/voices"
  TTS_DICT = {
 diff --git a/zyngui/zynthian_gui.py b/zyngui/zynthian_gui.py
-index 4b0aee05a..dddd2a432 100644
+index fb8d61b5..3ec36db6 100644
 --- a/zyngui/zynthian_gui.py
 +++ b/zyngui/zynthian_gui.py
 @@ -21,6 +21,7 @@
@@ -659,7 +662,7 @@ index 4b0aee05a..dddd2a432 100644
  import os
  import sys
  import json
-@@ -168,8 +169,8 @@ class zynthian_gui:
+@@ -170,8 +171,8 @@ class zynthian_gui:
      SCREEN_HMODE_RESET = 3
  
      def __init__(self):
@@ -671,7 +674,7 @@ index 4b0aee05a..dddd2a432 100644
          self.ignore_next_touch_release = False
  
 diff --git a/zyngui/zynthian_gui_admin.py b/zyngui/zynthian_gui_admin.py
-index 797f07eb4..b791942d4 100644
+index 3d2b8c95..c851d844 100644
 --- a/zyngui/zynthian_gui_admin.py
 +++ b/zyngui/zynthian_gui_admin.py
 @@ -21,6 +21,7 @@
@@ -682,7 +685,7 @@ index 797f07eb4..b791942d4 100644
  import os
  import re
  import signal
-@@ -45,8 +46,8 @@ from zyngui.zynthian_gui_selector_info import zynthian_gui_selector_info
+@@ -46,8 +47,8 @@ from zyngui.zynthian_gui_update_progress import update_running
  
  class zynthian_gui_admin(zynthian_gui_selector_info):
  
@@ -694,7 +697,7 @@ index 797f07eb4..b791942d4 100644
      def __init__(self):
          self.commands = None
 diff --git a/zyngui/zynthian_gui_arranger.py b/zyngui/zynthian_gui_arranger.py
-index f004d4178..28754a9cb 100644
+index 352a2062..11c14f5e 100644
 --- a/zyngui/zynthian_gui_arranger.py
 +++ b/zyngui/zynthian_gui_arranger.py
 @@ -22,6 +22,7 @@
@@ -716,7 +719,7 @@ index f004d4178..28754a9cb 100644
          for i in file_list:
              options[i[4]] = i[0]
 diff --git a/zyngui/zynthian_gui_base.py b/zyngui/zynthian_gui_base.py
-index 2b7a80ed2..5f05ba373 100644
+index 62c30a6e..b2b44e86 100644
 --- a/zyngui/zynthian_gui_base.py
 +++ b/zyngui/zynthian_gui_base.py
 @@ -21,6 +21,7 @@
@@ -737,7 +740,7 @@ index 2b7a80ed2..5f05ba373 100644
      def __init__(self, parent=None, topbar=None):
          if parent:
 diff --git a/zyngui/zynthian_gui_config.py b/zyngui/zynthian_gui_config.py
-index 656140e48..d5853fe61 100644
+index a3c8b6ca..acc07e90 100644
 --- a/zyngui/zynthian_gui_config.py
 +++ b/zyngui/zynthian_gui_config.py
 @@ -21,6 +21,7 @@
@@ -748,7 +751,7 @@ index 656140e48..d5853fe61 100644
  import os
  import sys
  import logging
-@@ -600,7 +601,7 @@ if touch_navigation:
+@@ -616,7 +617,7 @@ if touch_navigation:
      wiring_layout_custom_profile = os.environ.get("ZYNTHIAN_WIRING_LAYOUT_CUSTOM_PROFILE", "")
      if len(zynswitches_pins) < 24:
          #not wiring_layout_custom_profile.lower().startswith("v5") and not wiring_layout_custom_profile.lower().endswith("v5"):
@@ -758,7 +761,7 @@ index 656140e48..d5853fe61 100644
          # Modify zynswitches wiring configuration to work with V5 keypad
          if len(zynswitches_pins) >= 4:
 diff --git a/zyngui/zynthian_gui_control.py b/zyngui/zynthian_gui_control.py
-index eb01d8aaa..52db7a200 100644
+index db60ed7a..f365194e 100644
 --- a/zyngui/zynthian_gui_control.py
 +++ b/zyngui/zynthian_gui_control.py
 @@ -22,6 +22,7 @@
@@ -769,7 +772,7 @@ index eb01d8aaa..52db7a200 100644
  import logging
  import importlib
  from pathlib import Path
-@@ -319,7 +320,7 @@ class zynthian_gui_control(zynthian_gui_selector):
+@@ -320,7 +321,7 @@ class zynthian_gui_control(zynthian_gui_selector):
          self.purge_widgets()
  
          if self.screen_type:
@@ -779,7 +782,7 @@ index eb01d8aaa..52db7a200 100644
              # Widget files can be added, removed or updated while running
              processor.engine.refresh_custom_gui()
 diff --git a/zyngui/zynthian_gui_help.py b/zyngui/zynthian_gui_help.py
-index 662c458b6..ac5ac9d81 100644
+index 662c458b..ac5ac9d8 100644
 --- a/zyngui/zynthian_gui_help.py
 +++ b/zyngui/zynthian_gui_help.py
 @@ -21,6 +21,7 @@
@@ -800,7 +803,7 @@ index 662c458b6..ac5ac9d81 100644
      # Scale for touch swipe action after-roll
      touch_swipe_roll_scale = [1, 0, 1, 1, 2, 2, 2, 4, 4, 4, 4, 4]  # 1, 0, 1, 0, 1, 0, 1, 0,
 diff --git a/zyngui/zynthian_gui_keybinding.py b/zyngui/zynthian_gui_keybinding.py
-index 43a768cea..ec781e2bc 100644
+index 8bf77d72..425858db 100644
 --- a/zyngui/zynthian_gui_keybinding.py
 +++ b/zyngui/zynthian_gui_keybinding.py
 @@ -21,6 +21,7 @@
@@ -830,7 +833,7 @@ index 43a768cea..ec781e2bc 100644
          with open(config_fpath, "w") as fh:
              fh.write(json.dumps(get_html_map(), indent=4))
 diff --git a/zyngui/zynthian_gui_midi_config.py b/zyngui/zynthian_gui_midi_config.py
-index 4bf50676e..a6ab4e133 100644
+index f2e9b615..5f216f4f 100644
 --- a/zyngui/zynthian_gui_midi_config.py
 +++ b/zyngui/zynthian_gui_midi_config.py
 @@ -22,6 +22,7 @@
@@ -841,7 +844,7 @@ index 4bf50676e..a6ab4e133 100644
  import os
  import re
  import logging
-@@ -295,7 +296,7 @@ class zynthian_gui_midi_config(zynthian_gui_selector_info):
+@@ -285,7 +286,7 @@ class zynthian_gui_midi_config(zynthian_gui_selector_info):
                      append_service("qmidinet", "QmidiNet",
                                     "QmidiNet. Provides MIDI over an IP connection using UDP/IP multicast (ipMIDI).", "midi_network.png")
  
@@ -851,7 +854,7 @@ index 4bf50676e..a6ab4e133 100644
                                     "Interface with Hexler TouchOSC modular control surface.", "midi_network.png")
  
 diff --git a/zyngui/zynthian_gui_midi_profile.py b/zyngui/zynthian_gui_midi_profile.py
-index 5933126a7..8f2559fa3 100644
+index 6a035d6f..bf7fbaef 100644
 --- a/zyngui/zynthian_gui_midi_profile.py
 +++ b/zyngui/zynthian_gui_midi_profile.py
 @@ -21,6 +21,7 @@
@@ -873,7 +876,7 @@ index 5933126a7..8f2559fa3 100644
  
      def get_profile_fpath(self, f):
 diff --git a/zyngui/zynthian_gui_midi_recorder.py b/zyngui/zynthian_gui_midi_recorder.py
-index ed4b71470..f828516db 100644
+index ed4b7147..f828516d 100644
 --- a/zyngui/zynthian_gui_midi_recorder.py
 +++ b/zyngui/zynthian_gui_midi_recorder.py
 @@ -21,6 +21,7 @@
@@ -900,7 +903,7 @@ index ed4b71470..f828516db 100644
      def __init__(self):
          super().__init__('MIDI file', default_icon="file_midi.png", tiny_ctrls=False, zsel_hidden=False)
 diff --git a/zyngui/zynthian_gui_mixer.py b/zyngui/zynthian_gui_mixer.py
-index b48006cef..9204f724a 100644
+index 0a7fbcc6..15ea6980 100644
 --- a/zyngui/zynthian_gui_mixer.py
 +++ b/zyngui/zynthian_gui_mixer.py
 @@ -23,6 +23,7 @@
@@ -911,7 +914,7 @@ index b48006cef..9204f724a 100644
  import copy
  import tkinter
  import logging
-@@ -1421,7 +1422,7 @@ class zynthian_gui_mixer(zynthian_gui_base):
+@@ -1439,7 +1440,7 @@ class zynthian_gui_mixer(zynthian_gui_base):
          self.mode_icons = {}
          for f in ("empty", "loopsync", "oneshot", "oneshotall"):
              try:
@@ -921,7 +924,7 @@ index b48006cef..9204f724a 100644
              except:
                  self.mode_icons[f] = empty_icon
 diff --git a/zyngui/zynthian_gui_pated_base.py b/zyngui/zynthian_gui_pated_base.py
-index 6eb4f02df..a4fd658d2 100644
+index 55eb6fe1..b7ee544c 100644
 --- a/zyngui/zynthian_gui_pated_base.py
 +++ b/zyngui/zynthian_gui_pated_base.py
 @@ -22,6 +22,7 @@
@@ -932,7 +935,7 @@ index 6eb4f02df..a4fd658d2 100644
  import os
  import copy
  import tkinter
-@@ -48,7 +49,7 @@ GRID_LINE_XTRONG = "#FFFFFF"
+@@ -49,7 +50,7 @@ GRID_LINE_XTRONG = "#FFFFFF"
  PLAYHEAD_BACKGROUND = zynthian_gui_config.color_variant(zynthian_gui_config.color_panel_bd, 40)
  PLAYHEAD_LINE = zynthian_gui_config.color_tx_off
  PLAYHEAD_HEIGHT = 12
@@ -941,7 +944,7 @@ index 6eb4f02df..a4fd658d2 100644
  
  DRAG_SENSIBILITY = 1.5
  SAVE_SNAPSHOT_DELAY = 10
-@@ -241,7 +242,7 @@ class zynthian_gui_pated_base(zynthian_gui_base):
+@@ -242,7 +243,7 @@ class zynthian_gui_pated_base(zynthian_gui_base):
      # Function to initialise class
      def __init__(self):
          super().__init__()
@@ -951,7 +954,7 @@ index 6eb4f02df..a4fd658d2 100644
          self.my_capture_dpath = self.my_data_dpath + "/capture"
          self.my_smf_dpath = self.my_data_dpath + "/files/Midi/patterns"
 diff --git a/zyngui/zynthian_gui_splash.py b/zyngui/zynthian_gui_splash.py
-index add509af5..230b3a079 100644
+index add509af..230b3a07 100644
 --- a/zyngui/zynthian_gui_splash.py
 +++ b/zyngui/zynthian_gui_splash.py
 @@ -21,6 +21,7 @@
@@ -972,7 +975,7 @@ index add509af5..230b3a079 100644
              fpath = f"{config_dir}/img/fb_zynthian_message.jpg"
  
 diff --git a/zyngui/zynthian_gui_touchscreen_calibration.py b/zyngui/zynthian_gui_touchscreen_calibration.py
-index 82605e177..4cd13c5e9 100644
+index 82605e17..4cd13c5e 100644
 --- a/zyngui/zynthian_gui_touchscreen_calibration.py
 +++ b/zyngui/zynthian_gui_touchscreen_calibration.py
 @@ -21,6 +21,7 @@
@@ -998,7 +1001,7 @@ index 82605e177..4cd13c5e9 100644
                              (datetime.now()))
                      f.write('	Identifier "calibration"\n')
 diff --git a/zyngui/zynthian_gui_wifi.py b/zyngui/zynthian_gui_wifi.py
-index cca1e3029..7ac9effc4 100644
+index 74beace6..1552a968 100644
 --- a/zyngui/zynthian_gui_wifi.py
 +++ b/zyngui/zynthian_gui_wifi.py
 @@ -21,6 +21,7 @@
@@ -1019,7 +1022,7 @@ index cca1e3029..7ac9effc4 100644
      def __init__(self):
          super().__init__('Connection', default_icon="wifi.png")
 diff --git a/zyngui/zynthian_widget_euclidseq.py b/zyngui/zynthian_widget_euclidseq.py
-index 9b5478c81..e0e9ba9b8 100644
+index 9b5478c8..e0e9ba9b 100644
 --- a/zyngui/zynthian_widget_euclidseq.py
 +++ b/zyngui/zynthian_widget_euclidseq.py
 @@ -18,6 +18,7 @@
@@ -1040,7 +1043,7 @@ index 9b5478c81..e0e9ba9b8 100644
  
  
 diff --git a/zynlibs/zynmixer/zynmixer.py b/zynlibs/zynmixer/zynmixer.py
-index fc79feec6..956406d0d 100644
+index fc79feec..956406d0 100644
 --- a/zynlibs/zynmixer/zynmixer.py
 +++ b/zynlibs/zynmixer/zynmixer.py
 @@ -21,6 +21,7 @@
@@ -1065,7 +1068,7 @@ index fc79feec6..956406d0d 100644
          self.lib_zynmixer.addStrip.restype = ctypes.c_int8
          self.lib_zynmixer.removeStrip.argtypes = [ctypes.c_uint8]
 diff --git a/zynlibs/zynseq/zynseq.py b/zynlibs/zynseq/zynseq.py
-index ca6532b9e..475ce1fd1 100644
+index 5d8a7804..119f08d9 100644
 --- a/zynlibs/zynseq/zynseq.py
 +++ b/zynlibs/zynseq/zynseq.py
 @@ -21,6 +21,7 @@
@@ -1086,15 +1089,18 @@ index ca6532b9e..475ce1fd1 100644
          try:
              self.libseq = ctypes.cdll.LoadLibrary(dirname(realpath(__file__))+"/build/libzynseq.so")
 diff --git a/zynthian_headless.py b/zynthian_headless.py
-index b231aa747..3cb7b7e4d 100644
+index e775bcf1..994a582d 100644
 --- a/zynthian_headless.py
 +++ b/zynthian_headless.py
-@@ -1,3 +1,4 @@
+@@ -21,6 +21,7 @@
+ #
+ # ******************************************************************************
+ 
 +from zynconf import zynthian_paths
  from zyncoder.zyncore import lib_zyncore_init
  from zyngui import zynthian_gui_config
  from zyngine import zynthian_state_manager
-@@ -32,7 +33,7 @@ class zyn_headless:
+@@ -55,7 +56,7 @@ class zyn_headless:
  
          if zynthian_gui_config.restore_last_state:
              snapshot_loaded = self.state_manager.load_snapshot(

@@ -19,7 +19,7 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
  1 file changed, 40 insertions(+), 2 deletions(-)
 
 diff --git a/zyngine/zynthian_chain_manager.py b/zyngine/zynthian_chain_manager.py
-index f8d682cf8..fe758b4ea 100644
+index d9e70def..e40b4a64 100644
 --- a/zyngine/zynthian_chain_manager.py
 +++ b/zyngine/zynthian_chain_manager.py
 @@ -22,6 +22,7 @@
@@ -38,7 +38,7 @@ index f8d682cf8..fe758b4ea 100644
  from zyngine import zynthian_lv2
  from zyngine.zynthian_chain import *
  from zyngine.zynthian_engine_jalv import *
-@@ -84,6 +86,22 @@ engine2class = {
+@@ -86,6 +88,22 @@ engine2class = {
      'CL': zynthian_engine_clippy
  }
  
@@ -61,7 +61,7 @@ index f8d682cf8..fe758b4ea 100644
  CC_NAMES = {
      1: "ModWheel",
      2: "Breath",
-@@ -234,6 +252,17 @@ class zynthian_chain_manager:
+@@ -245,6 +263,17 @@ class zynthian_chain_manager:
                  info['ENGINE'] = None
                  info['ENABLED'] = False
  
@@ -79,7 +79,7 @@ index f8d682cf8..fe758b4ea 100644
          # Complete Pianoteq config
          pt_info = get_pianoteq_binary_info()
          if pt_info and pt_info['api']:
-@@ -1155,7 +1184,10 @@ class zynthian_chain_manager:
+@@ -1175,7 +1204,10 @@ class zynthian_chain_manager:
  
          engine = self.start_engine(processor, eng_code, eng_config)
          if not engine:
@@ -91,7 +91,7 @@ index f8d682cf8..fe758b4ea 100644
              del self.processors[proc_id]
              self.state_manager.end_busy("add_processor")
              return None
-@@ -1549,6 +1581,10 @@ class zynthian_chain_manager:
+@@ -1569,6 +1601,10 @@ class zynthian_chain_manager:
          if eng_code not in self.engine_info:
              logging.error(f"Engine '{eng_code}' not found!")
              return None
@@ -102,7 +102,7 @@ index f8d682cf8..fe758b4ea 100644
  
          if eng_code in self.zyngines:
              # Engine already started
-@@ -1612,7 +1648,9 @@ class zynthian_chain_manager:
+@@ -1632,7 +1668,9 @@ class zynthian_chain_manager:
                  eng_cat = info["CAT"]
                  if eng_cat in result:
                      hide_if_single_proc = eng_code not in self.single_processor_engines or eng_code not in self.zyngines

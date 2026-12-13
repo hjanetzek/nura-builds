@@ -16,7 +16,7 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
  1 file changed, 15 insertions(+)
 
 diff --git a/zynlibs/zynseq/zynseq.py b/zynlibs/zynseq/zynseq.py
-index 27e8dd2ea..ca7d2f681 100644
+index a985bf94..052fd5c0 100644
 --- a/zynlibs/zynseq/zynseq.py
 +++ b/zynlibs/zynseq/zynseq.py
 @@ -254,6 +254,21 @@ class zynseq(zynthian_engine):

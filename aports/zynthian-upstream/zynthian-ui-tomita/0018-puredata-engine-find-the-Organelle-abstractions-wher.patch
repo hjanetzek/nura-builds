@@ -16,7 +16,7 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
  1 file changed, 6 insertions(+)
 
 diff --git a/zyngine/zynthian_engine_puredata.py b/zyngine/zynthian_engine_puredata.py
-index d55ba6390..3be1dd6b6 100644
+index 8392db68..c5f6af95 100644
 --- a/zyngine/zynthian_engine_puredata.py
 +++ b/zyngine/zynthian_engine_puredata.py
 @@ -122,6 +122,12 @@ class zynthian_engine_puredata(zynthian_engine):

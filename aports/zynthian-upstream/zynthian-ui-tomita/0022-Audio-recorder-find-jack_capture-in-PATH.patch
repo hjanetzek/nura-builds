@@ -14,7 +14,7 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
  1 file changed, 4 insertions(+), 1 deletion(-)
 
 diff --git a/zyngine/zynthian_audio_recorder.py b/zyngine/zynthian_audio_recorder.py
-index 4cf9a5766..bded29305 100644
+index 4cf9a576..bded2930 100644
 --- a/zyngine/zynthian_audio_recorder.py
 +++ b/zyngine/zynthian_audio_recorder.py
 @@ -25,6 +25,7 @@

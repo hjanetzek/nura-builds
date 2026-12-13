@@ -17,7 +17,7 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
  2 files changed, 19 insertions(+), 7 deletions(-)
 
 diff --git a/zyngui/zynthian_gui_touchkeypad_v5.py b/zyngui/zynthian_gui_touchkeypad_v5.py
-index d9d88e877..dc01e355d 100644
+index d9d88e87..dc01e355 100644
 --- a/zyngui/zynthian_gui_touchkeypad_v5.py
 +++ b/zyngui/zynthian_gui_touchkeypad_v5.py
 @@ -58,6 +58,7 @@ class zynthian_gui_touchkeypad_v5(tkinter.Canvas):
@@ -65,7 +65,7 @@ index d9d88e877..dc01e355d 100644
              self.itemconfig(config[IMG_ID], image=tkimage)
          else:
 diff --git a/zyngui/zynthian_wsleds_v5touch.py b/zyngui/zynthian_wsleds_v5touch.py
-index 0e9d57b85..f80e1ec36 100644
+index 0e9d57b8..f80e1ec3 100644
 --- a/zyngui/zynthian_wsleds_v5touch.py
 +++ b/zyngui/zynthian_wsleds_v5touch.py
 @@ -50,6 +50,9 @@ class touchkeypad_button_colors:

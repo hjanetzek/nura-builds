@@ -13,7 +13,7 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
  3 files changed, 6 insertions(+), 6 deletions(-)
 
 diff --git a/zynlibs/zynaudioplayer/player.c b/zynlibs/zynaudioplayer/player.c
-index 18d960e74..d24b1a7c9 100644
+index 18d960e7..d24b1a7c 100644
 --- a/zynlibs/zynaudioplayer/player.c
 +++ b/zynlibs/zynaudioplayer/player.c
 @@ -417,9 +417,9 @@ void* file_thread_fn(void* param) {
@@ -29,7 +29,7 @@ index 18d960e74..d24b1a7c9 100644
                                  nUnusedFrames = nTotalValid - srcData.input_frames_used;
                                  nFramesRead   = srcData.output_frames_gen;
 diff --git a/zynlibs/zynseq/zynseq.cpp b/zynlibs/zynseq/zynseq.cpp
-index 21dc62f63..1451f8e1b 100644
+index 600645bc..4bfa9096 100644
 --- a/zynlibs/zynseq/zynseq.cpp
 +++ b/zynlibs/zynseq/zynseq.cpp
 @@ -707,7 +707,7 @@ int onJackProcess(jack_nframes_t nFrames, void* /*pArgs*/) {
@@ -60,10 +60,10 @@ index 21dc62f63..1451f8e1b 100644
              ++it;
          }
 diff --git a/zynlibs/zynsmf/zynsmf.cpp b/zynlibs/zynsmf/zynsmf.cpp
-index 2a1e004cf..5f79e51e2 100644
+index 5ab2ae54..b04d3f5a 100644
 --- a/zynlibs/zynsmf/zynsmf.cpp
 +++ b/zynlibs/zynsmf/zynsmf.cpp
-@@ -614,7 +614,7 @@ double getTempo(Smf* pSmf, uint32_t nTime) {
+@@ -639,7 +639,7 @@ double getTempo(Smf* pSmf, uint32_t nTime) {
  }
  
  void printEvents(Smf* pSmf, size_t nTrack) {

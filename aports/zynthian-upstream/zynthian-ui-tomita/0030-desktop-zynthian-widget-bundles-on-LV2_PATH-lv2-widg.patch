@@ -1,4 +1,4 @@
-From f3703bb9d0c5abaea17a6f8a9540aa6116325b6f Mon Sep 17 00:00:00 2001
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Hannes Janetzek <hannes.janetzek@gmail.com>
 Date: Thu, 26 Nov 2026 16:22:52 +0100
 Subject: [PATCH] desktop: zynthian widget bundles on LV2_PATH (lv2-widgets,
@@ -16,7 +16,7 @@ zynthian_desktop.sh creates lv2-widgets.
  3 files changed, 18 insertions(+), 3 deletions(-)
 
 diff --git a/desktop/install.sh b/desktop/install.sh
-index 24c866aca..f5edee2eb 100755
+index 24c866ac..f5edee2e 100755
 --- a/desktop/install.sh
 +++ b/desktop/install.sh
 @@ -44,7 +44,8 @@ copy_tree() {
@@ -30,7 +30,7 @@ index 24c866aca..f5edee2eb 100755
  	done
  	# Python modules of the zynlibs, without tests
 diff --git a/desktop/zynthian_desktop.sh b/desktop/zynthian_desktop.sh
-index 7e9684384..6e522f04f 100755
+index 7e968438..6e522f04 100755
 --- a/desktop/zynthian_desktop.sh
 +++ b/desktop/zynthian_desktop.sh
 @@ -13,6 +13,8 @@
@@ -43,7 +43,7 @@ index 7e9684384..6e522f04f 100755
  if [ -n "$ZYNTHIAN_LIB_DIR" ]; then
  	# Installed (package): libraries and Python packages come with it, only the
 diff --git a/desktop/zynthian_desktop_env.sh b/desktop/zynthian_desktop_env.sh
-index 97d231b92..a9e746f70 100755
+index 97d231b9..a9e746f7 100755
 --- a/desktop/zynthian_desktop_env.sh
 +++ b/desktop/zynthian_desktop_env.sh
 @@ -58,6 +58,18 @@ _zd_lv2_system="/usr/lib/lv2:/usr/local/lib/lv2"
@@ -67,6 +67,3 @@ index 97d231b92..a9e746f70 100755
  
 -unset _zd_ui_dir _zd_config_home _zd_data_home _zd_lv2_system
 +unset _zd_ui_dir _zd_config_home _zd_data_home _zd_lv2_system _zd_lv2
--- 
-2.56.1
-
