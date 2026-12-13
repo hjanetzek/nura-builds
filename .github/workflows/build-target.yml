@@ -3,7 +3,8 @@
 # "<arch>": Qt, PySide, plugins, libraries come from there, docs/ci-plan.md); the new packages as
 # the artifact new-<target>-<arch>, for images and publishing. Optionally the device images
 # (IMAGE_DEVICES_<arch>, else DEVICES[_<arch>] of the target file, or the input), as artifacts
-# <target>-<device> (one image, or one per kit: IMAGE_KITS_<device>).
+# <target>-<device> (one image, or one per kit: IMAGE_KITS_<device>; with IMAGE_QCOW2_<device> also
+# a qcow2).
 name: build-target
 on:
   workflow_call:
@@ -13,6 +14,9 @@ on:
       refs: { type: string, default: "" }      # e.g. "ZYNTHIAN_UI_REF=main ZYNCODER_REF=nura"
       images: { type: boolean, default: false }
       devices: { type: string, default: "" }   # JSON list; empty: the target file's for the arch
+      # a failed image doesn't fail the build: the packages are published anyway (the weekly and
+      # release runs' QEMU image, zynthian.yml); the publish job warns about the missing image
+      images-optional: { type: boolean, default: false }
     outputs:
       devices:
         description: the devices images were built for (JSON list)
@@ -97,6 +101,7 @@ jobs:
     if: ${{ needs.build.outputs.devices != '[]' && needs.build.outputs.devices != '' }}
     runs-on: ${{ inputs.arch == 'x86_64' && 'ubuntu-24.04' || 'ubuntu-24.04-arm' }}
     timeout-minutes: 120
+    continue-on-error: ${{ inputs.images-optional }}
     strategy:
       fail-fast: false
       matrix:
@@ -129,6 +134,9 @@ jobs:
           pmbootstrap -c "$HOME/.config/pmbootstrap-nura-$TARGET.cfg" -y index
       - name: mtools (kit presets in images, scripts/image.sh)
         run: sudo apt-get install -y -qq mtools >/dev/null
+      - name: qemu-img (the QEMU VM's qcow2, IMAGE_QCOW2 in scripts/image.sh)
+        if: startsWith(matrix.device, 'qemu-')
+        run: sudo apt-get install -y -qq qemu-utils >/dev/null || echo "::warning::no qemu-utils, no qcow2"
       - name: Image for ${{ matrix.device }}
         env:
           DEVICE: ${{ matrix.device }}
@@ -138,7 +146,9 @@ jobs:
       - uses: actions/upload-artifact@v7
         with:
           name: ${{ inputs.target }}-${{ matrix.device }}
-          path: /home/runner/nura-out/${{ inputs.target }}-${{ matrix.device }}*.img.zst
+          path: |
+            /home/runner/nura-out/${{ inputs.target }}-${{ matrix.device }}*.img.zst
+            /home/runner/nura-out/${{ inputs.target }}-${{ matrix.device }}*.qcow2
           retention-days: 7
           compression-level: 0
       - name: Build log

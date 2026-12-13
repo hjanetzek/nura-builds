@@ -14,7 +14,8 @@
 #   missing file). The index is signed with the CI key (NURA_ABUILD_KEY, NURA_ABUILD_KEY_NAME).
 # - manifest.json in the same release: per package the recipe hash, version and set (or target)
 #   it was built for (plan-packages.py: what has to be rebuilt), and when and by which run.
-# - images: release "<target>-latest" (NURA_IMAGE_TAG), the images replaced by each build.
+# - images: release "<target>-latest" (NURA_IMAGE_TAG), the images (.img.zst, .qcow2) replaced by
+#   each build, each one without a moment without it (uploaded under a temporary name, renamed).
 #
 # Usage: publish.sh TARGET NEW_DIR... [-- IMAGE...]
 #   NEW_DIR: collect-new.sh's directories (*.apk, APKINDEX.tar.gz of those, plan.json)
@@ -179,7 +180,44 @@ if [ -n "${NURA_IMAGE_NOTES:-}" ] && [ -f "$here/$NURA_IMAGE_NOTES" ]; then
 ---
 Built by $run_url"
 fi
-gh release view "$image_tag" >/dev/null 2>&1 ||
+created=0
+if ! gh release view "$image_tag" >/dev/null 2>&1; then
 	gh release create "$image_tag" --title "$target (latest build)" --notes "$image_notes"
-gh release upload "$image_tag" "$@" --clobber
-gh release edit "$image_tag" --notes "$image_notes"
+	created=1
+fi
+# Each image replaced without a gap: uploaded under a temporary name (gh's --clobber deletes the old
+# file first, and the release would have none during the upload, minutes for 1 GB), then the old
+# file deleted and the new one renamed (API, a second). Temporary files of an interrupted
+# publication (cancelled run) deleted first, when older than 3 hours (not those of another
+# architecture's publication uploading now: the Pi's and the QEMU image share the release).
+# Never the release itself.
+image_release_id=$(gh api "repos/{owner}/{repo}/releases/tags/$image_tag" --jq .id)
+image_assets() {
+	gh api "repos/{owner}/{repo}/releases/$image_release_id/assets?per_page=100" --paginate \
+		--jq '.[] | "\(.id) \(.name)"'
+}
+gh api "repos/{owner}/{repo}/releases/$image_release_id/assets?per_page=100" --paginate \
+	--jq '.[] | select((.name | startswith("uploading-")) and (now - (.created_at | fromdate)) > 10800) | "\(.id) \(.name)"' |
+	while read -r id name; do
+		echo "deleting the leftover $name"
+		gh api -X DELETE "repos/{owner}/{repo}/releases/assets/$id"
+	done
+mkdir -p "$tmp/up"
+for f in "$@"; do
+	name=$(basename "$f")
+	tmpname=uploading-${GITHUB_RUN_ID:-local}-$name
+	ln "$f" "$tmp/up/$tmpname" 2>/dev/null || cp "$f" "$tmp/up/$tmpname"
+	gh release upload "$image_tag" "$tmp/up/$tmpname"
+	rm -f "$tmp/up/$tmpname"
+	img_assets=$(image_assets)
+	new_id=$(echo "$img_assets" | awk -v n="$tmpname" '$2 == n {print $1}')
+	[ -n "$new_id" ] || { echo "publish.sh: $tmpname not in release $image_tag after the upload" >&2; exit 1; }
+	echo "$img_assets" | awk -v n="$name" '$2 == n {print $1}' | while read -r old_id; do
+		gh api -X DELETE "repos/{owner}/{repo}/releases/assets/$old_id"
+	done
+	gh api -X PATCH "repos/{owner}/{repo}/releases/assets/$new_id" -f name="$name" --jq '"\(.name): \(.size) bytes"'
+done
+# The notes: new ones with each publication, unless NURA_IMAGE_KEEP_NOTES (an architecture whose images
+# share the release with another one's, e.g. the QEMU image (x86_64) beside the Pi's (aarch64), whose
+# guide for testers stays); a new release has them already
+[ "$created" = 1 ] || [ -n "${NURA_IMAGE_KEEP_NOTES:-}" ] || gh release edit "$image_tag" --notes "$image_notes"

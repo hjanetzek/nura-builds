@@ -4,7 +4,8 @@
 # ZYNTHIAN_NURA_DISPATCH_TOKEN lives in zynthian-ui, the signing key here) or by hand. The user's
 # decision (2026-12-05, via qt6-port): every push to zynthian-ui main is built and published.
 # - the normal target build: zynthian.yml for aarch64, x86_64 and armv7 with zynthian-ui-ref=<sha>
-#   (scripts/setup.sh fetches a SHA exactly: main may move meanwhile), started and waited for here
+#   (scripts/setup.sh fetches a SHA exactly: main may move meanwhile), started and waited for here;
+#   x86_64 with images=true: the QEMU image with this release's packages (docs/zynthian-qemu.md)
 # - then each release is checked for a zynthian-ui package newer than before the run
 # - the SHA in the summary: zynthian-ui's CI moves its `packaged` branch to it on success
 #
@@ -52,7 +53,11 @@ jobs:
         run: |
           start=$(date -u +%Y-%m-%dT%H:%M:%SZ)
           for a in $ARCHES; do
-            gh workflow run zynthian.yml --ref main -f arch="$a" -f zynthian-ui-ref="$REF"
+            # x86_64 also with the QEMU image (zynthian-latest: zynthian-qemu-amd64.img.zst,
+            # .qcow2), about 10 minutes more; its failure doesn't fail the run (images-optional)
+            images=false
+            [ "$a" != x86_64 ] || images=true
+            gh workflow run zynthian.yml --ref main -f arch="$a" -f zynthian-ui-ref="$REF" -f images="$images"
           done
           ids=
           for a in $ARCHES; do

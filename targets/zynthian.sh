@@ -54,6 +54,9 @@ DEVICES="google-kukui zynthian-rpi4"
 EXTRA_PACKAGES_zynthian_rpi4="zynthian-hw"
 # the QEMU VM: its guest settings (aports/base/nura-qemu-guest: the ALSA sequencer's timer)
 EXTRA_PACKAGES_qemu_amd64="nura-qemu-guest"
+# ... and also as a compressed qcow2 (zynthian-qemu-amd64.qcow2, scripts/image.sh), booted in place;
+# virtual size 8G (run_qemu.sh's default for its copies of the .img)
+IMAGE_QCOW2_qemu_amd64=8G
 # Images the workflow builds (IMAGE_DEVICES_<arch>; default DEVICES): aarch64 for now only the Pi, one image per
 # kit with the kit preset (IMAGE_KITS_<device>, scripts/image.sh): written to an SD card and booted,
 # nothing to configure. The Duet's image by hand (zynthian.yml, input devices).

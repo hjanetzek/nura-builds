@@ -1,6 +1,7 @@
 #!/bin/sh
 # Build the image of the target for a device from the packages in the local repository (restored
-# by setup.sh), and write it to $NURA_OUT/<target>-<device>.img.zst.
+# by setup.sh), and write it to $NURA_OUT/<target>-<device>.img.zst (with IMAGE_QCOW2_<device>
+# also <target>-<device>.qcow2, compressed).
 # With IMAGE_KITS_<device, "-" as "_"> in the target file (e.g. IMAGE_KITS_zynthian_rpi4="V4 V5"):
 # instead one image per zynthian kit, $NURA_OUT/<target>-<device>-<kit>.img.zst, the kit preset in
 # zynthian.txt on the boot partition (zynthian-hw's zynthian-kit-boot sets it up at the first
@@ -43,7 +44,28 @@ if [ -z "$kits" ]; then
 		sudo zstd -q -f "$bootimg" -o "$NURA_OUT/$TARGET-$device-boot.img.zst"
 		sudo chown "$(id -u):$(id -g)" "$NURA_OUT/$TARGET-$device-boot.img.zst"
 	fi
-	ls -la "$NURA_OUT/$TARGET-$device"*.img.zst
+	# A compressed qcow2 beside it (IMAGE_QCOW2_<device, "-" as "_">=SIZE in the target file, the
+	# QEMU VM): QEMU boots it in place (zynthian-ui's tools/run_qemu.sh), no unpacking. Its virtual
+	# size SIZE (costs nothing in the file; postmarketOS grows the root partition to the disk at
+	# boot), as run_qemu.sh's fresh copies of the .img. zstd-compressed clusters (QEMU 5.1 or
+	# newer). Left out above GitHub's 2 GiB per release file.
+	eval "qcow2=\${IMAGE_QCOW2_$(echo "$device" | tr - _):-}"
+	# shellcheck disable=SC2154 # set by eval
+	# Not fatal: the .img.zst is the image, the qcow2 a convenience
+	if [ -n "$qcow2" ] && ! command -v qemu-img >/dev/null; then
+		echo "image.sh: no qcow2, IMAGE_QCOW2 needs qemu-img (qemu-utils)" >&2
+	elif [ -n "$qcow2" ]; then
+		q=$NURA_OUT/$TARGET-$device.qcow2
+		if ! { sudo qemu-img convert -c -O qcow2 -o compression_type=zstd "$img" "$q" &&
+			sudo chown "$(id -u):$(id -g)" "$q" && qemu-img resize -q "$q" "$qcow2"; }; then
+			echo "image.sh: no qcow2 (qemu-img failed)" >&2
+			sudo rm -f "$q"
+		elif [ "$(stat -c %s "$q")" -ge $((2 * 1024 * 1024 * 1024)) ]; then
+			echo "image.sh: $q is 2 GiB or more (GitHub's limit for a release file), left out" >&2
+			rm -f "$q"
+		fi
+	fi
+	ls -la "$NURA_OUT/$TARGET-$device"*.img.zst "$NURA_OUT/$TARGET-$device"*.qcow2 2>/dev/null || true
 	exit 0
 fi
 # The boot partition (the first one, FAT) in the image, for mtools ("image@@offset")
