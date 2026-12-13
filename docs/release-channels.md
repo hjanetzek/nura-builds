@@ -1,7 +1,8 @@
 # Release channels and a release trigger in zynthian-ease
 
 Status: (a) is a proposal for the user to decide. (b), the release trigger in zynthian-ease, is
-implemented (2026-12-13, the user's decision relayed by qt6-port) as described in
+implemented (2026-12-13, the user's decision relayed by qt6-port; zynthian-ui `main` pushes are no
+releases any more, confirmed by the user on 2026-12-13) as described in
 [release-manifest.md](release-manifest.md) and zynthian-ease's
 [releases/README.md](https://github.com/hjanetzek/zynthian-ease/blob/main/releases/README.md);
 where it differs from the design below, see "(b) as built".
@@ -26,7 +27,10 @@ where it differs from the design below, see "(b) as built".
 - **Releases are cut in zynthian-ease** (since 2026-12-13): `releases/release.yml` there,
   dispatched to both builders' `ease-release.yml`. zynthian-ui's CI still dispatches
   `zynthian-ui-release` with the SHA after its tests, and both builders build and publish that
-  `main` commit (`zynthian-release.yml`), but that is no longer a release: no manifest, no tags.
+  `main` commit (`zynthian-release.yml`: the `main` packages, and in nura-builds the QEMU image),
+  but that is no longer a release: no manifest, no tags (the user's decision, 2026-12-13).
+  Releases are only cut in zynthian-ease. zynthian-ui `testing` pushes still build
+  `zynthian-ui-testing` directly (`zynthian-testing.yml`).
 
 ## (a) Channel repositories instead of -testing packages
 
@@ -186,19 +190,21 @@ images: [qemu-amd64, zynthian-rpi4]
   `builders` with architectures and images.
 - zynthian-ease's CI resolves every ref once and dispatches the commits, so both builders get the
   same SHAs. The release name (`ease-<date>[-N]`) is picked there too.
-- The builders **don't move recipes**. Checkout components (nura-builds) are built at the commit,
-  and arch-builds moves its tracked recipes (`track-branches.sh --ref`). Every recipe-pinned
-  component is checked, and a recipe at another commit fails the builder with a clear message.
-  A generic `_commit` mover is the next step.
+- The builders **move the recipes** (since 2026-12-13). Checkout components (nura-builds) are
+  built at the commit, arch-builds moves its tracked recipes (`track-branches.sh --ref`), and
+  both move the recipe-pinned ones (uniwidgets, zynthian-jalv in nura-builds, fm1player-lv2, the
+  mdt-lv2 plugins, anton-ctrl) with `recipe-move.py` (release-manifest.md, "Recipe moves"): a
+  commit per recipe on `main`, or on the dry run's temporary branch. Versions only go up: a
+  commit older than the recipe's fails the builder with a clear message.
 - The builders **don't tag**. They upload their build manifest and report back
   (`ease-built`). zynthian-ease's `release-report.yml` waits for all reports (recorded on its
   branch `release-state`), checks and merges the manifests into `releases/<release>.json`, and
   sets the tags in the tagged repositories and in both builders' repositories.
 - **Dry runs** (`workflow_dispatch`, the default there) build everything without publishing and
   list the tags they would set.
-- zynthian-ui `main` pushes keep building and publishing `main` into the main repository (the
-  proposal for the user to confirm, until (a) gives them `ease-testing`), without manifests or
-  tags.
+- zynthian-ui `main` pushes keep building and publishing `main` into the main repository (and
+  the QEMU image), without manifests or tags: confirmed by the user (2026-12-13). Until (a) gives
+  them `ease-testing`, devices that follow the repository get `main`.
 - Images: nura-builds builds the requested images (x86_64 `qemu-amd64`) inside the release and
   lists them in its manifest. arch-builds builds none.
 
@@ -208,7 +214,7 @@ images: [qemu-amd64, zynthian-rpi4]
 |---|---|
 | One place says what a release is; nura-builds and arch-builds build the same versions under the same name | A third repository in the release path; a dispatch token in zynthian-ease |
 | Releases are deliberate; `main` can move (and be force-pushed) without publishing | Someone has to edit `release.yml` for each release (could be a workflow_dispatch form in zynthian-ease) |
-| Components beyond zynthian-ui (uniwidgets, zyncoder, jalv, plugin forks) are released together, with their versions in the spec | The recipe-moving logic exists only per component today (mdt, anton-ctrl, zynthian-ui); a generic `_commit` mover for nura-builds and arch-builds is new work |
+| Components beyond zynthian-ui (uniwidgets, zyncoder, jalv, plugin forks) are released together, with their versions in the spec | Every recipe-pinned component needs a `recipe-move.py` handler (its version scheme, extra sources); a new kind of recipe needs a new entry |
 | The website's release pages come from the manifests, which are exact | Version scheme change for release builds (rollbacks) |
 
 ### Open questions
@@ -239,8 +245,8 @@ images: [qemu-amd64, zynthian-rpi4]
    testing image.
 5. **(b)** (built 2026-12-13): the spec and dispatch in zynthian-ease, `ease-release.yml` in both
    builders with one release name, manifests merged in zynthian-ease. `main` pushes still publish
-   into the main repository until (a) gives them `ease-testing`. Still open: moving pinned recipes
-   automatically, and the version scheme for rollbacks.
+   into the main repository until (a) gives them `ease-testing`. The pinned recipes are moved
+   automatically (`recipe-move.py`, 2026-12-13). Still open: the version scheme for rollbacks.
 6. Release pages on the website from `releases/*.json`.
 
 (a) and (b) are independent, but (a) first gives `main` pushes somewhere to go (testing) once (b)

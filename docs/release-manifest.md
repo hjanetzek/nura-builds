@@ -27,9 +27,11 @@ Manifests are uploaded as files to the release. The release's notes are not chan
 `zynthian-latest` keeps only the current images.
 
 **zynthian-ui `main` pushes** (`zynthian-release.yml`, dispatched by zynthian-ui's CI) are no
-longer releases (2026-12-13, proposal for the user to confirm). They build and publish the
-`main` packages for all three architectures and the QEMU image as before, so devices that follow
-the package repository get `main`. They write no manifest and set no tags. Until 2026-12-13 that
+longer releases (confirmed by the user, 2026-12-13). They build and publish the `main` packages
+for all three architectures and the QEMU image as before, so devices that follow the package
+repository get `main`. They write no manifest and set no tags. Releases are cut only in
+zynthian-ease. zynthian-ui `testing` pushes still build `zynthian-ui-testing` directly
+(`zynthian-testing.yml`). Until 2026-12-13 that
 run was the release: it wrote `ease-<date>.json` and tagged nura-builds and the owned
 repositories (`EASE_TAG_TOKEN`, `EASE_REPO_TOKEN` here; neither is used any more). arch-builds'
 `zynthian-release.yml` likewise no longer writes `arch-<date>.json`.
@@ -41,31 +43,42 @@ repositories (`EASE_TAG_TOKEN`, `EASE_REPO_TOKEN` here; neither is used any more
    in zynthian-ease, so both builders get the same commits) and `builder` (`name`, `arches`,
    `images` per architecture). It is checked strictly (names, SHAs, architectures), and an
    invalid one fails the run.
-2. **The components** (`release-manifest.py pins`): the target's checkouts (`REPOS` in
+2. **The recipes** (`scripts/recipe-move.py`, "Recipe moves" below): every recipe-pinned
+   component (uniwidgets, zynthian-jalv, fm1player-lv2, edrumsynth-lv2, mdt-va-lv2, anton-ctrl)
+   whose recipe is at another commit is moved to the requested one, one commit per recipe
+   (`<pkg> <version>: <repo> commit <sha> (ease-release <key>)`). A real run pushes the commits
+   to `main` (retried from a fresh `main` when it moved meanwhile). A dry run pushes them to the
+   temporary branch `ease-dry-run/<key>`, which the run deletes at the end. Every build below runs
+   on that ref. A commit older than the recipe's fails the run here.
+3. **The components** (`release-manifest.py pins`): the target's checkouts (`REPOS` in
    `targets/zynthian.sh`: zynthian-ui, zyncoder, zynthian-packages, zynthian-webconf) are built at
    the requested commits. A checkout the request doesn't name is built at its branch's head (a
-   warning). Every other component (uniwidgets, zynthian-jalv, fm1player-lv2, edrumsynth-lv2,
-   mdt-va-lv2, anton-ctrl) needs a recipe of that name whose source in that repository is pinned at
-   exactly the requested commit. A tag is resolved for the comparison. If a recipe isn't there,
-   the run fails before building, with a message that names the recipe. **Next step (not done):**
-   move such recipes automatically (`_commit`, `pkgver`, checksum, as `mdt-recipe.py` /
-   `anton-ctrl-recipe.py` do for their components) and commit that before the build.
-3. **Build**: `zynthian.yml` for each requested architecture with the checkouts' SHAs,
+   warning). Every other component needs a recipe of that name whose source in that repository is
+   now pinned at exactly the requested commit (a tag is resolved for the comparison). If one
+   isn't (no recipe, or no `recipe-move.py` handler for it), the run fails before building, with a
+   message that names the recipe.
+4. **The moved recipes of package sets** (all but uniwidgets, which the target builds):
+   `sets.yml` with only those packages, on the ref of step 2 (`main`: built and published; the dry
+   run's branch: built, not published), watched. It runs before the target, so that the images
+   get the new plugins.
+5. **Build**: `zynthian.yml` for each requested architecture with the checkouts' SHAs,
    `reason=<key>` (the title `zynthian <arch> <zynthian-ui SHA> (<key>)` and its own concurrency
    group, so pushes and the weekly runs don't cancel a release's runs) and `images` and `devices`
    from the request (x86_64: `qemu-amd64`, the QEMU image). In a **dry run** `dry-run=true`: the
    packages and images are built as the runs' artifacts and `zynthian.yml`'s publish job is
    skipped.
-4. **Packages**: per architecture the run's packages (artifact `new-zynthian-<arch>`) on top of
-   the published `APKINDEX.tar.gz`. That is the index the manifest lists. In a dry run it is what
-   the repository would have, and in a real run it is what was published (a package a newer build
-   has replaced since is a warning). Every architecture must have built zynthian-ui. The
-   checkouts' commits (`sources.txt` from the run) must be the requested ones.
-5. **Images**: a real run's from the x86_64 run's `image-manifest-x86_64` artifact, a dry run's
+6. **Packages**: per architecture the sets run's packages (artifacts `new-<set>-<arch>`) and the
+   target run's (`new-zynthian-<arch>`) on top of the published `APKINDEX.tar.gz`. That is the
+   index the manifest lists. In a dry run it is what the repository would have, and in a real run
+   it is what was published (a package a newer build has replaced since is a warning). Every
+   architecture must have built zynthian-ui, and every moved recipe at its new version (on the
+   architectures its `arch` has). The checkouts' commits (`sources.txt` from the run) must be the
+   requested ones.
+7. **Images**: a real run's from the x86_64 run's `image-manifest-x86_64` artifact, a dry run's
    computed from the image artifacts. A release whose request names images fails without them.
-6. **Manifest**: `generate` from the recipes at the builds' nura-builds commit, uploaded to
+8. **Manifest**: `generate` from the recipes at the builds' nura-builds commit, uploaded to
    `ease-manifests` as `<key>.json`.
-7. **Report** (also when a step failed or the run was cancelled): repository_dispatch `ease-built`
+9. **Report** (also when a step failed or the run was cancelled): repository_dispatch `ease-built`
    to `report_to` with `{release, key, builder, status, manifest_url, run_url, dry_run}` (secret
    `EASE_REPORT_TOKEN`). Without the secret the run ends red, and zynthian-ease's request goes
    stale after 30 hours.
@@ -75,6 +88,50 @@ without zynthian-ease (empty `report_to`: no report):
 
 ```sh
 gh workflow run ease-release.yml -R hjanetzek/nura-builds -f payload="$(cat payload.json)"
+```
+
+## Recipe moves
+
+`scripts/recipe-move.py` (arch-builds: `tools/recipe-move.py`, the same file; keep the copies
+alike) moves recipes to a release's commits: `--components components.json` (the request's), or
+by hand `recipe-move.py fm1player-lv2=hjanetzek/fm1player-zynthian@device-panel`. It edits the
+recipes in the checkout, and with `--commit` commits each one. Components that are the target's
+checkouts (`--target zynthian`), that have no recipe, or whose recipe is at the commit already are
+left alone.
+
+- **Only forward.** GitHub's compare of the recipe's commit and the requested one must say
+  `ahead` (`diverged`, e.g. after a force push, is moved with a warning if the version still goes
+  up). An older commit fails with `... is older than the recipe's ...: versions only go up`.
+  apk and pacman don't downgrade, and a recipe moved back would need a version scheme per
+  release (release-channels.md, "Rollback"). Roll back by fixing forward (revert, then release).
+- **Versions** follow each recipe's scheme (`HANDLERS` in the script):
+
+  | Component | Scheme | Moved |
+  |---|---|---|
+  | uniwidgets | tag | `pkgver` from the `v<version>` tag at the commit (the request's ref if it is one); the source is the tag's archive. An untagged commit fails: tag it first |
+  | zynthian-jalv | git-date | `_commit`, `pkgver` `1.12.1_git<commit date>` |
+  | fm1player-lv2 | git-date + pins | `_commit`, `pkgver` `0.2.2_git<date>`, and the firmware archives: the `_fm1vst`, `_zen1`, ... variables follow `firmware-sources.txt` at the new commit. A firmware repository added or removed there fails: edit the recipe by hand |
+  | edrumsynth-lv2 | release | `_commit`, `pkgver` from `lxrdrums/CMakeLists.txt`'s `project(... VERSION x.y.z)` |
+  | mdt-va-lv2 | git-date | `_commit`, `pkgver` `<va/CMakeLists.txt's version>_git<date>` |
+  | anton-ctrl | tool | `scripts/anton-ctrl-recipe.py --release` (arch-builds: `tools/anton-ctrl-recipe.sh --if-newer`): the whole recipe from anton-ctrl's own packaging, `<pkgver>_git<commit time>` |
+
+  The date is the commit's committer date in UTC. A new `pkgver` starts at `pkgrel` 0
+  (arch-builds: 1). A version that doesn't go up (a second commit on the same day, or the same
+  release version) keeps `pkgver` and bumps `pkgrel`. Other recipes with `_commit` and a
+  `pkgver` ending in `_git<YYYYMMDD>` are moved as git-date. A recipe without a handler fails, and
+  `pins` names it.
+- **Checksums**: every source whose URL changed is downloaded, checked to unpack and hashed into
+  `sha512sums` (APKBUILD: the file name on the line follows too).
+- **Dry runs** move on their temporary branch only. A real run whose build fails afterwards
+  leaves the moved recipes on `main`. That is harmless: the versions only went up, and the next
+  set build publishes them.
+
+Locally, on a scratch worktree (not the working checkout):
+
+```sh
+git worktree add --detach out/rm-test main && cd out/rm-test
+scripts/recipe-move.py --target zynthian --components components.json   # {name: {repo, commit, ref}}
+scripts/recipe-move.py mdt-va-lv2=hjanetzek/mdt-lv2@main                 # one component
 ```
 
 ## Format (schema 1)
@@ -185,8 +242,9 @@ plus nura-builds and arch-builds at the builders' commits). The secrets are desc
 
 arch-builds' `ease-release.yml` gets the same request. It moves its tracked recipes (zynthian-ui,
 zyncoder, zynthian-webconf, zynthian-packages, zynthian-jalv: `track-branches.sh --ref`) to the
-requested commits: on `main`, or for a dry run on a temporary branch `ease-dry-run/<key>`. It
-checks the other recipes as nura-builds does (`pins`), builds what isn't published at the
+requested commits, and the recipe-pinned ones with `tools/recipe-move.py` (as here): on `main`,
+or for a dry run on a temporary branch `ease-dry-run/<key>`. It checks every recipe as
+nura-builds does (`pins`), builds what isn't published at the
 recipe's version (`build.yml`, published unless it is a dry run), then runs the published check
 and the factory snapshot test. Finally it writes its manifest in the same format: components from
 `pkgs/` at the recipe commit, and packages with Arch versions from `arch-builds.db` of `x86_64` and

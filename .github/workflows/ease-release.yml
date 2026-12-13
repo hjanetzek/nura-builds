@@ -4,20 +4,26 @@
 #
 # 1. the request: zynthian-ease's repository_dispatch `ease-release` (client_payload below), or by
 #    hand with the same JSON (report_to empty: no report)
-# 2. the components checked against this checkout (release-manifest.py pins): the target's
-#    checkouts (zynthian-ui, zyncoder, zynthian-packages, zynthian-webconf) are built at the
-#    requested commits; every other component (uniwidgets, zynthian-jalv, fm1player-lv2, the
-#    mdt-lv2 plugins, anton-ctrl) must be pinned at exactly the requested commit by its recipe here,
-#    else the run fails before building (moving recipes is a commit here, by hand or by the
-#    component's own workflow; not automated yet)
-# 3. zynthian.yml for each architecture of the request (reason=<key>: its own title and concurrency
+# 2. the recipe-pinned components (uniwidgets, zynthian-jalv, fm1player-lv2, the mdt-lv2 plugins,
+#    anton-ctrl) moved to the requested commits (scripts/recipe-move.py: _commit, version,
+#    checksums, fm1player's firmware archives; an older commit than the recipe's fails: versions
+#    only go up), one commit per recipe: pushed to main, or in a dry run to the temporary branch
+#    ease-dry-run/<key> (deleted at the end). The builds below run on that ref.
+# 3. the components checked against the recipes (release-manifest.py pins): the target's checkouts
+#    (zynthian-ui, zyncoder, zynthian-packages, zynthian-webconf) are built at the requested
+#    commits; every other component must now be pinned at exactly the requested commit by its
+#    recipe, else the run fails before building
+# 4. the moved recipes that are in package sets (all but uniwidgets, which zynthian.yml builds):
+#    sets.yml with those packages on the same ref (main: published; the dry run's branch: built,
+#    not published), before the target, so that its images have them
+# 5. zynthian.yml for each architecture of the request (reason=<key>: its own title and concurrency
 #    group), images for the architectures with devices (x86_64: the QEMU image); with dry_run:
 #    dry-run=true, i.e. built (packages and images as the runs' artifacts), nothing published
-# 4. the build manifest (release-manifest.py generate): the packages as published, with this run's
-#    packages on top (in a real run they are the published ones, unless a newer build replaced
-#    them meanwhile: a warning), the images from the runs; uploaded to the release ease-manifests as
-#    <key>.json
-# 5. the report to zynthian-ease (repository_dispatch `ease-built`, secret EASE_REPORT_TOKEN), also
+# 6. the build manifest (release-manifest.py generate): the packages as published, with this run's
+#    packages on top (sets and target; in a real run they are the published ones, unless a newer
+#    build replaced them meanwhile: a warning), the images from the runs; uploaded to the release
+#    ease-manifests as <key>.json
+# 7. the report to zynthian-ease (repository_dispatch `ease-built`, secret EASE_REPORT_TOKEN), also
 #    when the run failed or was cancelled. zynthian-ease tags and records the release once every
 #    builder reported success; nothing is tagged here.
 #
@@ -51,14 +57,16 @@ jobs:
   release:
     runs-on: ubuntu-latest
     timeout-minutes: 350
-    # contents: write: the manifest's release; actions: write: zynthian.yml's runs
+    # contents: write: the recipe moves (main, or the dry run's branch), the manifest's release;
+    # actions: write: sets.yml's and zynthian.yml's runs
     permissions: { contents: write, actions: write }
     env:
       GH_TOKEN: ${{ github.token }}
       RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
     steps:
+      # (credentials kept: the recipe moves are pushed)
       - uses: actions/checkout@v7
-        with: { persist-credentials: false }
+        with: { ref: main, fetch-depth: 0 }
 
       - name: Request
         id: req
@@ -103,6 +111,59 @@ jobs:
             jq -r '.components | to_entries[] | "- \(.key): \(.value.repo) \(.value.ref // "") \(.value.commit[0:12])"' request.json
           } >> "$GITHUB_STEP_SUMMARY"
 
+      # The recipe-pinned components to the requested commits (scripts/recipe-move.py): one commit
+      # per moved recipe (pushed by the GITHUB_TOKEN: starts no workflow, the builds are started
+      # below), on main, retried from a fresh main when main moved meanwhile; a dry run's on the
+      # branch ease-dry-run/<key>. moved.txt: name, dir, old and new version, old and new commit
+      # (tab separated); sets: the moved ones that the target doesn't build (sets.yml builds them)
+      - name: Recipes at the commits
+        id: recipes
+        env:
+          KEY: ${{ steps.req.outputs.key }}
+          DRY: ${{ steps.req.outputs.dry }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          move() {
+            git fetch -q origin main
+            git reset -q --hard origin/main
+            python3 scripts/recipe-move.py --target zynthian --components components.json --commit \
+              --release "$KEY" --via "ease-release.yml ($RUN)" > moved.txt
+          }
+          ref=main
+          if [ "$DRY" = false ]; then
+            for i in 1 2 3 4 5 6; do
+              move
+              [ -s moved.txt ] || break
+              git push -q origin HEAD:main && break
+              [ "$i" -lt 6 ] || { echo "::error::pushing the recipe moves to main failed"; exit 1; }
+              echo "main moved meanwhile: again"
+              sleep $((i * 10))
+            done
+          else
+            move
+            if [ -s moved.txt ]; then
+              ref=ease-dry-run/$KEY
+              git push -q origin "HEAD:refs/heads/$ref"
+              echo "branch=$ref" >> "$GITHUB_OUTPUT"
+            fi
+          fi
+          # the target's stages build uniwidgets; the other moved recipes are in package sets
+          stages=$(sed -n 's/^STAGE_[A-Za-z0-9_]*="\(.*\)"$/\1/p' targets/zynthian.sh | tr ';' ' ' | tr ' ' '\n')
+          sets=''
+          while IFS=$'\t' read -r n _; do
+            grep -qxF -- "$n" <<<"$stages" || sets="$sets $n"
+          done < moved.txt
+          {
+            echo "ref=$ref"
+            echo "commit=$(git rev-parse HEAD)"
+            echo "sets=${sets# }"
+          } >> "$GITHUB_OUTPUT"
+          {
+            echo "recipes: $ref at $(git rev-parse --short HEAD)"
+            awk -F '\t' '{printf "- moved: %s %s -> %s (%s)\n", $1, $3, $4, substr($6, 1, 12)}' moved.txt
+          } | tee -a "$GITHUB_STEP_SUMMARY"
+
       # The checkouts at the requested commits (the ones the request leaves out: their branch's
       # head now, a warning), the recipe-pinned components checked
       - name: Components
@@ -132,6 +193,30 @@ jobs:
             echo "more=${more# }"
           } >> "$GITHUB_OUTPUT"
 
+      # The moved recipes of package sets (fm1player-lv2, the mdt-lv2 plugins, anton-ctrl,
+      # zynthian-jalv): sets.yml with only those, on the recipes' ref (main publishes them, the dry
+      # run's branch only builds), watched; before the target, whose images take the published ones
+      - name: Build the moved recipes (sets.yml)
+        if: steps.recipes.outputs.sets != ''
+        env:
+          REF: ${{ steps.recipes.outputs.ref }}
+          PKGS: ${{ steps.recipes.outputs.sets }}
+          ARCHES: ${{ steps.req.outputs.arches }}
+        run: |
+          start=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+          gh workflow run sets.yml --ref "$REF" -f arch="$ARCHES" -f packages="$PKGS"
+          id=
+          for _ in $(seq 1 30); do
+            sleep 10
+            id=$(gh run list --workflow sets.yml --event workflow_dispatch --branch "$REF" --limit 10 \
+              --json databaseId,createdAt --jq "[.[] | select(.createdAt >= \"$start\")][-1].databaseId // empty")
+            [ -n "$id" ] && break
+          done
+          [ -n "$id" ] || { echo "::error::the sets run didn't appear"; exit 1; }
+          echo "$id" > sets-id.txt
+          echo "- sets ($PKGS): ${{ github.server_url }}/${{ github.repository }}/actions/runs/$id" | tee -a "$GITHUB_STEP_SUMMARY"
+          gh run watch "$id" --interval 60 --exit-status > /dev/null || { echo "::error::the sets run ($id) failed"; exit 1; }
+
       # zynthian.yml per architecture (title "zynthian <arch> <zynthian-ui SHA> (<key>)"), watched
       # until all are done; the runs in run-ids.txt and runs.json
       - name: Build (zynthian.yml)
@@ -142,13 +227,14 @@ jobs:
           KEY: ${{ steps.req.outputs.key }}
           DRY: ${{ steps.req.outputs.dry }}
           ARCHES: ${{ steps.req.outputs.arches }}
+          REF: ${{ steps.recipes.outputs.ref }}
         run: |
           start=$(date -u +%Y-%m-%dT%H:%M:%SZ)
           for a in $ARCHES; do
             devices=$(jq -c --arg a "$a" '.builder.images[$a] // []' request.json)
             images=true
             [ "$devices" != "[]" ] || { images=false devices=''; }
-            gh workflow run zynthian.yml --ref main -f arch="$a" -f zynthian-ui-ref="$UI" \
+            gh workflow run zynthian.yml --ref "$REF" -f arch="$a" -f zynthian-ui-ref="$UI" \
               -f zyncoder-ref="$ZC" -f refs="$MORE" -f images="$images" -f devices="$devices" \
               -f reason="$KEY" -f dry-run="$DRY"
           done
@@ -176,22 +262,46 @@ jobs:
               --arg commit "$(gh run view "$id" --json headSha --jq .headSha)" '{arch: $arch, run: $run, commit: $commit}'
           done < run-ids.txt | jq -s . > runs.json
 
-      # Per architecture: the run's packages (artifact new-zynthian-<arch>) on top of the published
-      # index, as APKINDEX-<arch>.tar.gz (release-manifest.py takes a file named APKINDEX* as an apk
-      # index); zynthian-ui must be among them. A real run published them: each one missing from the
-      # published index now is a warning (a newer build replaced it, e.g. a zynthian-ui main push).
+      # Per architecture: the sets run's packages (artifacts new-<set>-<arch>) and the run's
+      # (new-zynthian-<arch>) on top of the published index, as APKINDEX-<arch>.tar.gz
+      # (release-manifest.py takes a file named APKINDEX* as an apk index); zynthian-ui must be among
+      # them, and every moved recipe at its new version (on the architectures it is built for). A
+      # real run published them: each one of the run's missing from the published index now is a
+      # warning (a newer build replaced it, e.g. a zynthian-ui main push).
       - name: Packages
         env:
           DRY: ${{ steps.req.outputs.dry }}
         run: |
           while read -r a id; do
             gh release download "$a" -p APKINDEX.tar.gz -O "pub-$a.tar.gz"
+            base=pub-$a.tar.gz
+            if [ -f sets-id.txt ]; then
+              gh run download "$(cat sets-id.txt)" -p "new-*-$a" -D "sets-$a" 2>/dev/null || true
+              for i in sets-"$a"/*/APKINDEX.tar.gz; do
+                [ -f "$i" ] || continue
+                python3 scripts/apkindex.py merge "base-$a.tar.gz" "$base" "$i"
+                base=base-$a.tar.gz
+              done
+              rm -rf "sets-$a"
+            fi
             gh run download "$id" -n "new-zynthian-$a" -D "new-$a"
             [ -f "new-$a/APKINDEX.tar.gz" ] || { echo "::error::$a: the run built no packages"; exit 1; }
             python3 scripts/apkindex.py list "new-$a/APKINDEX.tar.gz" | awk '{print $1, $2}' > "built-$a.txt"
             grep -q '^zynthian-ui ' "built-$a.txt" || { echo "::error::$a: the run built no zynthian-ui"; exit 1; }
             [ -f sources.txt ] || [ ! -f "new-$a/sources.txt" ] || cp "new-$a/sources.txt" sources.txt
-            python3 scripts/apkindex.py merge "APKINDEX-$a.tar.gz" "pub-$a.tar.gz" "new-$a/APKINDEX.tar.gz"
+            python3 scripts/apkindex.py merge "APKINDEX-$a.tar.gz" "$base" "new-$a/APKINDEX.tar.gz"
+            python3 scripts/apkindex.py origins "APKINDEX-$a.tar.gz" > "origins-$a.txt"
+            while IFS=$'\t' read -r n dir _ v _; do
+              # shellcheck disable=SC2016 # expanded by the inner bash
+              arches=$(bash -c '. "$1" >/dev/null 2>&1; echo "$arch"' - "$dir/APKBUILD")
+              case " $arches " in
+                *" !$a "*) continue ;;
+                *" all "*|*" noarch "*|*" $a "*) ;;
+                *) continue ;;
+              esac
+              grep -qxF "$n $n-$v.apk" "origins-$a.txt" ||
+                { echo "::error::$a: $n $v (moved) wasn't built"; exit 1; }
+            done < moved.txt
             if [ "$DRY" = false ]; then
               python3 scripts/apkindex.py list "pub-$a.tar.gz" | awk '{print $1, $2}' > "pub-$a.txt"
               while read -r n v; do
@@ -283,8 +393,15 @@ jobs:
       - name: Cancel the builds
         if: cancelled()
         run: |
+          [ ! -s sets-id.txt ] || gh run cancel "$(cat sets-id.txt)" || true
           [ -f run-ids.txt ] || exit 0
           while read -r _ id; do gh run cancel "$id" || true; done < run-ids.txt
+
+      - name: Remove the dry run's branch
+        if: always() && steps.recipes.outputs.branch != ''
+        env:
+          BRANCH: ${{ steps.recipes.outputs.branch }}
+        run: git push -q origin --delete "$BRANCH"
 
       # zynthian-ease's release-report.yml: success, failure or cancelled, with the manifest's URL.
       # The secret EASE_REPORT_TOKEN: fine-grained, Contents read/write on hjanetzek/zynthian-ease.
