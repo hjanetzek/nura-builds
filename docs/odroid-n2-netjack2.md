@@ -196,8 +196,8 @@ user played, `echo midi | nc -u 127.0.0.1 5000`: "in=23 in_dropped=0". Events ap
 next period renders (at most a period late).
 
 **Dev loop for MDT without the builder VM**: the branch to the N2 with `git archive` (plus the
-submodules teensy-audio, arduino_midi_library and circle-stdlib with its libs/circle: the host
-build needs Circle's FatFs), built on the N2 (`apk add cmake samurai build-base python3 ctags
+submodules teensy-audio and arduino_midi_library; since mdt 848ac000 the host build needs no
+Circle), built on the N2 (`apk add cmake samurai build-base python3 ctags
 sdl2-dev alsa-lib-dev jack-dev libdrm-dev zlib-dev linux-headers`; `cmake -S port/host -B
 port/host/build -G Ninja -DCMAKE_BUILD_TYPE=Release -DMDT_AUDIO_BLOCK_SAMPLES=64`, 307 s from
 scratch), the binary to `~/mdt-dev/mdt` on the phone and started through the package's wrapper

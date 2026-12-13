@@ -67,7 +67,7 @@ jobs:
           REF: ${{ needs.arches.outputs.ref }}
         run: |
           python3 scripts/mdt-recipe.py "$REF" | tee -a "$GITHUB_OUTPUT"
-          grep -nE '^(pkgver|pkgrel|_mdt|_teensy|_amidi|_circle)=' aports/engines/microdexed-touch/APKBUILD
+          grep -nE '^(pkgver|pkgrel|_mdt|_teensy|_amidi)=' aports/engines/microdexed-touch/APKBUILD
 
       - name: Free disk space
         run: |
