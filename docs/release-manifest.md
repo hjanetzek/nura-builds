@@ -1,11 +1,14 @@
 # Release manifests
 
-A release manifest says what a zynthian-ease release was built from: per component the source
+zynthian-ease releases are cut in **hjanetzek/zynthian-ease** (`releases/release.yml`, its
+workflows `release.yml` and `release-report.yml`, and
+[releases/README.md](https://github.com/hjanetzek/zynthian-ease/blob/main/releases/README.md):
+how to cut one, the secrets, the merged release file). nura-builds is one of the builders. It
+builds the requested commits and writes a **build manifest**: per component the source
 repository, the exact commit, the branch or tag it came from, and the packages (name, version,
-architecture) that the package repository had afterwards; for images also the files (size,
-sha256) and the packages in them. Owned source repositories get a tag `ease-YYYY-MM-DD[-N]` at
-the recorded commit. That keeps the commit reachable after force pushes (the strand model:
-zynthian-ui's `main` is rewritten when work is placed).
+architecture); for images also the files (size, sha256) and the packages in them. zynthian-ease
+merges the builders' manifests into `releases/<release>.json` and sets the `ease-YYYY-MM-DD[-N]`
+tags. The builders don't tag anything.
 
 Written by `scripts/release-manifest.py`. arch-builds has a copy of it
 (`tools/release-manifest.py`); keep the two alike.
@@ -14,50 +17,72 @@ Written by `scripts/release-manifest.py`. arch-builds has a copy of it
 
 | Run | Manifest | Where |
 |---|---|---|
-| `zynthian-release.yml` (a zynthian-ui `main` push that passed its tests, or by hand) | the release manifest `ease-YYYY-MM-DD[-N]` | release [`ease-manifests`](https://github.com/hjanetzek/nura-builds/releases/tag/ease-manifests): `<name>.json`, with `latest.json` as a copy of the newest |
-| `zynthian.yml` with `images=true` (the release's x86_64 run, the weekly x86_64 run, Pi images by hand) | an image build manifest (`"release": null`, no tags), with this architecture's packages and images | the image release beside the images (`zynthian-latest`, armv7: `zynthian-armv7-latest`) as `build-manifest-<arch>.json`; with `release` also the dated release `zynthian-<date>-<run>`. Also the artifact `image-manifest-<arch>` (the images part only), which `zynthian-release.yml` reads |
-| arch-builds `zynthian-release.yml` | the Arch manifest `arch-YYYY-MM-DD[-N]` (same format, Arch versions, no images, no tags) | release `ease-manifests` in hjanetzek/arch-builds |
+| `ease-release.yml` (repository_dispatch `ease-release` from zynthian-ease, or by hand with the same JSON) | the build manifest of the release `<key>` (`ease-YYYY-MM-DD[-N]`; a dry run's `<name>.dry-<run id>`, with `"dry_run": true`) | release [`ease-manifests`](https://github.com/hjanetzek/nura-builds/releases/tag/ease-manifests): `<key>.json`. The older `ease-2026-12-13.json` and `latest.json` there came from the earlier release path (below), and `latest.json` isn't updated any more |
+| `zynthian.yml` with `images=true` (the release's x86_64 run, the weekly x86_64 run, Pi images by hand) | an image build manifest (`"release": null`), with this architecture's packages and images | the image release beside the images (`zynthian-latest`, armv7: `zynthian-armv7-latest`) as `build-manifest-<arch>.json`; with `release` also the dated release `zynthian-<date>-<run>`. Also the artifact `image-manifest-<arch>` (the images part only), which `ease-release.yml` reads |
+| arch-builds `ease-release.yml` | its build manifest of the same release (same format, Arch versions, no images) | release `ease-manifests` in hjanetzek/arch-builds, `<key>.json` |
 
 Manifests are uploaded as files to the release. The release's notes are not changed:
 `zynthian-latest`'s notes are the Pi testers' guide (`NURA_IMAGE_NOTES` /
 `NURA_IMAGE_KEEP_NOTES` in `zynthian.yml`). `ease-manifests` is a separate release, so that
 `zynthian-latest` keeps only the current images.
 
-**zynthian-ease** (the website, github.com/hjanetzek/zynthian-ease): for now, copy a release's
-manifest by hand to `releases/<name>.json` there. That path is outside `docs/`, so MkDocs doesn't
-render it. Once the secret `EASE_REPO_TOKEN` exists, the step "Manifest to zynthian-ease" in
-`zynthian-release.yml` commits the file itself (contents API, one commit per release). Without
-the secret the step only says so in the summary.
+**zynthian-ui `main` pushes** (`zynthian-release.yml`, dispatched by zynthian-ui's CI) are no
+longer releases (2026-12-13, proposal for the user to confirm). They build and publish the
+`main` packages for all three architectures and the QEMU image as before, so devices that follow
+the package repository get `main`. They write no manifest and set no tags. Until 2026-12-13 that
+run was the release: it wrote `ease-<date>.json` and tagged nura-builds and the owned
+repositories (`EASE_TAG_TOKEN`, `EASE_REPO_TOKEN` here; neither is used any more). arch-builds'
+`zynthian-release.yml` likewise no longer writes `arch-<date>.json`.
 
-## What a release run does
+## What `ease-release.yml` does
 
-1. **Source commits**: `release-manifest.py resolve` resolves the checkouts of
-   `targets/zynthian.sh` (`REPOS`) to commits: zynthian-ui at the dispatched SHA, zyncoder,
-   zynthian-packages and zynthian-webconf at their branches' heads at that moment. The three
-   `zynthian.yml` runs (aarch64, x86_64, armv7) get these SHAs (`zynthian-ui-ref`,
-   `zyncoder-ref`, `refs`), so every architecture builds the same commits. Before this change
-   each run took the branch heads when it started.
-2. Build, watch, check the releases (as before). The runs' URLs and nura-builds commits go to
-   `runs.json`.
-3. **The manifest**. The name is `ease-<UTC date>`. If that tag already exists in nura-builds,
-   the run takes `-2`, `-3`, and so on. The components come from the recipes at the builds'
-   nura-builds commit: all of `aports/` and `devices/`, plus the checkouts. Only components with
-   packages in a published index are listed. The packages come from the three published
-   `APKINDEX.tar.gz` as they are after the builds. The images come from the x86_64 run's
-   `image-manifest-x86_64` artifact. The manifest is then uploaded to `ease-manifests`.
-4. **Tags** (below): nura-builds itself with the `GITHUB_TOKEN`, the zynthian-ease stack's
-   repositories (`TAGGED` in the script) with `EASE_TAG_TOKEN`.
-5. With `EASE_REPO_TOKEN`: `releases/<name>.json` in zynthian-ease.
+1. **The request** (zynthian-ease's `client_payload`): `release`, `key`, `dry_run`, `spec` (the
+   zynthian-ease commit), `report_to`, `components` (`{name: {repo, ref, commit}}`, resolved once
+   in zynthian-ease, so both builders get the same commits) and `builder` (`name`, `arches`,
+   `images` per architecture). It is checked strictly (names, SHAs, architectures), and an
+   invalid one fails the run.
+2. **The components** (`release-manifest.py pins`): the target's checkouts (`REPOS` in
+   `targets/zynthian.sh`: zynthian-ui, zyncoder, zynthian-packages, zynthian-webconf) are built at
+   the requested commits. A checkout the request doesn't name is built at its branch's head (a
+   warning). Every other component (uniwidgets, zynthian-jalv, fm1player-lv2, edrumsynth-lv2,
+   mdt-va-lv2, anton-ctrl) needs a recipe of that name whose source in that repository is pinned at
+   exactly the requested commit. A tag is resolved for the comparison. If a recipe isn't there,
+   the run fails before building, with a message that names the recipe. **Next step (not done):**
+   move such recipes automatically (`_commit`, `pkgver`, checksum, as `mdt-recipe.py` /
+   `anton-ctrl-recipe.py` do for their components) and commit that before the build.
+3. **Build**: `zynthian.yml` for each requested architecture with the checkouts' SHAs,
+   `reason=<key>` (the title `zynthian <arch> <zynthian-ui SHA> (<key>)` and its own concurrency
+   group, so pushes and the weekly runs don't cancel a release's runs) and `images` and `devices`
+   from the request (x86_64: `qemu-amd64`, the QEMU image). In a **dry run** `dry-run=true`: the
+   packages and images are built as the runs' artifacts and `zynthian.yml`'s publish job is
+   skipped.
+4. **Packages**: per architecture the run's packages (artifact `new-zynthian-<arch>`) on top of
+   the published `APKINDEX.tar.gz`. That is the index the manifest lists. In a dry run it is what
+   the repository would have, and in a real run it is what was published (a package a newer build
+   has replaced since is a warning). Every architecture must have built zynthian-ui. The
+   checkouts' commits (`sources.txt` from the run) must be the requested ones.
+5. **Images**: a real run's from the x86_64 run's `image-manifest-x86_64` artifact, a dry run's
+   computed from the image artifacts. A release whose request names images fails without them.
+6. **Manifest**: `generate` from the recipes at the builds' nura-builds commit, uploaded to
+   `ease-manifests` as `<key>.json`.
+7. **Report** (also when a step failed or the run was cancelled): repository_dispatch `ease-built`
+   to `report_to` with `{release, key, builder, status, manifest_url, run_url, dry_run}` (secret
+   `EASE_REPORT_TOKEN`). Without the secret the run ends red, and zynthian-ease's request goes
+   stale after 30 hours.
 
-Steps 3 to 5 run only when the release succeeded, i.e. every architecture has the new
-zynthian-ui. A failed release gets no manifest and no tags.
+Runs of `ease-release.yml` queue (`concurrency: ease-release`). By hand, for testing a builder
+without zynthian-ease (empty `report_to`: no report):
+
+```sh
+gh workflow run ease-release.yml -R hjanetzek/nura-builds -f payload="$(cat payload.json)"
+```
 
 ## Format (schema 1)
 
 ```json
 {
  "schema": 1,
- "release": "ease-2026-12-13",          // null for an image build manifest
+ "release": "ease-2026-12-14",          // null for an image build manifest
  "date": "2026-12-13T17:28:44Z",        // when the manifest was written (UTC)
  "builder": {
   "repo": "hjanetzek/nura-builds",
@@ -66,7 +91,8 @@ zynthian-ui. A failed release gets no manifest and no tags.
   "run": "https://github.com/hjanetzek/nura-builds/actions/runs/...",   // the release run
   "runs": [{"arch": "x86_64", "run": "...", "commit": "9e89514717d8..."}]   // the build runs
  },
- "trigger": {"component": "zynthian-ui", "commit": "57e790baa2627155caaf5ddedaa742ded032f6cc"},
+ "trigger": {"component": "zynthian-ease", "commit": "<the spec's zynthian-ease commit>"},
+ "dry_run": true,                       // only in a dry run's manifest
  "arches": ["aarch64", "armv7", "x86_64"],
  "components": [
   {
@@ -110,12 +136,6 @@ zynthian-ui. A failed release gets no manifest and no tags.
    "packages": [{"name": "abseil-cpp-int128", "version": "20260817.0-r0", "arch": "x86_64"}, "..."]
   }
  ],
- "tags": [
-  {"repo": "hjanetzek/zynthian-ui", "commit": "57e790baa262...", "tag": "ease-2026-12-13",
-   "components": ["zynthian-ui"]},
-  {"repo": "hjanetzek/amyx", "commit": "a5e4b4a43639...", "tag": "ease-2026-12-13-amyboard-usbif",
-   "components": ["amyboard-usbif"]}
- ],
  "notes": ["postmarketos-ui-zynthian (x86_64): published 1-r31, the recipe has 1-r32 (its last build failed, or it is pending)"]
 }
 ```
@@ -139,53 +159,41 @@ zynthian-ui. A failed release gets no manifest and no tags.
 - **`images[].packages`**: the image rootfs' apk database. `scripts/image.sh` writes it next to
   the image as `<target>-<device>.packages.txt` (`name version arch`). All kits of a device
   share it.
-- Third-party sources are recorded but never tagged; so are our own repositories outside the
-  zynthian-ease stack (`linux`, `mdt`, `teensy-audio`, `circle`, `amyx`, `amyx-bazzline`,
-  `drivenbymoss-rust`, ...): `owned: true` in the manifest, but no tag.
+- **`owned`**: GitHub/Codeberg owner hjanetzek. zynthian-ease tags only the release's spec
+  components in its tagged set (and the builders); the manifest's other owned repositories
+  (`linux`, `mdt`, `teensy-audio`, `circle`, `amyx`, ...) and third-party sources are recorded,
+  not tagged.
+- A build manifest has no `tags` any more (until 2026-12-13 it listed the tags nura-builds set).
 
-## Tags
+## Tags and secrets
 
-Every owned repository (GitHub owner `hjanetzek`) in the manifest gets the lightweight tag
-`<release>` at its commit. If a repository has several commits in one release (e.g. hjanetzek/amyx
-for amyboard-usbif and amyx-bazzline-lv2, hjanetzek/linux for two kernels), each commit gets
-`<release>-<component>` instead. The tag step (`release-manifest.py tag`):
+zynthian-ease sets the tags (`tools/ease-release.py`, `TAGGED` there: zynthian-ui, zyncoder,
+zynthian-webconf, zynthian-packages, uniwidgets, jalv, mdt-lv2, anton-ctrl, fm1player-zynthian,
+plus nura-builds and arch-builds at the builders' commits). The secrets are described in its
+`releases/README.md`:
 
-- creates tags only, never moves one. A tag of that name at another commit is a warning and is
-  skipped; the same commit is fine (a rerun).
-- tags only the manifest's `tags` list, i.e. only owned repositories.
-- skips everything with a warning when its token is missing. A repository the token can't write
-  to is also a warning. The run stays green; only nura-builds' own tag (`--strict`) fails the
-  run.
+| Secret | In | Access (fine-grained PAT, owner hjanetzek) |
+|---|---|---|
+| `EASE_REPORT_TOKEN` | nura-builds, arch-builds | **Contents: read and write** on `hjanetzek/zynthian-ease` (repository_dispatch `ease-built`) |
+| `EASE_DISPATCH_TOKEN` | zynthian-ease | **Contents: read and write** on `hjanetzek/nura-builds`, `hjanetzek/arch-builds` (repository_dispatch `ease-release`) |
+| `EASE_TAG_TOKEN` | zynthian-ease | **Contents: read and write** on the nine repositories above and `hjanetzek/nura-builds`, `hjanetzek/arch-builds` |
 
-The release name comes from nura-builds' tags (`-N` past the taken ones). It is new in
-nura-builds, so in the other repositories a tag of that name can only exist if someone made it
-by hand.
-
-### Secrets
-
-| Secret | In | What | Access |
-|---|---|---|---|
-| (none: `GITHUB_TOKEN`) | nura-builds | the manifest release, the tag in nura-builds | the job's `contents: write` |
-| `EASE_TAG_TOKEN` | nura-builds | tags in the zynthian-ease stack's repositories | fine-grained PAT, owner hjanetzek, **Contents: read and write** on exactly these (`TAGGED` in `scripts/release-manifest.py`, the user's choice of 2026-12-13): `hjanetzek/zynthian-ui`, `hjanetzek/zyncoder`, `hjanetzek/zynthian-webconf`, `hjanetzek/zynthian-packages`, `hjanetzek/uniwidgets`, `hjanetzek/jalv`, `hjanetzek/mdt-lv2`, `hjanetzek/anton-ctrl`, `hjanetzek/fm1player-zynthian` |
-| `EASE_REPO_TOKEN` | nura-builds | `releases/<name>.json` in zynthian-ease | fine-grained PAT, **Contents: read and write** on `hjanetzek/zynthian-ease` only |
-
-A repository joins the tagged set by adding it to `TAGGED` (both copies of the script: nura-builds
-and arch-builds) and to `EASE_TAG_TOKEN`'s repository list; without the token, the run warns. Repositories on Codeberg
-(`owned`, but not GitHub) aren't tagged; there are none in the current manifests.
+`EASE_TAG_TOKEN` and `EASE_REPO_TOKEN` in nura-builds are no longer used and can be deleted
+(`gh secret delete EASE_TAG_TOKEN -R hjanetzek/nura-builds`, likewise `EASE_REPO_TOKEN`).
 
 ## arch-builds
 
-arch-builds' `zynthian-release.yml` gets the same dispatch from zynthian-ui's CI (the same
-`main` commit). After its build, the published check and the snapshot test, it writes a manifest
-in the same format: components from `pkgs/` at the recipe commit it pushed, and packages with
-Arch versions (`2610_git<time>-1`) from `arch-builds.db` of `x86_64` and `aarch64`. The release
-is `ease-manifests` in hjanetzek/arch-builds, named `arch-YYYY-MM-DD[-N].json` (+ `latest.json`).
-arch-builds **doesn't tag**: nura-builds tags the owned repositories, so there are no double
-tags. The two manifests of one release are matched by **`trigger.commit`** (the zynthian-ui
-commit). The other components can differ, because each repository pins them in its own recipes:
-arch-builds' `track.yml` follows the forks' branches, while nura-builds moves its `_commit`s by
-hand or by dispatch. Comparing the two manifests' commits shows where they differ. A common
-release name for both is part of the release trigger in zynthian-ease (docs/release-channels.md).
+arch-builds' `ease-release.yml` gets the same request. It moves its tracked recipes (zynthian-ui,
+zyncoder, zynthian-webconf, zynthian-packages, zynthian-jalv: `track-branches.sh --ref`) to the
+requested commits: on `main`, or for a dry run on a temporary branch `ease-dry-run/<key>`. It
+checks the other recipes as nura-builds does (`pins`), builds what isn't published at the
+recipe's version (`build.yml`, published unless it is a dry run), then runs the published check
+and the factory snapshot test. Finally it writes its manifest in the same format: components from
+`pkgs/` at the recipe commit, and packages with Arch versions from `arch-builds.db` of `x86_64` and
+`aarch64`. A dry run's manifest lists the published (older) packages of the moved components,
+with a note. The manifest goes to release `ease-manifests` in hjanetzek/arch-builds as
+`<key>.json`, and arch-builds reports back like nura-builds. Both builders build the same
+commits, so zynthian-ease checks each component's commit in both manifests.
 
 ## Locally
 
@@ -194,8 +202,9 @@ for a in aarch64 x86_64 armv7; do gh release download $a -p APKINDEX.tar.gz -O /
 scripts/release-manifest.py generate --target zynthian \
   --index aarch64=/tmp/APKINDEX-aarch64.tar.gz --index x86_64=/tmp/APKINDEX-x86_64.tar.gz \
   --index armv7=/tmp/APKINDEX-armv7.tar.gz --release ease-test -o /tmp/manifest.json
+scripts/release-manifest.py pins --target zynthian --components components.json   # {name: {repo, commit, ref}}
 ```
 
 Without `--sources`/`--checkout`, a checkout's commit is its branch head *now*, which may be
 newer than the published package. `--no-resolve` skips `git ls-remote` (tags then have no
-commit). Don't run `tag` locally: it creates tags.
+commit). `pins` only reads (`git ls-remote` for tags).

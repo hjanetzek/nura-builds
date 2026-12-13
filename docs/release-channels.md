@@ -1,8 +1,10 @@
-# Release channels and a release trigger in zynthian-ease (design, not decided)
+# Release channels and a release trigger in zynthian-ease
 
-Status: a proposal for the user to decide. Nothing here is implemented except what
-[release-manifest.md](release-manifest.md) describes (step 1: manifests and `ease-*` tags), which
-both parts build on.
+Status: (a) is a proposal for the user to decide. (b), the release trigger in zynthian-ease, is
+implemented (2026-12-13, the user's decision relayed by qt6-port) as described in
+[release-manifest.md](release-manifest.md) and zynthian-ease's
+[releases/README.md](https://github.com/hjanetzek/zynthian-ease/blob/main/releases/README.md);
+where it differs from the design below, see "(b) as built".
 
 ## Today
 
@@ -21,9 +23,10 @@ both parts build on.
   `NURA_RELEASE_TAG=mdt-testing/<arch>`: `publish.sh` makes any `PREFIX/<arch>` release its own
   apk repository) and arch-builds' `anton-ctrl-testing-<arch>` / `mdt-testing-<arch>` pacman
   repositories.
-- **Release = a zynthian-ui main push.** zynthian-ui's CI dispatches `zynthian-ui-release` with
-  the SHA after its tests. nura-builds and arch-builds build it, and since step 1 they write
-  manifests. nura-builds also tags the owned repositories.
+- **Releases are cut in zynthian-ease** (since 2026-12-13): `releases/release.yml` there,
+  dispatched to both builders' `ease-release.yml`. zynthian-ui's CI still dispatches
+  `zynthian-ui-release` with the SHA after its tests, and both builders build and publish that
+  `main` commit (`zynthian-release.yml`), but that is no longer a release: no manifest, no tags.
 
 ## (a) Channel repositories instead of -testing packages
 
@@ -175,6 +178,30 @@ images: [qemu-amd64, zynthian-rpi4]
   (`2610_p<time>`), and an older commit gives a lower version. Release builds need a version from
   the release, e.g. `2610_p<YYYYMMDD><N>`, or a pkgrel bump. This has to be decided before (b).
 
+### (b) as built
+
+- The spec is `releases/release.yml` in zynthian-ease, one file that changes for each release
+  (the history of the file is the history of the releases), with components as
+  `{repo, ref}` keyed by the recipes' package names (`zynthian-jalv`, `edrumsynth-lv2`, ...), and
+  `builders` with architectures and images.
+- zynthian-ease's CI resolves every ref once and dispatches the commits, so both builders get the
+  same SHAs. The release name (`ease-<date>[-N]`) is picked there too.
+- The builders **don't move recipes**. Checkout components (nura-builds) are built at the commit,
+  and arch-builds moves its tracked recipes (`track-branches.sh --ref`). Every recipe-pinned
+  component is checked, and a recipe at another commit fails the builder with a clear message.
+  A generic `_commit` mover is the next step.
+- The builders **don't tag**. They upload their build manifest and report back
+  (`ease-built`). zynthian-ease's `release-report.yml` waits for all reports (recorded on its
+  branch `release-state`), checks and merges the manifests into `releases/<release>.json`, and
+  sets the tags in the tagged repositories and in both builders' repositories.
+- **Dry runs** (`workflow_dispatch`, the default there) build everything without publishing and
+  list the tags they would set.
+- zynthian-ui `main` pushes keep building and publishing `main` into the main repository (the
+  proposal for the user to confirm, until (a) gives them `ease-testing`), without manifests or
+  tags.
+- Images: nura-builds builds the requested images (x86_64 `qemu-amd64`) inside the release and
+  lists them in its manifest. arch-builds builds none.
+
 ### Pros and cons
 
 | + | − |
@@ -210,9 +237,10 @@ images: [qemu-amd64, zynthian-rpi4]
    `[ease-testing]`.
 4. Drop `zynthian-ui-testing` (both builders) after a transition period. Optionally add the weekly
    testing image.
-5. **(b)**: the spec and dispatch in zynthian-ease, `ease-release.yml` in both builders with one
-   release name, manifests written back. Then turn off release-on-main-push in zynthian-ui's CI;
-   `main` pushes go to `ease-testing` or only to CI.
+5. **(b)** (built 2026-12-13): the spec and dispatch in zynthian-ease, `ease-release.yml` in both
+   builders with one release name, manifests merged in zynthian-ease. `main` pushes still publish
+   into the main repository until (a) gives them `ease-testing`. Still open: moving pinned recipes
+   automatically, and the version scheme for rollbacks.
 6. Release pages on the website from `releases/*.json`.
 
 (a) and (b) are independent, but (a) first gives `main` pushes somewhere to go (testing) once (b)

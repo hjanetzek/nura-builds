@@ -78,11 +78,12 @@ Devices:
   the published repository, then optionally the images (`scripts/image.sh DEVICE` writes
   `$NURA_OUT/<target>-<device>.img.zst`). By hand, weekly per architecture, and on pushes that
   change the target.
-- **Release manifests** ([docs/release-manifest.md](docs/release-manifest.md)): each zynthian
-  release (`zynthian-release.yml`) records the commits, packages and images it was built from
-  (release `ease-manifests`) and tags the owned source repositories `ease-YYYY-MM-DD[-N]`;
-  channels and a release trigger in zynthian-ease: [docs/release-channels.md](docs/release-channels.md)
-  (a design, not decided).
+- **zynthian-ease releases** ([docs/release-manifest.md](docs/release-manifest.md)): cut in
+  hjanetzek/zynthian-ease (`releases/release.yml`) and built here by `ease-release.yml` from the
+  exact commits it sends; the build manifest (commits, packages, images) goes to the release
+  `ease-manifests` and back to zynthian-ease, which tags `ease-YYYY-MM-DD[-N]`. zynthian-ui `main`
+  pushes (`zynthian-release.yml`) are built and published, but aren't releases. Release channels:
+  [docs/release-channels.md](docs/release-channels.md) (a design, not decided).
 - **Checks** (`update-check.yml`, Mondays): newer upstream versions of the recipes
   (`scripts/check-updates.py`, settings in `updates.conf`) as one issue per recipe (label
   `update`, with the steps for an agent), and published packages whose shared libraries
