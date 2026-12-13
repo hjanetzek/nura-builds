@@ -4,12 +4,14 @@
 # > Run workflow, any architecture), on pushes to main that change the target, and weekly (aarch64,
 # x86_64, armv7): the zynthian repositories' changes aren't pushes here. The QEMU image (x86_64:
 # zynthian-qemu-amd64.img.zst and .qcow2 in zynthian-latest) automatically with the weekly x86_64
-# run and zynthian-release.yml's x86_64 run (images=true), from the packages the same run publishes
-# (docs/zynthian-qemu.md).
+# run and the release runs' x86_64 run (images=true), from the packages the same run publishes
+# (docs/zynthian-qemu.md). Release runs: zynthian-release.yml (zynthian-ui main pushes) and
+# ease-release.yml (zynthian-ease releases, with reason=<release key>; dry-run: built, not
+# published).
 name: zynthian
-# by hand / zynthian-release.yml: the architecture and zynthian-ui ref in the title (zynthian-release
-# finds its three runs by them); pushes and the weekly runs keep the default title
-run-name: ${{ github.event_name == 'workflow_dispatch' && format('zynthian {0} {1}', inputs.arch, inputs.zynthian-ui-ref) || github.workflow }}
+# by hand / zynthian-release.yml / ease-release.yml: the architecture, zynthian-ui ref and reason
+# in the title (they find their runs by it); pushes and the weekly runs keep the default title
+run-name: ${{ github.event_name == 'workflow_dispatch' && format('zynthian {0} {1}{2}', inputs.arch, inputs.zynthian-ui-ref, inputs.reason && format(' ({0})', inputs.reason) || '') || github.workflow }}
 
 on:
   workflow_dispatch:
@@ -22,6 +24,11 @@ on:
       images: { description: "build the device images", type: boolean, default: false }
       devices: { description: "image devices as JSON (empty: IMAGE_DEVICES of the target, the Pi with V4 and V5)", default: "" }
       release: { description: "also as a dated release (zynthian-<date>-<run>)", type: boolean, default: false }
+      # ease-release.yml: the release key in the title and the concurrency group (a release's runs
+      # aren't cancelled by pushes or the weekly runs), and its dry runs: build (packages, images as
+      # artifacts), don't publish
+      reason: { description: "shown in the run's title, own concurrency group (ease-release: the release key)", default: "" }
+      dry-run: { description: "build only, publish nothing (zynthian-ease dry runs)", type: boolean, default: false }
   schedule:
     - cron: "0 1 * * 0"   # Sunday 01:00 UTC: aarch64
     - cron: "0 5 * * 0"   # Sunday 05:00 UTC: x86_64 (the QEMU VMs' packages)
@@ -31,7 +38,7 @@ on:
     paths: ["targets/zynthian.sh", "aports/zynthian/**", "aports/zynthian-upstream/**", ".github/workflows/zynthian.yml", ".github/workflows/build-target.yml"]
 
 concurrency:
-  group: zynthian-${{ github.ref }}-${{ inputs.arch || (github.event.schedule == '0 5 * * 0' && 'x86_64') || (github.event.schedule == '0 9 * * 0' && 'armv7') || 'aarch64' }}
+  group: zynthian-${{ github.ref }}-${{ inputs.arch || (github.event.schedule == '0 5 * * 0' && 'x86_64') || (github.event.schedule == '0 9 * * 0' && 'armv7') || 'aarch64' }}${{ inputs.reason && format('-{0}', inputs.reason) || '' }}
   cancel-in-progress: true
 
 # Read-only by default; jobs that publish ask for more
@@ -73,19 +80,20 @@ jobs:
       images: ${{ needs.arch.outputs.images == 'true' }}
       devices: ${{ inputs.devices || '' }}
       # x86_64 (the QEMU image): a failed image doesn't hold back the packages (zynthian-release.yml
-      # checks that zynthian-ui got published); the publish job warns instead
+      # checks that zynthian-ui got published; ease-release.yml fails without the images); the
+      # publish job warns instead
       images-optional: ${{ needs.arch.outputs.arch == 'x86_64' }}
     secrets:
       NURA_ABUILD_KEY: ${{ secrets.NURA_ABUILD_KEY }}
       NURA_ABUILD_KEY_NAME: ${{ secrets.NURA_ABUILD_KEY_NAME }}
       NURA_IMAGE_PASSWORD: ${{ secrets.NURA_IMAGE_PASSWORD }}
 
-  # main only: the packages merged into the release "<arch>", the images into "zynthian-latest"
-  # (armv7: "zynthian-armv7-latest"), see scripts/publish.sh. Serialized per architecture with
-  # every other publishing workflow.
+  # main only, not in dry runs: the packages merged into the release "<arch>", the images into
+  # "zynthian-latest" (armv7: "zynthian-armv7-latest"), see scripts/publish.sh. Serialized per
+  # architecture with every other publishing workflow.
   publish:
     needs: [arch, build]
-    if: ${{ !cancelled() && needs.build.result == 'success' && github.ref == 'refs/heads/main' }}
+    if: ${{ !cancelled() && needs.build.result == 'success' && github.ref == 'refs/heads/main' && !inputs.dry-run }}
     concurrency: { group: "publish-${{ needs.arch.outputs.arch }}", cancel-in-progress: false }
     runs-on: ubuntu-latest
     permissions: { contents: write }
@@ -119,13 +127,13 @@ jobs:
       # The images' manifest (docs/release-manifest.md): build-manifest-<arch>.json in the image
       # release (the components from this checkout's recipes and the build's checkouts, the
       # packages as published now, the images with their package lists); the images' part also as
-      # the artifact image-manifest-<arch> (zynthian-release.yml's release manifest). Uploaded
+      # the artifact image-manifest-<arch> (ease-release.yml's release manifest). Uploaded
       # beside the images: the release's notes stay.
       - name: Image manifest
         id: manifest
         if: needs.arch.outputs.images == 'true'
         # the packages and images are published already: a failed manifest only warns (and
-        # zynthian-release.yml's manifest goes without the images)
+        # ease-release.yml fails for want of the images)
         continue-on-error: true
         env:
           RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
