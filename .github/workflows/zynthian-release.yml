@@ -1,20 +1,20 @@
-# Release builds of zynthian-ui from an exact commit of hjanetzek/zynthian-ui main into the main
-# package repository, started by zynthian-ui's CI after its tests pass on a push to main
+# Builds of zynthian-ui from an exact commit of hjanetzek/zynthian-ui main into the main package
+# repository, started by zynthian-ui's CI after its tests pass on a push to main
 # (repository_dispatch zynthian-ui-release with the commit; the user's token
 # ZYNTHIAN_NURA_DISPATCH_TOKEN lives in zynthian-ui, the signing key here) or by hand. The user's
-# decision (2026-12-05, via qt6-port): every push to zynthian-ui main is built and published.
+# decision (2026-12-05, via qt6-port): every push to zynthian-ui main is built and published, so
+# devices that follow the package repository get main.
 # - the normal target build: zynthian.yml for aarch64, x86_64 and armv7 with zynthian-ui-ref=<sha>
 #   (scripts/setup.sh fetches a SHA exactly: main may move meanwhile), started and waited for here;
-#   x86_64 with images=true: the QEMU image with this release's packages (docs/zynthian-qemu.md)
+#   x86_64 with images=true: the QEMU image with these packages (docs/zynthian-qemu.md)
 # - then each release is checked for a zynthian-ui package newer than before the run
 # - the SHA in the summary: zynthian-ui's CI moves its `packaged` branch to it on success
-# - the release manifest (docs/release-manifest.md): what the release was built from, as
-#   ease-YYYY-MM-DD[-N].json and latest.json in the release `ease-manifests`; the tag
-#   ease-YYYY-MM-DD[-N] here (GITHUB_TOKEN) and in each owned source repository (secret
-#   EASE_TAG_TOKEN; without it: a warning, no tags there); with the secret EASE_REPO_TOKEN also
-#   committed to hjanetzek/zynthian-ease as releases/<name>.json
 # The other checkouts (zyncoder, zynthian-packages, zynthian-webconf) are resolved to commits
-# first, so that all architectures build the same commits and the manifest names them.
+# first, so that all architectures build the same commits.
+#
+# Not a release any more (2026-12-13): no manifest, no ease-* tags. zynthian-ease releases are cut
+# in hjanetzek/zynthian-ease (releases/release.yml) and built here by ease-release.yml
+# (docs/release-manifest.md).
 #
 #   POST /repos/hjanetzek/nura-builds/dispatches
 #   {"event_type": "zynthian-ui-release", "client_payload": {"ref": "<full SHA>"}}
@@ -39,8 +39,8 @@ jobs:
   release:
     runs-on: ubuntu-latest
     timeout-minutes: 300
-    # contents: write: the manifest's release and the tag here
-    permissions: { contents: write, actions: write }
+    # actions: write: zynthian.yml's runs
+    permissions: { contents: read, actions: write }
     env:
       GH_TOKEN: ${{ github.token }}
       REF: ${{ inputs.ref || github.event.client_payload.ref || 'main' }}
@@ -53,8 +53,7 @@ jobs:
       - name: Source commits
         id: src
         run: |
-          refs=$(python3 scripts/release-manifest.py resolve --target zynthian --ref "zynthian-ui=$REF" \
-            --sources-out resolved.txt)
+          refs=$(python3 scripts/release-manifest.py resolve --target zynthian --ref "zynthian-ui=$REF")
           echo "refs: $refs"
           ui='' zc='' more=''
           for w in $refs; do
@@ -78,7 +77,7 @@ jobs:
 
       # zynthian.yml started with the GitHub token (workflow_dispatch is allowed), one run per
       # architecture, found by their titles ("zynthian <arch> <zynthian-ui SHA>"), watched until all
-      # are done; the runs (architecture, URL, nura-builds commit) in runs.json for the manifest
+      # are done
       - name: Build (zynthian.yml, all architectures)
         env:
           UI: ${{ steps.src.outputs.ui }}
@@ -107,17 +106,12 @@ jobs:
             [ -n "$id" ] || { echo "the $a run didn't appear"; exit 1; }
             echo "$a: ${{ github.server_url }}/${{ github.repository }}/actions/runs/$id" | tee -a "$GITHUB_STEP_SUMMARY"
             ids="$ids $id"
-            echo "$a $id" >> run-ids.txt
           done
           fail=0
           for id in $ids; do
             gh run watch "$id" --interval 60 --exit-status > /dev/null || { echo "run $id failed"; fail=1; }
           done
           [ $fail = 0 ]
-          while read -r a id; do
-            jq -nc --arg arch "$a" --arg run "${{ github.server_url }}/${{ github.repository }}/actions/runs/$id" \
-              --arg commit "$(gh run view "$id" --json headSha --jq .headSha)" '{arch: $arch, run: $run, commit: $commit}'
-          done < run-ids.txt | jq -s . > runs.json
 
       - name: Check the releases
         run: |
@@ -132,94 +126,4 @@ jobs:
             fi
           done
           [ $ok = 1 ]
-          echo "zynthian-ui $REF released: move \`packaged\` to it" | tee -a "$GITHUB_STEP_SUMMARY"
-
-      # The release manifest (docs/release-manifest.md). Its name: ease-<date>, -2, -3, ... for the
-      # day's next ones (the tags here say which are taken). The nura-builds commit: the builds'
-      # (zynthian.yml ran on main as it was then).
-      - name: Release manifest
-        id: manifest
-        env:
-          UI: ${{ steps.src.outputs.ui }}
-          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-        run: |
-          base=ease-$(date -u +%Y-%m-%d)
-          taken=$(gh api "repos/{owner}/{repo}/git/matching-refs/tags/$base" --jq '.[].ref | sub("refs/tags/"; "")')
-          name=$base n=1
-          while grep -qxF "$name" <<<"$taken"; do n=$((n + 1)); name=$base-$n; done
-          commits=$(jq -r '[.[].commit] | unique | join(" ")' runs.json)
-          commit=${commits%% *}
-          if [ "$commits" != "$commit" ]; then
-            echo "::warning::the architectures' builds ran on different nura-builds commits ($commits); the manifest names $commit"
-          fi
-          # the recipes as the builds had them (main may have moved since this run started)
-          if [ "$commit" != "$(git rev-parse HEAD)" ]; then
-            git fetch -q --depth 1 origin "$commit"
-            git checkout -q FETCH_HEAD -- aports devices targets
-          fi
-          idx=
-          for a in $ARCHES; do
-            gh release download "$a" -p APKINDEX.tar.gz -O "APKINDEX-$a.tar.gz"
-            idx="$idx --index $a=APKINDEX-$a.tar.gz"
-          done
-          # the images: the x86_64 run's image-manifest artifact (none when its image failed)
-          x86=$(awk '$1 == "x86_64" {print $2}' run-ids.txt)
-          if gh run download "$x86" -n image-manifest-x86_64 -D imgs 2>/dev/null && [ -f imgs/images-x86_64.json ]; then
-            images=imgs/images-x86_64.json
-          else
-            echo "::warning::no image manifest from the x86_64 run (no image?): the manifest lists no images"
-            echo '[]' > images.json
-            images=images.json
-          fi
-          # the checkouts at the resolved commits (resolved.txt: what the builds were given)
-          # shellcheck disable=SC2086 # an option list
-          python3 scripts/release-manifest.py generate --target zynthian --sources resolved.txt $idx \
-            --images "$images" --builder-commit "$commit" --run "$RUN" --runs runs.json \
-            --release "$name" --trigger "zynthian-ui=$UI" -o "$name.json"
-          cp "$name.json" latest.json
-          gh release view ease-manifests >/dev/null 2>&1 ||
-            gh release create ease-manifests --prerelease --title "zynthian-ease release manifests" \
-              --notes "What each zynthian-ease release was built from (zynthian-release.yml): <name>.json per release (ease-YYYY-MM-DD[-N]), latest.json the newest. Format: docs/release-manifest.md."
-          gh release upload ease-manifests "$name.json" latest.json --clobber
-          echo "name=$name" >> "$GITHUB_OUTPUT"
-          {
-            echo "### Release $name"
-            echo "manifest: ${{ github.server_url }}/${{ github.repository }}/releases/download/ease-manifests/$name.json"
-            jq -r '.components[] | select(.owned) | "- \(.name): \(.repo) \(.commit // "?" | .[0:12])"' "$name.json"
-            jq -r '.notes[] | "- note: \(.)"' "$name.json"
-          } >> "$GITHUB_STEP_SUMMARY"
-
-      # The tags: here with the GITHUB_TOKEN; in the other owned repositories with EASE_TAG_TOKEN
-      # (fine-grained, Contents read/write on the repositories in docs/release-manifest.md).
-      # Existing tags are never moved (one at another commit: a warning).
-      - name: Tag nura-builds
-        env:
-          NAME: ${{ steps.manifest.outputs.name }}
-        run: python3 scripts/release-manifest.py tag "$NAME.json" --token-env GH_TOKEN --only "${{ github.repository }}" --strict
-      - name: Tag the owned source repositories
-        env:
-          NAME: ${{ steps.manifest.outputs.name }}
-          EASE_TAG_TOKEN: ${{ secrets.EASE_TAG_TOKEN }}
-        run: |
-          python3 scripts/release-manifest.py tag "$NAME.json" --token-env EASE_TAG_TOKEN --skip "${{ github.repository }}" |
-            tee -a "$GITHUB_STEP_SUMMARY"
-
-      # releases/<name>.json in zynthian-ease (the website's repository), once the secret
-      # EASE_REPO_TOKEN exists (fine-grained, Contents read/write on hjanetzek/zynthian-ease only);
-      # until then the file is copied there by hand
-      - name: Manifest to zynthian-ease
-        env:
-          NAME: ${{ steps.manifest.outputs.name }}
-          EASE_REPO_TOKEN: ${{ secrets.EASE_REPO_TOKEN }}
-        run: |
-          if [ -z "$EASE_REPO_TOKEN" ]; then
-            echo "no EASE_REPO_TOKEN: copy $NAME.json to zynthian-ease's releases/ by hand" | tee -a "$GITHUB_STEP_SUMMARY"
-            exit 0
-          fi
-          path=releases/$NAME.json
-          sha=$(GH_TOKEN=$EASE_REPO_TOKEN gh api "repos/hjanetzek/zynthian-ease/contents/$path" --jq .sha 2>/dev/null || true)
-          base64 -w0 "$NAME.json" > content.b64
-          jq -n --rawfile c content.b64 --arg m "$path: release manifest (nura-builds ${{ github.run_id }})" \
-            --arg sha "$sha" '{message: $m, content: $c} + (if $sha != "" then {sha: $sha} else {} end)' > body.json
-          GH_TOKEN=$EASE_REPO_TOKEN gh api -X PUT "repos/hjanetzek/zynthian-ease/contents/$path" --input body.json --jq .commit.html_url |
-            tee -a "$GITHUB_STEP_SUMMARY"
+          echo "zynthian-ui $REF published: move \`packaged\` to it" | tee -a "$GITHUB_STEP_SUMMARY"
