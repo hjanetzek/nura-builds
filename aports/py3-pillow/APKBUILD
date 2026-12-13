@@ -97,6 +97,12 @@ replaces="py-pillow" # backwards compatiblity
 build() {
 	# zlib resides in lib
 	export CFLAGS="$CFLAGS -O2 -L/lib -flto=auto"
+	# nura-builds: compile serially. With more than one job pybind11's ParallelCompile (setup.py
+	# patches the compiler with it) starts a multiprocessing ThreadPool, which needs a POSIX
+	# semaphore in /dev/shm; pmbootstrap's build chroots in CI don't let the pmos user create one,
+	# and the build stops at build_clib with a bare "error: [Errno 13] Permission denied".
+	# Pillow compiles in seconds either way.
+	export MAX_CONCURRENCY=1
 	gpep517 build-wheel \
 		--wheel-dir .dist \
 		--output-fd 3 3>&1 >&2
