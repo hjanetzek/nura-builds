@@ -45,8 +45,8 @@ the secret the step only says so in the summary.
    packages in a published index are listed. The packages come from the three published
    `APKINDEX.tar.gz` as they are after the builds. The images come from the x86_64 run's
    `image-manifest-x86_64` artifact. The manifest is then uploaded to `ease-manifests`.
-4. **Tags** (below): nura-builds itself with the `GITHUB_TOKEN`, the other owned repositories
-   with `EASE_TAG_TOKEN`.
+4. **Tags** (below): nura-builds itself with the `GITHUB_TOKEN`, the zynthian-ease stack's
+   repositories (`TAGGED` in the script) with `EASE_TAG_TOKEN`.
 5. With `EASE_REPO_TOKEN`: `releases/<name>.json` in zynthian-ease.
 
 Steps 3 to 5 run only when the release succeeded, i.e. every architecture has the new
@@ -139,7 +139,9 @@ zynthian-ui. A failed release gets no manifest and no tags.
 - **`images[].packages`**: the image rootfs' apk database. `scripts/image.sh` writes it next to
   the image as `<target>-<device>.packages.txt` (`name version arch`). All kits of a device
   share it.
-- Third-party sources are recorded but never tagged.
+- Third-party sources are recorded but never tagged; so are our own repositories outside the
+  zynthian-ease stack (`linux`, `mdt`, `teensy-audio`, `circle`, `amyx`, `amyx-bazzline`,
+  `drivenbymoss-rust`, ...): `owned: true` in the manifest, but no tag.
 
 ## Tags
 
@@ -164,11 +166,11 @@ by hand.
 | Secret | In | What | Access |
 |---|---|---|---|
 | (none: `GITHUB_TOKEN`) | nura-builds | the manifest release, the tag in nura-builds | the job's `contents: write` |
-| `EASE_TAG_TOKEN` | nura-builds | tags in the owned source repositories | fine-grained PAT, owner hjanetzek, **Contents: read and write** on exactly these repositories (the owned ones in the manifest of 2026-12-13): `hjanetzek/zynthian-ui`, `hjanetzek/zyncoder`, `hjanetzek/zynthian-webconf`, `hjanetzek/zynthian-packages`, `hjanetzek/uniwidgets`, `hjanetzek/jalv`, `hjanetzek/fm1player-zynthian`, `hjanetzek/amyx`, `hjanetzek/amyx-bazzline`, `hjanetzek/mdt`, `hjanetzek/mdt-lv2`, `hjanetzek/teensy-audio`, `hjanetzek/circle`, `hjanetzek/anton-ctrl`, `hjanetzek/drivenbymoss-rust`, `hjanetzek/linux` |
+| `EASE_TAG_TOKEN` | nura-builds | tags in the zynthian-ease stack's repositories | fine-grained PAT, owner hjanetzek, **Contents: read and write** on exactly these (`TAGGED` in `scripts/release-manifest.py`, the user's choice of 2026-12-13): `hjanetzek/zynthian-ui`, `hjanetzek/zyncoder`, `hjanetzek/zynthian-webconf`, `hjanetzek/zynthian-packages`, `hjanetzek/uniwidgets`, `hjanetzek/jalv`, `hjanetzek/mdt-lv2`, `hjanetzek/anton-ctrl`, `hjanetzek/fm1player-zynthian` |
 | `EASE_REPO_TOKEN` | nura-builds | `releases/<name>.json` in zynthian-ease | fine-grained PAT, **Contents: read and write** on `hjanetzek/zynthian-ease` only |
 
-If a new owned repository shows up in a manifest's `tags`, add it to `EASE_TAG_TOKEN`'s
-repository list. Until then, the run warns for that repository. Repositories on Codeberg
+A repository joins the tagged set by adding it to `TAGGED` (both copies of the script: nura-builds
+and arch-builds) and to `EASE_TAG_TOKEN`'s repository list; without the token, the run warns. Repositories on Codeberg
 (`owned`, but not GitHub) aren't tagged; there are none in the current manifests.
 
 ## arch-builds
