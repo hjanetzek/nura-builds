@@ -41,6 +41,9 @@ The port's essentials from the main branch (formerly nura) of hjanetzek/zynthian
 - directories from the environment instead of `/zynthian/...` (`zynconf/zynthian_paths.py`),
   native libraries from `ZYNTHIAN_LIB_DIR`, user controller drivers without a link in the code
   tree, ZynthianOS paths in snapshots and Organelle patches mapped to this system's;
+- content packs (zynthian-packages) beside a read-only zynthian-data (`ZYNTHIAN_PACKS_DATA_DIR`,
+  `/var/lib/zynthian/zynthian-data`): the engines' system banks, LV2_PATH and the factory
+  snapshots' soundfont paths find them (tomita only for now: the port's 3ef07fd2);
 - `desktop/`: the install script the recipe uses (`install.sh ui`), the launcher
   (`/usr/bin/zynthian`, zynthian's jalv on the PATH), the environment, the UI scale;
 - PipeWire: port aliases kept locally when pipewire-jack refuses them, the main output on the
