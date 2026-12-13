@@ -111,8 +111,9 @@ Builds on `main` are published as releases of this repository (`scripts/publish.
 - **amd64**: the same for x86_64, built weekly (Sunday 05:00 UTC) and when asked for (Actions >
   zynthian > Run workflow, architecture `x86_64`; pushes build aarch64 only): release
   [`x86_64`](../../releases/tag/x86_64) at the same repository URL (apk asks for
-  `<repository>/x86_64/APKINDEX.tar.gz`), and with `images` the QEMU image
-  `zynthian-qemu-amd64.img.zst` in `zynthian-latest`. On x86-64 runners; cache keys
+  `<repository>/x86_64/APKINDEX.tar.gz`), and the QEMU image `zynthian-qemu-amd64.img.zst` (and
+  `.qcow2`) in `zynthian-latest`: built by the weekly run, after each zynthian-ui release and with
+  `images` ([docs/zynthian-qemu.md](docs/zynthian-qemu.md): login, ports, QEMU command line). On x86-64 runners; cache keys
   `packages-zynthian_x86_64-<stage>-...` (`NURA_ARCH`, `DEVICES_x86_64` in the target file).
 
 - **armv7**: zynthian for 32-bit ARM phones (the Samsung Galaxy S III Neo and S5 mini):
