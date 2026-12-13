@@ -65,6 +65,8 @@ one), the publications per architecture (`publish-x86_64`, never cancelled).
 The firewall is postmarketOS' nftables: incoming connections are dropped except SSH and the ports
 of `/etc/nftables.d/`. QEMU's user-network forwards arrive at the guest's address (10.0.2.15), so
 they pass through it. webconf is on 8080, not 80 (Nura's webconf runs as the user).
+No rule opens multi-zynthian's UDP ports or mDNS (5353) yet, on images or devices (the Pi kit
+masks nftables instead): a later recipe item.
 
 ## Session
 
@@ -87,7 +89,8 @@ instead of 99 %) and `nura-builds-repo` (this repository's apk repository: `sudo
   never falls back to that by itself.
 - Audio: `virtio-sound-pci` (QEMU 8.2 or newer) on the host's PipeWire (`-audiodev pipewire`, else
   `pa`); `run_qemu.sh -A hda` uses an emulated Intel HDA (`intel-hda` + `hda-duplex`), for older
-  QEMU (Debian 12 has 7.2); `-A silent` an HDA without host output.
+  QEMU (Debian 12 has 7.2, which also lacks `-audiodev pipewire`: `pa` there, through
+  pipewire-pulse; `run_qemu.sh` detects both); `-A silent` an HDA without host output.
 
 Packages:
 
@@ -101,8 +104,9 @@ Packages:
 
 ## Running it
 
-Easiest: zynthian-ui's `tools/run_qemu.sh` (downloads, unpacks, forwards SSH 2222, webconf 8080,
-websocket 8370, checks the host's QEMU modules and OpenGL). By hand:
+Easiest: zynthian-ui's `tools/run_qemu.sh` (downloads, unpacks, forwards SSH 2222 and webconf 8080,
+checks the host's QEMU modules and OpenGL; it prints webconf's websocket bridge
+`ws://localhost:8080/zynws`: a direct 8370 works only after zynthian-ui's `tools/qemu_setup.sh`). By hand:
 
 ```sh
 curl -LO https://github.com/hjanetzek/nura-builds/releases/download/zynthian-latest/zynthian-qemu-amd64.qcow2
@@ -115,7 +119,7 @@ qemu-system-x86_64 -nodefaults -machine q35 -enable-kvm -cpu host -smp 4 -m 4G \
   -drive file=zynthian-qemu-amd64.qcow2,format=qcow2,if=none,id=disk,discard=unmap \
   -device virtio-blk-pci,drive=disk,bootindex=0 \
   -device virtio-tablet-pci -device virtio-keyboard-pci \
-  -netdev user,id=net,hostfwd=tcp:127.0.0.1:2222-:22,hostfwd=tcp:127.0.0.1:8080-:8080,hostfwd=tcp:127.0.0.1:8370-:8370 \
+  -netdev user,id=net,hostfwd=tcp:127.0.0.1:2222-:22,hostfwd=tcp:127.0.0.1:8080-:8080 \
   -device virtio-net-pci,netdev=net,romfile= \
   -smbios type=1,sku=nura-screen=1280x800 \
   -device virtio-vga-gl,xres=1280,yres=800 -display gtk,gl=on,show-cursor=on \
@@ -124,9 +128,11 @@ qemu-system-x86_64 -nodefaults -machine q35 -enable-kvm -cpu host -smp 4 -m 4G \
 ```
 
 - No host OpenGL: `-device virtio-vga,xres=1280,yres=800 -display gtk,show-cursor=on` (llvmpipe).
-- QEMU older than 8.2 or no PipeWire: `-audiodev pa,id=snd -device intel-hda -device
-  hda-duplex,audiodev=snd`.
-- Then `ssh -p 2222 user@localhost`, webconf at `http://localhost:8080`.
+- QEMU older than 8.2 (Debian 12: 7.2, no `-audiodev pipewire` either) or no PipeWire:
+  `-audiodev pa,id=snd -device intel-hda -device hda-duplex,audiodev=snd`.
+- Then `ssh -p 2222 user@localhost`, webconf at `http://localhost:8080`, the UI's websocket
+  through webconf's bridge `ws://localhost:8080/zynws` (8370 itself listens on 127.0.0.1 in the
+  guest and the firewall drops it).
 - The qcow2 is the disk itself: copy it first to keep a pristine one, or start from an overlay
   (`qemu-img create -f qcow2 -b zynthian-qemu-amd64.qcow2 -F qcow2 vm.qcow2`).
 
