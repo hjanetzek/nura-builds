@@ -105,6 +105,14 @@ def main():
         pkgrel = "0"
     s = re.sub(r"^pkgver=.*$", f"pkgver={version}", s, count=1, flags=re.M)
     s = re.sub(r"^pkgrel=.*$", f"pkgrel={pkgrel}", s, count=1, flags=re.M)
+    # Circle (recipes up to r121, mdt 75ca142): the Linux build doesn't use it since mdt 848ac000;
+    # its variable, source, checksum and prepare() lines go (idempotent)
+    s = re.sub(r"^_circle=.*\n", "", s, flags=re.M)
+    s = re.sub(r"^\s*circle-\$_circle\.tar\.gz::.*\n", "", s, flags=re.M)
+    s = re.sub(r'^\s*mkdir -p "\$builddir"/circle-stdlib/libs\n', "", s, flags=re.M)
+    s = re.sub(r'^\s*mv "\$srcdir"/circle-\$_circle .*\n', "", s, flags=re.M)
+    s = s.replace("for d in teensy-audio arduino_midi_library circle-stdlib; do",
+                  "for d in teensy-audio arduino_midi_library; do")
     for name, val in (("_mdt", sha), ("_teensy", sub["teensy-audio"]),
                       ("_amidi", sub["arduino_midi_library"])):
         s, n = re.subn(rf"^{name}=.*$", f"{name}={val}", s, count=1, flags=re.M)
