@@ -136,7 +136,10 @@ jobs:
         run: sudo apt-get install -y -qq mtools >/dev/null
       - name: qemu-img (the QEMU VM's qcow2, IMAGE_QCOW2 in scripts/image.sh)
         if: startsWith(matrix.device, 'qemu-')
-        run: sudo apt-get install -y -qq qemu-utils >/dev/null || echo "::warning::no qemu-utils, no qcow2"
+        run: |
+          # the runner's package lists are stale: without an update the install fails (run 49130843065)
+          { sudo apt-get update -qq && sudo apt-get install -y -qq qemu-utils >/dev/null; } ||
+            echo "::warning::no qemu-utils, no qcow2"
       - name: Image for ${{ matrix.device }}
         env:
           DEVICE: ${{ matrix.device }}
