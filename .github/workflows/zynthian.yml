@@ -17,6 +17,8 @@ on:
       arch: { description: "architecture", type: choice, options: [aarch64, x86_64, armv7], default: aarch64 }
       zynthian-ui-ref: { description: "zynthian-ui branch", default: main }
       zyncoder-ref: { description: "zyncoder branch", default: nura }
+      # zynthian-release.yml: the other checkouts at the release's commits (targets/zynthian.sh REPOS)
+      refs: { description: "more refs, NAME_REF=<branch or SHA> words (e.g. ZYNTHIAN_WEBCONF_REF=...)", default: "" }
       images: { description: "build the device images", type: boolean, default: false }
       devices: { description: "image devices as JSON (empty: IMAGE_DEVICES of the target, the Pi with V4 and V5)", default: "" }
       release: { description: "also as a dated release (zynthian-<date>-<run>)", type: boolean, default: false }
@@ -48,12 +50,16 @@ jobs:
           ARCH: ${{ inputs.arch || (github.event.schedule == '0 5 * * 0' && 'x86_64') || (github.event.schedule == '0 9 * * 0' && 'armv7') || 'aarch64' }}
           UI_REF: ${{ inputs.zynthian-ui-ref || 'main' }}
           ZC_REF: ${{ inputs.zyncoder-ref || 'nura' }}
+          MORE_REFS: ${{ inputs.refs || '' }}
           # images: asked for, or the weekly x86_64 run (the QEMU image with the week's packages)
           IMAGES: ${{ inputs.images || github.event.schedule == '0 5 * * 0' }}
         run: |
+          for w in $MORE_REFS; do
+            [[ $w =~ ^[A-Z0-9_]+_REF=[A-Za-z0-9._/-]+$ ]] || { echo "refs: '$w' isn't NAME_REF=value"; exit 1; }
+          done
           {
             echo "arch=$ARCH"
-            echo "refs=ZYNTHIAN_UI_REF=$UI_REF ZYNCODER_REF=$ZC_REF"
+            echo "refs=ZYNTHIAN_UI_REF=$UI_REF ZYNCODER_REF=$ZC_REF${MORE_REFS:+ $MORE_REFS}"
             echo "images=$IMAGES"
           } >> "$GITHUB_OUTPUT"
 
@@ -110,6 +116,39 @@ jobs:
           fi
           # shellcheck disable=SC2046 # the image files, if any
           scripts/publish.sh zynthian new -- $(ls images/*.img.zst images/*.qcow2 2>/dev/null)
+      # The images' manifest (docs/release-manifest.md): build-manifest-<arch>.json in the image
+      # release (the components from this checkout's recipes and the build's checkouts, the
+      # packages as published now, the images with their package lists); the images' part also as
+      # the artifact image-manifest-<arch> (zynthian-release.yml's release manifest). Uploaded
+      # beside the images: the release's notes stay.
+      - name: Image manifest
+        id: manifest
+        if: needs.arch.outputs.images == 'true'
+        # the packages and images are published already: a failed manifest only warns (and
+        # zynthian-release.yml's manifest goes without the images)
+        continue-on-error: true
+        env:
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          ls images/*.img.zst >/dev/null 2>&1 || { echo "no images, no manifest"; exit 0; }
+          # shellcheck disable=SC2046 # the image files
+          python3 scripts/release-manifest.py images --arch "$NURA_ARCH" \
+            $(ls images/*.img.zst images/*.qcow2 2>/dev/null) > "images-$NURA_ARCH.json"
+          gh release download "$NURA_ARCH" -p APKINDEX.tar.gz -D idx
+          sources=
+          [ ! -f new/sources.txt ] || sources="--sources new/sources.txt"
+          # shellcheck disable=SC2086 # an option or nothing
+          python3 scripts/release-manifest.py generate --target zynthian $sources \
+            --index "$NURA_ARCH=idx/APKINDEX.tar.gz" --images "images-$NURA_ARCH.json" \
+            --run "$RUN" -o "build-manifest-$NURA_ARCH.json"
+          gh release upload "$NURA_IMAGE_TAG" "build-manifest-$NURA_ARCH.json" --clobber
+          echo "file=build-manifest-$NURA_ARCH.json" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v7
+        if: steps.manifest.outputs.file != ''
+        with:
+          name: image-manifest-${{ needs.arch.outputs.arch }}
+          path: images-${{ needs.arch.outputs.arch }}.json
+          retention-days: 7
       - name: Dated release
         if: inputs.release && inputs.images
         env:
@@ -121,3 +160,4 @@ jobs:
             || gh release create "$tag" --prerelease --title "zynthian $(date +%Y-%m-%d)" \
                  --notes "zynthian (Qt UI) for Nura ($NURA_ARCH), built from zynthian-ui $UI_REF, zyncoder $ZC_REF"
           gh release upload "$tag" images/*.img.zst --clobber
+          [ ! -f "build-manifest-$NURA_ARCH.json" ] || gh release upload "$tag" "build-manifest-$NURA_ARCH.json" --clobber

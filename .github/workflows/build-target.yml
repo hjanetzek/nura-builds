@@ -152,6 +152,7 @@ jobs:
           path: |
             /home/runner/nura-out/${{ inputs.target }}-${{ matrix.device }}*.img.zst
             /home/runner/nura-out/${{ inputs.target }}-${{ matrix.device }}*.qcow2
+            /home/runner/nura-out/${{ inputs.target }}-${{ matrix.device }}.packages.txt
           retention-days: 7
           compression-level: 0
       - name: Build log

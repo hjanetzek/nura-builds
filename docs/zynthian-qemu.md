@@ -14,6 +14,7 @@ Release [`zynthian-latest`](https://github.com/hjanetzek/nura-builds/releases/ta
 |---|---|
 | `zynthian-qemu-amd64.img.zst` | raw disk image, zstd (`zstd -d`); about 1.05 GB (1 054 667 760 bytes, the build of 2026-11-08) |
 | `zynthian-qemu-amd64.qcow2` | the same disk as compressed qcow2 (zstd clusters, QEMU 5.1 or newer), virtual size 8 GB: boots in place, no unpacking. Since 2026-12-13; left out if 2 GiB or more (GitHub's limit per file) or if `qemu-img` failed |
+| `build-manifest-x86_64.json` | what the image was built from: the components' commits, the published packages, the images' sizes, sha256 and package lists ([release-manifest.md](release-manifest.md)); since 2026-12-13 |
 
 URL: `https://github.com/hjanetzek/nura-builds/releases/download/zynthian-latest/<file>`.
 Replaced in place by each build (`scripts/publish.sh`): the new file is uploaded under a temporary

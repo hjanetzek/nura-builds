@@ -14,8 +14,10 @@ if ! command -v pmbootstrap >/dev/null; then
 	export PATH="$HOME/.local/bin:$PATH"
 fi
 
-# Source repositories
-mkdir -p "$NURA_SRC"
+# Source repositories; what was checked out in $NURA_OUT/sources.txt ("name url ref commit", for the
+# release manifest: collect-new.sh puts it into the build's artifact, docs/release-manifest.md)
+mkdir -p "$NURA_SRC" "$NURA_OUT"
+: > "$NURA_OUT/sources.txt"
 echo "$REPOS" | while read -r name url branch recipes; do
 	[ -n "$name" ] || continue
 	var=$(echo "$name" | tr 'a-z-' 'A-Z_')_REF
@@ -39,6 +41,7 @@ echo "$REPOS" | while read -r name url branch recipes; do
 		git clone -q --depth 1 --branch "$ref" "$url" "$NURA_SRC/$name"
 	fi
 	echo "$name: $(git -C "$NURA_SRC/$name" log -1 --format='%h %s')"
+	echo "$name $url $ref $(git -C "$NURA_SRC/$name" rev-parse HEAD)" >> "$NURA_OUT/sources.txt"
 done
 
 # Recipes of other repositories that don't list the architecture yet (ADD_ARCH_<arch> in the

@@ -32,6 +32,20 @@ pmb install --password "${NURA_PASSWORD:-${IMAGE_PASSWORD:-147147}}" ${add:+--ad
 img="$NURA_WORK/chroot_native/home/pmos/rootfs/$device.img"
 [ -f "$img" ] || { echo "no image at $img" >&2; exit 1; }
 mkdir -p "$NURA_OUT"
+# The packages in the image (its rootfs' apk database, which pmbootstrap leaves in
+# chroot_rootfs_<device>): "name version arch" per line, $NURA_OUT/<target>-<device>.packages.txt,
+# for the release manifest (scripts/release-manifest.py images, docs/release-manifest.md); one
+# list for all kits of a device (the same rootfs)
+installed="$NURA_WORK/chroot_rootfs_$device/usr/lib/apk/db/installed"
+sudo test -f "$installed" || installed="$NURA_WORK/chroot_rootfs_$device/lib/apk/db/installed"
+if sudo test -f "$installed"; then
+	sudo cat "$installed" | awk '/^P:/ { p = substr($0, 3) } /^V:/ { v = substr($0, 3) } /^A:/ { a = substr($0, 3) }
+		/^$/ { if (p != "") print p, v, a; p = "" } END { if (p != "") print p, v, a }' |
+		sort > "$NURA_OUT/$TARGET-$device.packages.txt"
+	echo "$(wc -l < "$NURA_OUT/$TARGET-$device.packages.txt") packages in the image"
+else
+	echo "image.sh: no apk database in the rootfs ($installed), no package list" >&2
+fi
 eval "kits=\${IMAGE_KITS_$(echo "$device" | tr - _):-}"
 # shellcheck disable=SC2154 # set by eval
 if [ -z "$kits" ]; then
