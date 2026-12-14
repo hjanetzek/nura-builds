@@ -44,7 +44,8 @@ repositories (`EASE_TAG_TOKEN`, `EASE_REPO_TOKEN` here; neither is used any more
    `images` per architecture). It is checked strictly (names, SHAs, architectures), and an
    invalid one fails the run.
 2. **The recipes** (`scripts/recipe-move.py`, "Recipe moves" below): every recipe-pinned
-   component (uniwidgets, zynthian-jalv, fm1player-lv2, edrumsynth-lv2, mdt-va-lv2, anton-ctrl)
+   component (uniwidgets, zynthian-jalv, fm1player-lv2, edrumsynth-lv2, mdt-va-lv2, anton-ctrl,
+   drivenbymoss)
    whose recipe is at another commit is moved to the requested one, one commit per recipe
    (`<pkg> <version>: <repo> commit <sha> (ease-release <key>)`). A real run pushes the commits
    to `main` (retried from a fresh `main` when it moved meanwhile). A dry run pushes them to the
@@ -113,6 +114,7 @@ left alone.
   | fm1player-lv2 | git-date + pins | `_commit`, `pkgver` `0.2.2_git<date>`, and the firmware archives: the `_fm1vst`, `_zen1`, ... variables follow `firmware-sources.txt` at the new commit. A firmware repository added or removed there fails: edit the recipe by hand |
   | edrumsynth-lv2 | release | `_commit`, `pkgver` from `lxrdrums/CMakeLists.txt`'s `project(... VERSION x.y.z)` |
   | mdt-va-lv2 | git-date | `_commit`, `pkgver` `<va/CMakeLists.txt's version>_git<date>` |
+  | drivenbymoss | p-time | `_commit`, `pkgver` `<Cargo.toml's version>_p<commit date-time, YYYYMMDDhhmmss>` (also drivenbymoss-release.yml's move) |
   | anton-ctrl | tool | `scripts/anton-ctrl-recipe.py --release` (arch-builds: `tools/anton-ctrl-recipe.sh --if-newer`): the whole recipe from anton-ctrl's own packaging, `<pkgver>_git<commit time>` |
 
   The date is the commit's committer date in UTC. A new `pkgver` starts at `pkgrel` 0
