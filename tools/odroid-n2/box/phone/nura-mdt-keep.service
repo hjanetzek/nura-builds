@@ -1,0 +1,15 @@
+# Box mode: keeps MDT's outputs connected to the NetJACK2 slave's first playback pair (the N2's
+# OUT1/2); the slave drops them whenever its master goes away and comes back.
+[Unit]
+Description=Keep MDT's outputs on the NetJACK2 slave's playback ports (nura box)
+After=nura-jackd-net.service
+BindsTo=nura-jackd-net.service
+PartOf=nura-box.target
+
+[Service]
+User=jeff
+Group=jeff
+Environment=HOME=/home/jeff JACK_NO_START_SERVER=1
+ExecStart=/usr/bin/nura-jack-keep microdexed-touch:out_l=system:playback_1 microdexed-touch:out_r=system:playback_2
+Restart=always
+RestartSec=2

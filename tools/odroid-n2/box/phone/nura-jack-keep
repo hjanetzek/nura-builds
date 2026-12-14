@@ -1,0 +1,32 @@
+#!/usr/bin/env python3
+# nura-jack-keep SRC=DST ...: keeps these JACK connections, checked once a second, as long as both
+# ports exist (docs/odroid-n2-netjack2.md). On the phone: MDT's outputs to the NetJACK2 slave's
+# playback ports, which lose their connections whenever the slave's driver restarts (the N2's
+# jackd restarted or the N2 rebooted); MDT's own auto-connect only connects once. An inactive
+# client: no part in the audio cycle. JACK-Client (jack.py, _jack.py) from /usr/lib/nura-box.
+import sys, time
+sys.path.insert(0, "/usr/lib/nura-box")
+import jack
+pairs = [a.split("=", 1) for a in sys.argv[1:]]
+c = None
+while True:
+    try:
+        if c is None:
+            c = jack.Client("jack-keep", no_start_server=True)
+            print("connected to JACK", flush=True)
+        names = {p.name for p in c.get_ports()}
+        for s, d in pairs:
+            if s in names and d in names and d not in {q.name for q in c.get_all_connections(s)}:
+                try:
+                    c.connect(s, d); print("connected", s, "->", d, flush=True)
+                except jack.JackErrorCode as e:
+                    print("failed", s, "->", d, e, flush=True)
+    except (jack.JackError, jack.JackOpenError) as e:
+        print("JACK:", e, flush=True)
+        try:
+            if c is not None: c.close()
+        except Exception:
+            pass
+        c = None
+        time.sleep(2)
+    time.sleep(1)

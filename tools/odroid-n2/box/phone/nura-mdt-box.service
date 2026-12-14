@@ -1,6 +1,8 @@
 # Box mode: MicroDexed-touch on the panel (DRM, no compositor), a JACK client of the NetJACK2
 # slave: its audio to the N2's CS42448, MIDI from the N2's keyboards (JACK MIDI, auto-connected).
-# Starts once the slave has its ports from the master (its auto-connect looks at the start).
+# Needs an mdt whose --jack-connect auto also takes playback ports that appear later (mdt
+# branch jack-late): the slave has them only while it has a master, and makes them anew when the
+# master comes back (e.g. the N2 rebooted).
 # MDT_BIN in /etc/default/nura-box runs another build of mdt through the package's wrapper.
 [Unit]
 Description=MicroDexed-touch on the NetJACK2 slave (nura box)
@@ -16,7 +18,6 @@ LimitRTPRIO=95
 LimitMEMLOCK=infinity
 Environment=HOME=/home/jeff JACK_NO_START_SERVER=1
 EnvironmentFile=-/etc/default/nura-box
-ExecStartPre=/usr/bin/nura-jack-wait-port ^system:playback_1$$ 120
 ExecStart=/usr/bin/microdexed-touch --display drm --rotate 90 --touch auto --audio-driver jack --jack-connect auto --jack-midi-connect auto
 Restart=on-failure
 RestartSec=3

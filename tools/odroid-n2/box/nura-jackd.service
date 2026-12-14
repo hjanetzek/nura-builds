@@ -16,6 +16,8 @@ Environment=HOME=/home/jeff JACK_NO_AUDIO_RESERVATION=1
 ExecStart=/usr/sbin/jackd -R -P 80 -t 2000 -I netmanager -d alsa --playback=hw:ODROIDN2,0 --capture=hw:ODROIDN2,3 --rate=48000 --period=64 --nperiods=2 --outchannels=8 --inchannels=6
 Restart=on-failure
 RestartSec=2
+# with a NetJACK2 slave connected it takes over 90 s to stop on SIGTERM
+TimeoutStopSec=5
 
 [Install]
 WantedBy=multi-user.target

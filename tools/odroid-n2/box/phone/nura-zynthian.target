@@ -3,6 +3,6 @@
 [Unit]
 Description=nura zynthian mode: zynthian on the phone's audio
 Requires=multi-user.target nura-jackd-alsa.service nura-zynthian-user.service tinydm.service
-Conflicts=nura-jackd-net.service nura-mdt-box.service nura-box-quiet.service nura-box.target
+Conflicts=nura-jackd-net.service nura-mdt-box.service nura-mdt-keep.service nura-box-quiet.service nura-box.target
 After=multi-user.target
 AllowIsolate=yes
