@@ -6,8 +6,10 @@
 #
 # Built from a fixed commit of https://github.com/hjanetzek/drivenbymoss-rust (the recipe there,
 # nura/drivenbymoss, adapted to the tarball), in nura-builds' plugins set: rebuilt only when this
-# recipe changes, not in every zynthian run. New versions: _commit and pkgver (a _p<date-time>
-# above the last one: the zynthian runs published timestamp versions 26.1.0_p2026111...).
+# recipe changes, not in every zynthian run. New versions: automatic via drivenbymoss-release
+# (.github/workflows/drivenbymoss-release.yml, dispatched by drivenbymoss-rust's CI after its tests
+# pass on main; scripts/recipe-move.py): _commit, pkgver 26.1.0_p<the commit's time, UTC> (the
+# base from drivenbymoss-rust's Cargo.toml; the zynthian runs published such versions), checksum.
 # A local checkout: pmbootstrap build --src=/path/to/drivenbymoss-rust drivenbymoss.
 # prepare() fetches the crates of Cargo.lock (network).
 pkgname=drivenbymoss

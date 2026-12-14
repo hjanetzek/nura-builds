@@ -84,6 +84,15 @@ Devices:
   `ease-manifests` and back to zynthian-ease, which tags `ease-YYYY-MM-DD[-N]`. zynthian-ui `main`
   pushes (`zynthian-release.yml`) are built and published, but aren't releases. Release channels:
   [docs/release-channels.md](docs/release-channels.md) (a design, not decided).
+- **Builds dispatched by the sources' CI**: after their tests pass on a push, anton-ctrl
+  (`anton-ctrl-release.yml`, `anton-ctrl-testing.yml`), mdt (`mdt-release.yml`, `mdt-testing.yml`)
+  and drivenbymoss-rust (`drivenbymoss-release.yml`: main's commit moves
+  `aports/engines/drivenbymoss` by `scripts/recipe-move.py`, then `sets.yml` builds and publishes
+  it; a commit the recipe is at or past builds nothing) send `repository_dispatch` with the commit
+  (`{"ref": "<SHA>"}`) and watch the run here by its title (`<event> <SHA>`). Their token (a
+  fine-grained PAT on hjanetzek/nura-builds: Contents read/write, Actions read) lives in the
+  source repository (drivenbymoss-rust: `NURA_DISPATCH_TOKEN`). By hand: `gh workflow run <file>
+  -f ref=<SHA>`.
 - **Checks** (`update-check.yml`, Mondays): newer upstream versions of the recipes
   (`scripts/check-updates.py`, settings in `updates.conf`) as one issue per recipe (label
   `update`, with the steps for an agent), and published packages whose shared libraries
