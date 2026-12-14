@@ -2,7 +2,8 @@
 # (nura-mode zynthian)
 [Unit]
 Description=nura zynthian mode: zynthian on the phone's audio
-Requires=multi-user.target nura-jackd-alsa.service nura-zynthian-user.service tinydm.service
+Wants=multi-user.target nura-jackd-alsa.service nura-zynthian-user.service tinydm.service
 Conflicts=nura-jackd-net.service nura-mdt-box.service nura-mdt-keep.service nura-box-quiet.service nura-box.target
 After=multi-user.target
+# Wants, not Requires: a unit restarting (e.g. MDT) mustn't stop the mode
 AllowIsolate=yes

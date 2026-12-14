@@ -2,7 +2,8 @@
 # (nura-mode box; docs/odroid-n2-netjack2.md)
 [Unit]
 Description=nura box mode: MDT through the ODROID N2
-Requires=multi-user.target nura-box-quiet.service nura-jackd-net.service nura-mdt-box.service nura-mdt-keep.service
+Wants=multi-user.target nura-box-quiet.service nura-jackd-net.service nura-mdt-box.service nura-mdt-keep.service
 Conflicts=tinydm.service nura-jackd-alsa.service nura-zynthian-user.service nura-zynthian.target
 After=multi-user.target
+# Wants, not Requires: a unit restarting (e.g. MDT) mustn't stop the mode
 AllowIsolate=yes
