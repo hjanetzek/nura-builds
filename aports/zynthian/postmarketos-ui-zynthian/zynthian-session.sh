@@ -59,6 +59,10 @@ zynthian_device_defaults() {
 # only socket-activated and WirePlumber has not set up a sink yet, so wait (up to 10 s) until
 # there is a default sink, or zynthian's audio outputs have nothing to connect to.
 zynthian_wait_for_audio() {
+	# JACK only (jack2's jackd instead of pipewire-jack, e.g. the Pixel 3's nura-zynthian.target
+	# starts it before this session): nothing to wait for
+	command -v wpctl >/dev/null 2>&1 || return 0
+	pgrep -x jackd >/dev/null 2>&1 && return 0
 	i=0
 	while [ "$i" -lt 100 ]; do
 		wpctl inspect @DEFAULT_AUDIO_SINK@ >/dev/null 2>&1 && return 0

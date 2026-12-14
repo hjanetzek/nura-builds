@@ -1,7 +1,7 @@
 # Kiosk UI for postmarketOS/Nura: boots straight into zynthian (cage, XWayland, PipeWire).
 pkgname=postmarketos-ui-zynthian
 pkgver=1
-pkgrel=33
+pkgrel=34
 pkgdesc="zynthian synthesizer platform as a kiosk (Wayland, cage)"
 arch="noarch"
 url="https://github.com/zynthian/zynthian-ui"
@@ -29,7 +29,6 @@ depends="
 	jalv
 	jq
 	linuxsampler
-	pipewire-tools
 	postmarketos-base-ui-cage
 	setbfree
 	sfizz
@@ -50,8 +49,9 @@ _pmb_groups="audio seat"
 # JACK: PipeWire's pipewire-jack by default (pmbootstrap installs it with the UI), but not a hard
 # dependency, so a device can run jack2 instead (it conflicts with pipewire-jack: both provide
 # libjack; zynthian-ui only needs so:libjack.so.0), e.g. the Pixel 3 as the ODROID N2's NetJACK2
-# slave (nura-builds docs/odroid-n2-netjack2.md): apk add jack '!pipewire-jack'
-_pmb_recommends="pipewire-jack"
+# slave (nura-builds docs/odroid-n2-netjack2.md): apk add jack '!pipewire-jack'. pipewire-tools
+# likewise: the session uses wpctl/pw-metadata only when PipeWire runs (|| true without it).
+_pmb_recommends="pipewire-jack pipewire-tools"
 source="
 	zynthian.sh
 	zynthian-session.sh
@@ -129,7 +129,7 @@ _niri() {
 
 sha512sums="
 b6294f83ce1ae33c841eddd855f73bb70335b1bac342c50a6a518c5543e15cf01e48697275fd85ff85b9c39983b60ef24263b94d594d325c0301a2d4fc6b9ce6  zynthian.sh
-f9bf0fc74b75ac2b326eda667f4e2efa978e61271f6a1c6d33d283c16e1756f14a37734b7d5d054ebf538a2a4054146f604d4b890d80bdf036029ffdbe197f64  zynthian-session.sh
+b278f1b5d041de5bbbedc64b22e0195100cf6ccfd2f8db3c182ddd10c9782475b9e912d092377115c69a10ecae895be20f3c5f24ee720cceb202a1ac99604496  zynthian-session.sh
 ca01c19bf1cf344c50c6a3fae9a0ad6fcb0f49aa9fd43397178058de637cf862671774c3689198d0b78a3614da95c4ceca0565da5b64493c4e0633d99f70cbb3  zynthian-firstrun
 3811a11589962486ae483242dcb457f4cd32fb278598036ff869c74a0b2f75688f2b4ab6feacb27b0c0933ecd7ce2edd88211d3a618bbe647049e81874417fdf  zynthian-firstrun.service
 168e2ea16d59e6ae00a9275f8704cea54bf62e0c24342d8f3b2a78c88b9401944a268ec427315efaa15b13838cac9594aa3d2e30b9f07fc55bad3e5da8b03487  zynthian-webconf-firstrun.conf
