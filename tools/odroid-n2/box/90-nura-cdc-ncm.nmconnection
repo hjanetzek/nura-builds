@@ -1,0 +1,18 @@
+# The phone's USB network (CDC-NCM, its DHCP gives 172.16.42.2): only the link, no default route
+# and no DNS from it, so the N2's own network (Ethernet) stays as it is (docs/odroid-n2-netjack2.md).
+[connection]
+id=nura-phone-usb
+type=ethernet
+autoconnect=true
+autoconnect-priority=10
+
+[match]
+driver=cdc_ncm
+
+[ipv4]
+method=auto
+never-default=true
+ignore-auto-dns=true
+
+[ipv6]
+method=link-local

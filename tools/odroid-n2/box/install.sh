@@ -11,6 +11,8 @@ sudo install -m644 "$site/jack.py" "$site/_jack.py" /usr/lib/nura-box/
 sudo install -m755 nura-netjack-autoconnect /usr/bin/
 sudo install -m644 nura-jackd.service nura-a2jmidid.service nura-netjack-autoconnect.service /etc/systemd/system/
 sudo install -m644 90-nura-cdc-ncm.rules /etc/udev/rules.d/
+sudo install -m600 90-nura-cdc-ncm.nmconnection /etc/NetworkManager/system-connections/
+sudo nmcli connection reload 2>/dev/null || true
 # the mixer: the CS42448 on TDM-B both ways (alsa-restore loads it at boot)
 for a in "TDMOUT_B SRC SEL:IN 0" "TDMIN_B SRC SEL:IN 1" "TODDR_A SRC SEL:IN 1"; do
 	amixer -q -c ODROIDN2 sset "${a%%:*}" "${a#*:}"
