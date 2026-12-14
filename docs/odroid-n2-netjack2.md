@@ -11,6 +11,32 @@ State 2026-12-12: the link runs at 128 frames (2.67 ms) with network latency 1: 
 gap or an xrun, round trip phone -> N2 -> phone 8.0 ms (digital); phone -> CS42448 output about
 9.6 ms (8.3 to 10.9 ms, see below).
 
+## As services (the box boots by itself)
+
+`tools/odroid-n2/box/` (2026-12-12/14; install.sh on each device):
+- **N2**: `nura-jackd` (jack2 on the CS42448, 64 frames, `-I netmanager`, TimeoutStopSec=5:
+  with a slave connected it took over 90 s on SIGTERM), `nura-a2jmidid` (RT; TimeoutStopSec=3,
+  it took 68 s to stop), `nura-netjack-autoconnect` (an inactive JACK client, once a second: every
+  slave's `from_slave_K` -> `system:playback_K`, `system:capture_J` -> `to_slave_J`, hardware
+  keyboards -> `midi_to_slave_1`; so a slave or keyboard coming back is wired again); a2jmidid and
+  the auto-connect BindsTo and PartOf nura-jackd; a udev rule for cdc_ncm's tx timer; the mixer via
+  `alsactl store`; linger. The kernel r9 has the first-start capture fix.
+- **Pixel 3**, JACK only: jack2 from apk instead of pipewire-jack (postmarketos-ui-zynthian r30
+  and r34 only recommend pipewire-jack and pipewire-tools), PipeWire and WirePlumber masked for
+  all users. Two modes, `nura-mode box|zynthian [--boot]` (isolate, `--boot`: the default):
+  `nura-box.target` (`nura-box-quiet`: zynthian-webconf off, its audioplayer was a non-RT client
+  in the slave's 64-frame graph and the N2 lost the slave over and over; `nura-jackd-net`;
+  `nura-mdt-box`: MDT with `MDT_BIN` from /etc/default/nura-box; `nura-mdt-keep`: keeps MDT's
+  outputs on playback_1/2) and `nura-zynthian.target` (`nura-jackd-alsa` on the phone's audio,
+  UCM HiFi/Speaker1, then tinydm's zynthian session and webconf; not tested by ear yet). The
+  targets Want their units (Requires stopped the mode when MDT restarted) and conflict.
+- **When the master goes away and comes back** (the N2 rebooted), the slave registers its ports
+  anew and their connections are gone: MDT's MIDI reconnected, its audio didn't (MDT connected
+  once, at start). mdt branch `jack-late` (355bc68a, the multicore-plugins session): `--jack-connect
+  auto` watches port registrations for MDT's whole run; tested with the N2's jackd restarted and
+  no keeper: "Physical playback ports appeared", out_l/out_r connected again. The keeper stays as a
+  safety net until a release has it.
+
 ## The link: CDC-NCM
 
 - The Pixel 3 already offers CDC-NCM as its pmOS USB network (configfs gadget `g1`, function
