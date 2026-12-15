@@ -14,7 +14,7 @@ site=$(ls -d "$venv"/lib/python3*/site-packages)
 sudo install -d /usr/lib/nura-box
 sudo install -m644 "$site/jack.py" "$site/_jack.py" /usr/lib/nura-box/
 sudo install -m644 nura-jackd-net.service nura-mdt-box.service nura-jackd-alsa.service \
-	nura-box-quiet.service nura-zynthian-user.service nura-mdt-keep.service nura-box.target nura-zynthian.target \
+	nura-box-quiet.service nura-zynthian-user.service nura-mdt-keep.service nura-box.target nura-box-zynthian.target nura-zynthian.target \
 	/etc/systemd/system/
 sudo install -m755 nura-mode nura-jack-wait-port nura-jack-keep /usr/bin/
 sudo loginctl enable-linger "$(id -un)"	# else logind deletes jackd's /dev/shm files at logout

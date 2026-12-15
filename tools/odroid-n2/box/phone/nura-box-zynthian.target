@@ -1,0 +1,11 @@
+# The phone as zynthian box: zynthian (the kiosk session through tinydm) as a JACK client of the
+# NetJACK2 slave, its audio to the ODROID N2's CS42448, MIDI from the N2's keyboards
+# (nura-mode box-zynthian; docs/odroid-n2-netjack2.md). zynthian-webconf stays off (its
+# audioplayer held the slave's graph up in box mode).
+[Unit]
+Description=nura zynthian box mode: zynthian through the ODROID N2
+Wants=multi-user.target nura-box-quiet.service nura-jackd-net.service tinydm.service
+Conflicts=nura-mdt-box.service nura-mdt-keep.service nura-jackd-alsa.service nura-zynthian-user.service nura-box.target nura-zynthian.target
+After=multi-user.target
+# Wants, not Requires: a unit restarting mustn't stop the mode
+AllowIsolate=yes

@@ -1,0 +1,8 @@
+# The phone's USB network (CDC-NCM) with a name postmarketOS' firewall knows: its nftables rules
+# accept USB networks by "usb*". systemd 263 names it by its USB path (enu1u3), which the firewall
+# dropped (the NetJACK2 slave never reached the netmanager; ping still went through).
+[Match]
+Driver=cdc_ncm
+
+[Link]
+Name=usbphone0
