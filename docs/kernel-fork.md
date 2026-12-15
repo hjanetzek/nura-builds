@@ -115,6 +115,11 @@ holds.
 
 ## A new kernel release
 
+The fork's CI strand checks this weekly: `rebase-check.yml` (hjanetzek/linux, branch `nura-ci`,
+`nura-ci/README.md`) rebases each device branch onto the newest stable of its series and the next
+mainline release, builds it if the rebase is clean, and comments the result on the device's draft PR.
+The actual move to a new release is done by hand:
+
 ```sh
 cd ~/bastel/github/linux-msm8226-next
 git fetch stable tag v7.3.7                       # or the new series' tag

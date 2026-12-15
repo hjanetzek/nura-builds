@@ -231,7 +231,8 @@ As of 2026-12-03:
 - **Zrythm**: no CI builds since 2026-11-30, its packages dropped from the releases.
 - **Samsung Galaxy S III Neo**: the test device for zynthian and MicroDexed-touch on armv7.
   Mainline 7.3.6 (the msm8226-mainline stack rebased, plus our patches up to 0044), CPU throttling
-  from 75 °C and a battery thermal zone; `s3ve3g-kernel-watch.yml` tries each new kernel.org release.
+  from 75 °C and a battery thermal zone; built from the kernel fork (`linux-samsung-s3ve3g-7.3.6`,
+  `docs/kernel-fork.md`), whose weekly `rebase-check.yml` tries new kernel releases.
 - **Samsung Galaxy S5 mini**: merged into main on 2026-12-03 (branch `kminilte`): mainline 7.3.6 with
   most of the hardware working, the MicroDexed-touch session at 128 frames; local builds only.
 - **Raspberry Pi 4** (V4 kit): runs from these packages; **ODROID N2**: packages only.

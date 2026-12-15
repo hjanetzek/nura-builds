@@ -87,7 +87,7 @@ the target file:
 | `plugin.yml` (exists) | single recipes on `plugin-*` / `pkg-*` branches, built on the release instead of the cache | push | no (artifacts) |
 | `zynthian.yml`, `zrythm.yml` | the project's packages from its checkouts (with its own libraries, category 3), optionally images | by hand, weekly, from the project's repository (below) | yes, merged |
 | `kernels.yml` (device matrix) or one workflow per device | kernel and device package | push to the device branch, by hand | yes (same release) |
-| `kernel-watch.yml` (exists for s3ve3g on `s3ve3g-kernel-next`) | our patches on new kernel.org releases | weekly | no; an issue when it breaks |
+| the kernel fork's `rebase-check.yml` (hjanetzek/linux, branch `nura-ci`; replaced s3ve3g-kernel-watch.yml on 2026-12-15) | every fork device branch rebased onto its series' newest stable and the next mainline release, built if clean | weekly | no; a comment on the device's draft PR |
 | `update-check.yml` (new, E) | – | weekly | issues |
 
 - From the project repositories: a short workflow in zynthian-ui or zrythm sends a
