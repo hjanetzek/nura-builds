@@ -67,6 +67,11 @@ Wi-Fi, and a stalling sync slave holds up all of the master's slaves. Not tried:
 over USB (the Pixel), PipeWire as master (`module-netjack2-manager`). The Duet's driver is stopped
 again (zynthian back on its speaker). Decision (the user): no NetJACK2 over Wi-Fi; both firewall
 rules removed again (kept in tools/odroid-n2/box/ for a wired LAN slave, e.g. over Ethernet).
+PipeWire's driver over USB on the Pixel (for its per-client quantum and relinking to the internal
+audio without restarting clients) was dropped before measuring (the user: not if PipeWire needs a
+higher latency): in sync mode the N2 needs the slave's packet back in the same cycle, so the
+network-latency buffer that keeps jack2's async slave stable at 64 frames doesn't apply. The
+Pixel stays JACK only.
 
 ## The link: CDC-NCM
 
