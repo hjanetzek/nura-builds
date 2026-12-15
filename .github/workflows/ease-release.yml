@@ -4,16 +4,16 @@
 #
 # 1. the request: zynthian-ease's repository_dispatch `ease-release` (client_payload below), or by
 #    hand with the same JSON (report_to empty: no report)
-# 2. the recipe-pinned components (uniwidgets, zynthian-jalv, fm1player-lv2, the mdt-lv2 plugins,
-#    anton-ctrl) moved to the requested commits (scripts/recipe-move.py: _commit, version,
+# 2. the recipe-pinned components (zynthian-jalv, fm1player-lv2, the mdt-lv2 plugins, anton-ctrl,
+#    drivenbymoss) moved to the requested commits (scripts/recipe-move.py: _commit, version,
 #    checksums, fm1player's firmware archives; an older commit than the recipe's fails: versions
 #    only go up), one commit per recipe: pushed to main, or in a dry run to the temporary branch
 #    ease-dry-run/<key> (deleted at the end). The builds below run on that ref.
 # 3. the components checked against the recipes (release-manifest.py pins): the target's checkouts
-#    (zynthian-ui, zyncoder, zynthian-packages, zynthian-webconf) are built at the requested
+#    (zynthian-ui, zyncoder, zynthian-packages, zynthian-webconf, uniwidgets) are built at the requested
 #    commits; every other component must now be pinned at exactly the requested commit by its
 #    recipe, else the run fails before building
-# 4. the moved recipes that are in package sets (all but uniwidgets, which zynthian.yml builds):
+# 4. the moved recipes that are in package sets (those the target's stages don't build):
 #    sets.yml with those packages on the same ref (main: published; the dry run's branch: built,
 #    not published), before the target, so that its images have them
 # 5. zynthian.yml for each architecture of the request (reason=<key>: its own title and concurrency
@@ -148,7 +148,8 @@ jobs:
               echo "branch=$ref" >> "$GITHUB_OUTPUT"
             fi
           fi
-          # the target's stages build uniwidgets; the other moved recipes are in package sets
+          # a moved recipe that the target's stages build isn't a set's (none now: uniwidgets, the
+          # last one, is a checkout since 2026-12-15); the others are in package sets
           stages=$(sed -n 's/^STAGE_[A-Za-z0-9_]*="\(.*\)"$/\1/p' targets/zynthian.sh | tr ';' ' ' | tr ' ' '\n')
           sets=''
           while IFS=$'\t' read -r n _; do

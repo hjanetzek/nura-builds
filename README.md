@@ -101,8 +101,8 @@ Devices:
 - `.github/workflows/packages.yml` builds single packages by name on the published repository
   (see below).
 
-zynthian's stages: `zynthian` (zyncoder, zynthian-ui, DrivenByMoss, zynthian-packages and
-zynthian-webconf from their checkouts, zynthian-data, postmarketos-ui-zynthian; always rebuilt)
+zynthian's stages: `zynthian` (zyncoder, uniwidgets, zynthian-ui, zynthian-packages and
+zynthian-webconf from their checkouts (uniwidgets: master's head, no tag needed), zynthian-data, postmarketos-ui-zynthian; always rebuilt)
 and `upstream` (zynthian-ui from upstream's vangelis and tomita with the port patches).
 
 ## Downloads

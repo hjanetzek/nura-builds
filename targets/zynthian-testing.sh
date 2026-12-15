@@ -8,16 +8,18 @@
 # Sourced by scripts/*.sh.
 . "$here/targets/zynthian.sh"
 
-# Only zynthian-ui's checkout (override the branch with ZYNTHIAN_UI_REF)
+# zynthian-ui's checkout (override the branch with ZYNTHIAN_UI_REF) and uniwidgets' (master's head,
+# as the zynthian target: zynthian-ui-testing gets the newest widgets too; UNIWIDGETS_REF)
 REPOS="
 zynthian-ui https://github.com/hjanetzek/zynthian-ui testing -
+uniwidgets  https://github.com/hjanetzek/uniwidgets  master -
 "
 
 # One stage: --src builds get the version <pkgver base>_p<build time>, so every build is newer
 # than the last (an upgrade on the devices) whatever the branch's history does
 STAGES="testing"
 STAGES_armv7="testing"
-# uniwidgets and py3-pillow first: zynthian-ui-testing depends on them (up to date once the zynthian
-# target and the pillow set published them; --src doesn't build missing dependencies)
-STAGE_testing="uniwidgets; py3-pillow; --src=@zynthian-ui zynthian-ui-testing"
+# uniwidgets (from its checkout) and py3-pillow first: zynthian-ui-testing depends on them (py3-pillow
+# up to date once the pillow set published it; --src doesn't build missing dependencies)
+STAGE_testing="--src=@uniwidgets uniwidgets; py3-pillow; --src=@zynthian-ui zynthian-ui-testing"
 SEED_testing="scripts/zynthian-ui-testing.sh"

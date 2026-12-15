@@ -9,8 +9,8 @@
 #   x86_64 with images=true: the QEMU image with these packages (docs/zynthian-qemu.md)
 # - then each release is checked for a zynthian-ui package newer than before the run
 # - the SHA in the summary: zynthian-ui's CI moves its `packaged` branch to it on success
-# The other checkouts (zyncoder, zynthian-packages, zynthian-webconf) are resolved to commits
-# first, so that all architectures build the same commits.
+# The other checkouts (zyncoder, zynthian-packages, zynthian-webconf, uniwidgets: their branches'
+# heads) are resolved to commits first, so that all architectures build the same commits.
 #
 # Not a release any more (2026-12-13): no manifest, no ease-* tags. zynthian-ease releases are cut
 # in hjanetzek/zynthian-ease (releases/release.yml) and built here by ease-release.yml

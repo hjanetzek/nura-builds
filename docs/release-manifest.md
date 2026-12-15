@@ -44,7 +44,7 @@ repositories (`EASE_TAG_TOKEN`, `EASE_REPO_TOKEN` here; neither is used any more
    `images` per architecture). It is checked strictly (names, SHAs, architectures), and an
    invalid one fails the run.
 2. **The recipes** (`scripts/recipe-move.py`, "Recipe moves" below): every recipe-pinned
-   component (uniwidgets, zynthian-jalv, fm1player-lv2, edrumsynth-lv2, mdt-va-lv2, anton-ctrl,
+   component (zynthian-jalv, fm1player-lv2, edrumsynth-lv2, mdt-va-lv2, anton-ctrl,
    drivenbymoss)
    whose recipe is at another commit is moved to the requested one, one commit per recipe
    (`<pkg> <version>: <repo> commit <sha> (ease-release <key>)`). A real run pushes the commits
@@ -52,13 +52,13 @@ repositories (`EASE_TAG_TOKEN`, `EASE_REPO_TOKEN` here; neither is used any more
    temporary branch `ease-dry-run/<key>`, which the run deletes at the end. Every build below runs
    on that ref. A commit older than the recipe's fails the run here.
 3. **The components** (`release-manifest.py pins`): the target's checkouts (`REPOS` in
-   `targets/zynthian.sh`: zynthian-ui, zyncoder, zynthian-packages, zynthian-webconf) are built at
+   `targets/zynthian.sh`: zynthian-ui, zyncoder, zynthian-packages, zynthian-webconf, uniwidgets) are built at
    the requested commits. A checkout the request doesn't name is built at its branch's head (a
    warning). Every other component needs a recipe of that name whose source in that repository is
    now pinned at exactly the requested commit (a tag is resolved for the comparison). If one
    isn't (no recipe, or no `recipe-move.py` handler for it), the run fails before building, with a
    message that names the recipe.
-4. **The moved recipes of package sets** (all but uniwidgets, which the target builds):
+4. **The moved recipes of package sets** (all of them: none is built by the target's stages):
    `sets.yml` with only those packages, on the ref of step 2 (`main`: built and published; the dry
    run's branch: built, not published), watched. It runs before the target, so that the images
    get the new plugins.
@@ -109,7 +109,6 @@ left alone.
 
   | Component | Scheme | Moved |
   |---|---|---|
-  | uniwidgets | tag | `pkgver` from the `v<version>` tag at the commit (the request's ref if it is one); the source is the tag's archive. An untagged commit fails: tag it first |
   | zynthian-jalv | git-date | `_commit`, `pkgver` `1.12.1_git<commit date>` |
   | fm1player-lv2 | git-date + pins | `_commit`, `pkgver` `0.2.2_git<date>`, and the firmware archives: the `_fm1vst`, `_zen1`, ... variables follow `firmware-sources.txt` at the new commit. A firmware repository added or removed there fails: edit the recipe by hand |
   | edrumsynth-lv2 | release | `_commit`, `pkgver` from `lxrdrums/CMakeLists.txt`'s `project(... VERSION x.y.z)` |
@@ -202,7 +201,7 @@ scripts/recipe-move.py mdt-va-lv2=hjanetzek/mdt-lv2@main                 # one c
 (The `//` comments are only here; the file is plain JSON.)
 
 - **`from`**: `checkout` means built with `--src` from a checkout of `REPOS` (zynthian-ui,
-  zyncoder, zyncoder-hw, zynthian-packages, zynthian-webconf). The commit is what the build
+  zyncoder, zyncoder-hw, zynthian-packages, zynthian-webconf, uniwidgets). The commit is what the build
   checked out, and the version is the build's (`2610_p<time>`), not the recipe's. `recipe` means
   the recipe's sources: the git-hosted source whose repository is the recipe's `url` is the
   primary one, and the others are listed in `sources`. The commit is the pinned `_commit`, or a
@@ -243,7 +242,7 @@ plus nura-builds and arch-builds at the builders' commits). The secrets are desc
 ## arch-builds
 
 arch-builds' `ease-release.yml` gets the same request. It moves its tracked recipes (zynthian-ui,
-zyncoder, zynthian-webconf, zynthian-packages, zynthian-jalv: `track-branches.sh --ref`) to the
+zyncoder, zynthian-webconf, zynthian-packages, zynthian-jalv, uniwidgets: `track-branches.sh --ref`) to the
 requested commits, and the recipe-pinned ones with `tools/recipe-move.py` (as here): on `main`,
 or for a dry run on a temporary branch `ease-dry-run/<key>`. It checks every recipe as
 nura-builds does (`pins`), builds what isn't published at the

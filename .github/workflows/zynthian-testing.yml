@@ -2,6 +2,8 @@
 # its own package (targets/zynthian-testing.sh), on top of the published package repository, for
 # the chosen architectures; merged into the same releases as everything else ("<arch>"). A device
 # installs it instead of zynthian-ui (both provide zynthian-ui; zynthian-ui's tools/switch_ui.sh).
+# uniwidgets (zynthian-ui-testing depends on it) is built along from master's head, as in the
+# zynthian target (targets/zynthian-testing.sh).
 # Run by hand (Actions > zynthian-testing > Run workflow) after pushing the branch, or:
 #   gh workflow run zynthian-testing.yml [-f arch=armv7] [-f branch=testing]
 name: zynthian-testing
