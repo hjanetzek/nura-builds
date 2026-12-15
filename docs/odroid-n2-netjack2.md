@@ -73,6 +73,28 @@ higher latency): in sync mode the N2 needs the slave's packet back in the same c
 network-latency buffer that keeps jack2's async slave stable at 64 frames doesn't apply. The
 Pixel stays JACK only.
 
+## The Duet over Ethernet (direct cable, 2026-12-15)
+
+The Duet has no USB gadget path (its only USB port sits behind an onboard USB 2.0 hub, see
+docs/kernel-fork.md's device table and the kukui device tree: `dr_mode = "host"`, hub `05e3:0610`),
+so its wired link to the N2 is a USB Ethernet adapter: RTL8153 (`0bda:8153`, driver r8152, firmware
+from linux-firmware-rtl_nic) behind a VIA USB 2.0 hub, a direct cable to the N2's end0.
+- No DHCP on that cable. NetworkManager's automatic profiles gave up after the DHCP timeout and took
+  the link down (on the Duet with a new random MAC), so the link lasted about a minute. Both ends
+  now have a profile `nura-wired`: on the N2 (install.sh) DHCP without a timeout plus the IPv4
+  link-local address beside it (169.254.x, also on the router); on the Duet (by hand) link-local
+  only (`nmcli c add type ethernet con-name nura-wired ifname "*" match.driver r8152
+  ethernet.cloned-mac-address permanent ipv4.method link-local ipv6.method link-local`, the
+  automatic "Wired connection 1" set to autoconnect no).
+- Firewalls: UDP from 169.254.0.0/16 only, on the N2 on end0 (`60_nura_netjack_wired.nft`), on the
+  Duet on enu* (`60_nura_netjack_wired_slave.nft`). The LAN rule of the Wi-Fi test stays unused.
+- SSH to the N2 over the Duet: `ssh -J jeff@kick-duet.local jeff@<N2's fe80 or 169.254 address>%<if>`;
+  the Duet's sshd allows local forwarding for jeff (`/etc/ssh/sshd_config.d/60-nura-jump.conf`,
+  Alpine's default is AllowTcpForwarding no). The Duet has no ssh client.
+- First ping (Duet -> N2, 1000 x 1200 bytes, 5 ms interval, before the profile fix):
+  0.78 / 1.76 / 2.31 ms (min/avg/max): to be measured again on the stable link, with the r8152's
+  interrupt coalescing (ethtool -c) and USB autosuspend checked.
+
 ## The link: CDC-NCM
 
 - The Pixel 3 already offers CDC-NCM as its pmOS USB network (configfs gadget `g1`, function
