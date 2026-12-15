@@ -11,6 +11,8 @@ Where the newest version comes from:
 - otherwise Repology (the newest version any distribution has)
 updates.conf (next to aports/) adjusts this per recipe: "<pkgname> skip", "<pkgname> github
 <owner>/<repo>", "<pkgname> repology <project>", "<pkgname> ignore <version regex>".
+Recipes that sets/dropped.sh drops on all architectures (the distribution has them, e.g. Qt and
+PySide from Alpine) are skipped: their updates come with the distribution's packages.
 
 Usage: check-updates.py [--json OUT] [PKGNAME...]     (GH_TOKEN for GitHub's API)
 """
@@ -132,6 +134,15 @@ def newest_repology(project):
     return max(vs, key=vkey) if vs else None
 
 
+def dropped_everywhere():
+    """The origins sets/dropped.sh drops on every architecture it names (DROPPED_<arch>)"""
+    script = '. ./sets/dropped.sh; for v in ${!DROPPED_@}; do printf "%s\\n" "${!v}"; done'
+    out = subprocess.run(["bash", "-c", script], cwd=here, stdout=subprocess.PIPE,
+                         stdin=subprocess.DEVNULL, check=True).stdout.decode()
+    lists = [set(line.split()) for line in out.splitlines()]
+    return set.intersection(*lists) if lists else set()
+
+
 def main(argv):
     out_json = None
     if "--json" in argv:
@@ -147,6 +158,7 @@ def main(argv):
             if len(parts) >= 2:
                 conf.setdefault(parts[0], []).append(parts[1:])
 
+    dropped = dropped_everywhere() if os.path.exists(os.path.join(here, "sets", "dropped.sh")) else set()
     updates, notes = [], []
     for root, dirs, files in sorted(os.walk(os.path.join(here, "aports"))):
         if "APKBUILD" not in files:
@@ -157,7 +169,7 @@ def main(argv):
         if only and name not in only:
             continue
         rules = {r[0]: r[1:] for r in conf.get(name, [])}
-        if "skip" in rules or not info["sources"]:
+        if "skip" in rules or not info["sources"] or name in dropped:
             continue
         rel = os.path.relpath(root, here)
         try:
