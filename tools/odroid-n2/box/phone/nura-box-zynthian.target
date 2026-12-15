@@ -4,7 +4,7 @@
 # audioplayer held the slave's graph up in box mode).
 [Unit]
 Description=nura zynthian box mode: zynthian through the ODROID N2
-Wants=multi-user.target nura-box-quiet.service nura-jackd-net@zynthian.service tinydm.service
+Wants=multi-user.target nura-box-quiet.service nura-box-performance.service nura-jackd-net@zynthian.service tinydm.service
 Conflicts=nura-jackd-net@mdt.service nura-mdt-box.service nura-mdt-keep.service nura-jackd-alsa.service nura-zynthian-user.service nura-box.target nura-zynthian.target
 After=multi-user.target
 # Wants, not Requires: a unit restarting mustn't stop the mode

@@ -3,7 +3,8 @@
 # Needs an mdt whose --jack-connect auto also takes playback ports that appear later (mdt
 # branch jack-late): the slave has them only while it has a master, and makes them anew when the
 # master comes back (e.g. the N2 rebooted).
-# MDT_BIN in /etc/default/nura-box runs another build of mdt through the package's wrapper.
+# MDT_BIN in /etc/default/nura-box runs another build of mdt through the package's wrapper;
+# NURA_MDT_ROTATE: the panel's rotation (270 on the Pixel 3 and the Duet: 90 was upside down).
 [Unit]
 Description=MicroDexed-touch on the NetJACK2 slave (nura box)
 After=nura-jackd-net@mdt.service
@@ -16,8 +17,8 @@ Group=jeff
 SupplementaryGroups=audio video input
 LimitRTPRIO=95
 LimitMEMLOCK=infinity
-Environment=HOME=/home/jeff JACK_NO_START_SERVER=1
+Environment=HOME=/home/jeff JACK_NO_START_SERVER=1 NURA_MDT_ROTATE=270
 EnvironmentFile=-/etc/default/nura-box
-ExecStart=/usr/bin/microdexed-touch --display drm --rotate 90 --touch auto --audio-driver jack --jack-connect auto --jack-midi-connect auto
+ExecStart=/usr/bin/microdexed-touch --display drm --rotate ${NURA_MDT_ROTATE} --touch auto --audio-driver jack --jack-connect auto --jack-midi-connect auto
 Restart=on-failure
 RestartSec=3

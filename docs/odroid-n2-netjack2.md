@@ -91,9 +91,20 @@ from linux-firmware-rtl_nic) behind a VIA USB 2.0 hub, a direct cable to the N2'
 - SSH to the N2 over the Duet: `ssh -J jeff@kick-duet.local jeff@<N2's fe80 or 169.254 address>%<if>`;
   the Duet's sshd allows local forwarding for jeff (`/etc/ssh/sshd_config.d/60-nura-jump.conf`,
   Alpine's default is AllowTcpForwarding no). The Duet has no ssh client.
-- First ping (Duet -> N2, 1000 x 1200 bytes, 5 ms interval, before the profile fix):
-  0.78 / 1.76 / 2.31 ms (min/avg/max): to be measured again on the stable link, with the r8152's
-  interrupt coalescing (ethtool -c) and USB autosuspend checked.
+- Fixed addresses on the cable beside link-local: N2 172.16.46.1/24 (in its nura-wired profile,
+  next to DHCP), Duet 172.16.46.2/24 (one /24 per device, like the phones' USB networks).
+- Ping (Duet -> N2, 3000 pings, 1 ms interval, 1200 bytes; USB 2.0 High Speed, gigabit link,
+  autosuspend already off): 0.66 / 0.96 / 1.85 ms (min/avg/max) with the r8152's receive
+  coalescing (250 µs; ethtool shows it as "rx-usecs: 250000", the driver counts ns), 0.50 / 0.72 /
+  2.24 with `ethtool.coalesce-rx-usecs 0` in the Duet's nura-wired profile (as fast as the Pixel's
+  USB link, 0.61 avg). The N2 side has its defaults (no ethtool there; no internet on the cable).
+- Box mode on the Duet: phone/install.sh as on the Pixel (jack2 instead of pipewire-jack;
+  pipewire-jack-dev, which held it, swapped for jack-dev), /etc/default/nura-box with
+  NURA_BOX_MASTER=172.16.46.1, NURA_UCM_DEVICE=Speaker, MDT_BIN (the N2's jack-late build, copied).
+  Slave kick-duet-mdt at 64 frames, sound on the CS42448. With the governor schedutil MDT (57-69 %
+  of a core) was "not finished" about 130 times a minute (the user: 128 frames seemed the
+  minimum); with performance 1-2 a minute: nura-box-performance.service (both box targets).
+- MDT's panel rotation is 270 (90 was upside down, on the Pixel too): NURA_MDT_ROTATE.
 
 ## The link: CDC-NCM
 

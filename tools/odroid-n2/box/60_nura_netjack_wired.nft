@@ -1,10 +1,10 @@
 #!/usr/sbin/nft -f
 # NetJACK2 slaves on a direct Ethernet cable (e.g. the Lenovo Duet with a USB Ethernet adapter):
 # UDP to the N2's netmanager and its masters, only on end0 and only from IPv4 link-local addresses
-# (both ends: NetworkManager profile nura-wired, ipv4.link-local enabled). Wired only, no Wi-Fi
+# and the cable's fixed /24 (N2 172.16.46.1, slave .2; NetworkManager profile nura-wired on both ends). Wired only, no Wi-Fi
 # (docs/odroid-n2-netjack2.md). Undo: remove this file from /etc/nftables.d and reload nftables.
 table inet filter {
 	chain input {
-		iifname "end0" ip saddr 169.254.0.0/16 meta l4proto udp accept comment "NetJACK2 slaves on the wired link (nura box)"
+		iifname "end0" ip saddr { 169.254.0.0/16, 172.16.46.0/24 } meta l4proto udp accept comment "NetJACK2 slaves on the wired link (nura box)"
 	}
 }

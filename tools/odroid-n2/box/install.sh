@@ -16,10 +16,12 @@ sudo install -m600 90-nura-cdc-ncm.nmconnection /etc/NetworkManager/system-conne
 sudo nmcli connection reload 2>/dev/null || true
 # Ethernet: DHCP from the router when there is one, else (a direct cable to a NetJACK2 slave such as
 # the Duet) only the IPv4 link-local address, which stays up beside DHCP; the profile never gives up
-# waiting for DHCP. NetJACK2 over that link: UDP from 169.254.0.0/16 on end0 (wired only).
+# waiting for DHCP; on the cable also 172.16.46.1/24 (the slave .2). NetJACK2 over that link: UDP from
+# 169.254.0.0/16 and 172.16.46.0/24 on end0 (wired only).
 nmcli -t -f NAME connection show | grep -qx nura-wired ||
 	sudo nmcli connection add type ethernet con-name nura-wired ifname end0 ipv4.method auto \
-		ipv4.dhcp-timeout infinity ipv4.link-local enabled ipv6.may-fail yes >/dev/null
+		ipv4.dhcp-timeout infinity ipv4.link-local enabled ipv4.addresses 172.16.46.1/24 \
+		ipv6.may-fail yes >/dev/null
 sudo install -Dm644 60_nura_netjack_wired.nft /etc/nftables.d/60_nura_netjack_wired.nft
 sudo systemctl restart nftables
 # the mixer: the CS42448 on TDM-B both ways (alsa-restore loads it at boot)
