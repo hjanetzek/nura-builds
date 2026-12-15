@@ -1,0 +1,10 @@
+#!/usr/sbin/nft -f
+# A NetJACK2 slave on the home network (e.g. the Duet over Wi-Fi, PipeWire's netjack2-driver):
+# UDP from the ODROID N2 (the master; it answers from another port than the one the slave sent
+# to, so the established rule doesn't let it in). Only the N2's address (docs/odroid-n2-netjack2.md).
+# Undo: remove this file from /etc/nftables.d and reload nftables.
+table inet filter {
+	chain input {
+		ip saddr 192.168.178.111 meta l4proto udp accept comment "NetJACK2 master (ODROID N2, nura box)"
+	}
+}

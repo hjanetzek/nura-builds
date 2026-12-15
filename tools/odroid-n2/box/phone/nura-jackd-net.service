@@ -5,7 +5,6 @@
 Description=JACK as NetJACK2 slave of the ODROID N2 (nura box)
 After=network.target
 Before=tinydm.service
-PartOf=nura-box.target nura-box-zynthian.target
 
 [Service]
 User=jeff

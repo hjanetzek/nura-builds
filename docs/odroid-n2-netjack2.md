@@ -37,6 +37,36 @@ gap or an xrun, round trip phone -> N2 -> phone 8.0 ms (digital); phone -> CS424
   no keeper: "Physical playback ports appeared", out_l/out_r connected again. The keeper stays as a
   safety net until a release has it.
 
+## PipeWire's NetJACK2 driver as slave (the Duet over Wi-Fi, 2026-12-15)
+
+The Duet (kick-duet, mt8183, PipeWire 1.6.12, zynthian) as a second slave of the N2 (period 256),
+over the home network (Wi-Fi; the N2 on Ethernet): `pw-cli -m load-module
+libpipewire-module-netjack2-driver "{ net.ip = <N2> source.port = 19000 netjack2.client-name =
+kick-duet netjack2.latency = N driver.mode = duplex audio.ports = 2 midi.ports = 1 }"` (a transient
+user unit). What it took:
+- both firewalls (postmarketOS' nftables, policy drop): on the N2 UDP from the LAN
+  (`tools/odroid-n2/box/60_nura_netjack_lan.nft`), on the Duet UDP from the N2 only
+  (`60_nura_netjack_from_n2.nft`): the master answers from another port, which "established"
+  doesn't cover
+- `source.port = 19000`: the driver binds a random local port by default, jack2's master
+  answers to the slave's port 19000 (tcpdump)
+- jack2's netmanager keeps a slave's first address under its name: after the port change it
+  still sent to the old random port until the N2's jackd restarted
+Then it connects: "NETJACK2 to/from odroid-n2" nodes, `netjack2_driver_receive` drives the Duet's
+graph (quantum 256), zynthian's MIDI router takes `capture_midi0` by itself, its mixer moved by
+hand to `netjack2_driver_send:playback_AUX0/1`; pw-top on the Duet: no errors.
+
+But the N2 suffers: thousands of "kick-duet was not finished" in a few minutes (with network
+latency 2 and 6 alike), reconnects, and the N2's whole graph (the Pixel and the CS42448 too) held
+up. The cause: PipeWire's driver always announces sync mode (`follower_sync_mode = 1`, fixed in
+module-netjack2-driver.c), so jack2's master waits for its packet every cycle; Wi-Fi's jitter (ping
+N2 -> Duet 2.8 / 7.1 / 33.9 ms min/avg/max, USB to the Pixel 0.37 / 0.67 / 0.91) stalls it.
+jack2's own slave runs async (the master doesn't wait; a late packet only shifts by a period).
+So: PipeWire as NetJACK2 slave needs a link with jitter well under a period (USB, Ethernet), not
+Wi-Fi, and a stalling sync slave holds up all of the master's slaves. Not tried: PipeWire's driver
+over USB (the Pixel), PipeWire as master (`module-netjack2-manager`). The Duet's driver is stopped
+again (zynthian back on its speaker); the firewall rules stay.
+
 ## The link: CDC-NCM
 
 - The Pixel 3 already offers CDC-NCM as its pmOS USB network (configfs gadget `g1`, function
