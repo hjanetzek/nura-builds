@@ -4,7 +4,8 @@
 # (https://github.com/hjanetzek/linux, branch $_fork_branch at $_fork_commit, docs/kernel-fork.md),
 # put in as numbered patches by nura-builds' kernel-fork.yml; the config is the series'
 # arch/arm64/configs/nura_mt81_defconfig (Nura's config as a savedefconfig). Same name, flavor
-# and paths as Nura's package; pkgrel from 100, above Nura's. Nura's updates go onto that branch.
+# and paths as Nura's package (an overlay: it replaces Nura's recipe in the build's pmaports,
+# targets/zynthian.sh), pkgrel from 100, above Nura's. Nura's updates go onto that branch.
 # Co-Maintainer: Alicja Michalska <ellyqw@mainlining.org>
 # Co-Maintainer: Ingo Reitz <9l@9lo.re>
 maintainer="WeirdTreeThing <bradyn127@protonmail.com>"

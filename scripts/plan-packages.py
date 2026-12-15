@@ -40,9 +40,10 @@ def shell_vars(path, names):
 
 
 def recipes():
-    """recipe directory name -> path, for nura-builds' recipes (aports/, devices/)"""
+    """recipe directory name -> path, for nura-builds' recipes (aports/, devices/, and the overlay
+    overlays/nura: recipes replacing Nura's of the same name, e.g. linux-nura-mediatek-mt81)"""
     found = {}
-    for top in ("aports", "devices"):
+    for top in ("aports", "devices", "overlays/nura"):
         for root, dirs, files in os.walk(os.path.join(here, top)):
             if "APKBUILD" in files:
                 found.setdefault(os.path.basename(root), root)

@@ -9,6 +9,11 @@ zynthian-packages https://github.com/hjanetzek/zynthian-packages nura nura
 zynthian-webconf https://github.com/hjanetzek/zynthian-webconf nura nura
 "
 
+# Overlay: recipes that replace Nura's pmaports recipe of the same name (scripts/setup.sh copies
+# them over that path in pmaports and removes other copies): linux-nura-mediatek-mt81, the Lenovo
+# Duet's kernel from the kernel fork (docs/kernel-fork.md), keeps Nura's package name.
+OVERLAY=overlays/nura
+
 # The recipes of zynthian-ui, zyncoder(-hw), zynthian-data, zynthian-sys-config, zynthian-hw and the
 # kiosk package (postmarketos-ui-zynthian) are nura-builds' own (aports/zynthian/, from zynthian-ui's
 # nura/ with its history, 2026-11-19); zynthian-ui and zyncoder are still built from their
