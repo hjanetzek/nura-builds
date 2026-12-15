@@ -3,7 +3,7 @@
 # snapshots use) with its GUI (Redkite, bundled: X11 and cairo). Not in zynthian's engine config:
 # the rescan adds it disabled. No standalone (it would need JACK), no VST.
 pkgname=geonkick-lv2
-pkgver=3.9.1
+pkgver=3.9.2
 pkgrel=0
 pkgdesc="Geonkick percussion synthesizer (LV2, with GUI)"
 url="https://github.com/Geonkick-Synthesizer/geonkick"
@@ -24,5 +24,5 @@ package() {
 	DESTDIR="$pkgdir" cmake --install build
 }
 sha512sums="
-f9ee436df89df6da44664d907c98322d51443451ece794ac1412f5f6563a2e03763f758c7376d4532742e904c588a917509a5a2511d4cb31cc3693670fd4cdf3  geonkick-3.9.1.tar.gz
+0cef14b3794679ac896921c3a69dfe2406abee405cf1ff384e1049df57043763a41772fd91f21855e029fb3cf3f0d681a8d5b74066ae802825f82cc36a481930  geonkick-3.9.2.tar.gz
 "
