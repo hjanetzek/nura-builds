@@ -13,13 +13,3 @@
    setEngineType(DEXED_ENGINE_MODERN);
  
    //add_voices(new DexedVoice(rate));
---- a/msfa/controllers.h
-+++ b/msfa/controllers.h
-@@ -103,6 +103,7 @@
-         amp_mod = 0;
-         pitch_mod = 0;
-         eg_mod = 0;
-+        core = NULL;
-     }
- 
-     void refresh() {
