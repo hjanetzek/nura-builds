@@ -10,18 +10,21 @@
 # ("<slave>-NN" beside "<slave>"); stale ones aren't finished in any cycle, the graph runs late,
 # the slave loses the master again and the next one piles up (81 were seen). With more than one
 # per slave for --stale seconds the audio is broken anyway: restart nura-jackd (sudo; a2jmidid
-# and this follow it), which clears them within seconds.
+# and this follow it), which clears them within seconds. A reconnect can also wedge the server
+# (no client gets an answer any more, this one included): each pass runs with a deadline
+# (--hang seconds); past it, the same restart, and this exits (systemd starts it again).
 # The client is never activated: it only reads and connects ports, takes no part in the audio
 # cycle and needs no RT priority. JACK-Client (jack.py, _jack.py) from /usr/lib/nura-box or the
 # environment; python's cffi backend (py3-cffi).
-import argparse, re, subprocess, sys, time
+import argparse, os, re, subprocess, sys, threading, time
 sys.path.insert(0, "/usr/lib/nura-box")
 import jack
 ap = argparse.ArgumentParser()
 ap.add_argument("--exclude", default="Midi Through", help="regex of keyboard ports to leave out")
 ap.add_argument("--no-inputs", action="store_true", help="don't send the CS42448's inputs to the slaves")
 ap.add_argument("--interval", type=float, default=1.0)
-ap.add_argument("--stale", type=float, default=10.0, help="seconds with stale netmaster clients before restarting jackd (0: never)")
+ap.add_argument("--hang", type=float, default=5.0, help="seconds without an answer from JACK before restarting jackd")
+ap.add_argument("--stale", type=float, default=3.0, help="seconds with stale netmaster clients before restarting jackd (0: never)")
 a = ap.parse_args()
 excl = re.compile(a.exclude) if a.exclude else None
 def log(*m):
@@ -50,9 +53,15 @@ def netmasters(c):
         cl = p.name.split(":", 1)[0]
         groups.setdefault(re.sub(r"-\d+$", "", cl), set()).add(cl)
     return groups
+def restart_jackd(why):
+    log(why, "- restarting nura-jackd")
+    subprocess.run(["sudo", "-n", "systemctl", "restart", "--no-block", "nura-jackd.service"])
+
 c = None
 stale_since = None
-while True:
+def step():
+    # one pass, no sleeping in it (the deadline is for JACK's answers); returns the pause after it
+    global c, stale_since
     try:
         if c is None:
             c = jack.Client("netjack-autoconnect", no_start_server=True)
@@ -64,11 +73,9 @@ while True:
             elif not many:
                 stale_since = None
             if many and time.time() - stale_since >= a.stale:
-                log("stale netmaster clients", {k: sorted(v) for k, v in many.items()}, "- restarting nura-jackd")
-                subprocess.run(["sudo", "-n", "systemctl", "restart", "--no-block", "nura-jackd.service"])
+                restart_jackd(f"stale netmaster clients {sorted(many.items())}")
                 stale_since = None
-                time.sleep(10)
-                continue
+                return 10
         for s, d in want(c):
             if d not in {q.name for q in c.get_all_connections(s)}:
                 try:
@@ -82,5 +89,14 @@ while True:
         except Exception:
             pass
         c = None
-        time.sleep(2)
-    time.sleep(a.interval)
+        return 2
+    return a.interval
+
+while True:
+    result = []
+    t = threading.Thread(target=lambda: result.append(step()), daemon=True)
+    t.start(); t.join(a.hang)
+    if t.is_alive():
+        restart_jackd(f"JACK didn't answer for {a.hang:.0f} s")
+        os._exit(1)
+    time.sleep(result[0] if result else a.interval)
