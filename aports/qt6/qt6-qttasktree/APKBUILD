@@ -3,8 +3,8 @@
 # zrythm: new module in Qt 6.12, not in aports yet; follows the other Qt
 # module recipes of aports MR !107047 (see ../README.md)
 pkgname=qt6-qttasktree
-pkgver=6.12.0
-pkgrel=1
+pkgver=6.12.1
+pkgrel=0
 pkgdesc="Declarative description and execution of asynchronous task trees"
 url="https://qt.io/"
 arch="all"
@@ -46,5 +46,5 @@ dev() {
 }
 
 sha512sums="
-feeb1bc9536a0c34e7a6994e9286ef94cc4fe3d0c8c7f7a9b084711537ed79f09202414cb877619b46be7dc4bf2a7cd52fbea85b301242ebb3923d2e70ddc829  qttasktree-everywhere-src-6.12.0.tar.xz
+1395bc884e202dd87d53bc68ff5d008da10ebec3c2547197811bb51bee664fdc5a2320e9be55afe767bf51ad11c35e900d5f0a716ce09d8e298f1e25228a8e47  qttasktree-everywhere-src-6.12.1.tar.xz
 "
