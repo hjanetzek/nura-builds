@@ -1,13 +1,14 @@
 From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Hannes Janetzek <hannes.janetzek@gmail.com>
-Date: Tue, 15 Dec 2026 03:09:47 +0100
+Date: Tue, 15 Dec 2026 03:44:57 +0100
 Subject: [PATCH] mt8183-fix-bluetooth (Nura)
 
 From Nura's pmaports, device/community/linux-nura-mediatek-mt81/mt8183-fix-bluetooth.patch at e7a7b04e
 ("linux-nura-mediatek-mt81: upgrade to 7.3.7, rename from pmos"), a plain diff there without a
-commit message, applied with patch -p1 as abuild does (8 hunks moved, 2 with fuzz).
-The kernel for the MediaTek Chromebooks (MT8183 and beyond: the Lenovo Duet, google-kukui/krane).
+commit message, applied with patch -p1 as abuild does. The kernel for the MediaTek Chromebooks
+(MT8183 and beyond: the Lenovo Duet, google-kukui/krane).
 
+Its description there:
 this reverts drivers/tty/serial/8250/8250_mtk.c back to the v5.17 version
 as otherwise it breaks bluetooth on mt8183 kukui devices
 ---
