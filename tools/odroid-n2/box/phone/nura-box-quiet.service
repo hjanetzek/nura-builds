@@ -4,7 +4,7 @@
 [Unit]
 Description=zynthian's user services off in box mode (nura box)
 After=user@10000.service
-Before=nura-jackd-net.service
+Before=nura-jackd-net@mdt.service nura-jackd-net@zynthian.service
 
 [Service]
 Type=oneshot

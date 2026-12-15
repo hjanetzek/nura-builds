@@ -6,8 +6,8 @@
 # MDT_BIN in /etc/default/nura-box runs another build of mdt through the package's wrapper.
 [Unit]
 Description=MicroDexed-touch on the NetJACK2 slave (nura box)
-After=nura-jackd-net.service
-BindsTo=nura-jackd-net.service
+After=nura-jackd-net@mdt.service
+BindsTo=nura-jackd-net@mdt.service
 PartOf=nura-box.target
 
 [Service]

@@ -2,8 +2,8 @@
 # OUT1/2); the slave drops them whenever its master goes away and comes back.
 [Unit]
 Description=Keep MDT's outputs on the NetJACK2 slave's playback ports (nura box)
-After=nura-jackd-net.service
-BindsTo=nura-jackd-net.service
+After=nura-jackd-net@mdt.service
+BindsTo=nura-jackd-net@mdt.service
 PartOf=nura-box.target
 
 [Service]

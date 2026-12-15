@@ -14,6 +14,8 @@ LimitRTPRIO=95
 LimitMEMLOCK=infinity
 Environment=HOME=/home/jeff JACK_NO_AUDIO_RESERVATION=1 NURA_BOX_PERIOD=64
 EnvironmentFile=-/etc/default/nura-box
+# the period the connected slaves' modes ask for (nura-netjack-autoconnect writes it)
+EnvironmentFile=-/run/nura-box/period.env
 ExecStart=/usr/sbin/jackd -R -P 80 -t 2000 -I netmanager -d alsa --playback=hw:ODROIDN2,0 --capture=hw:ODROIDN2,3 --rate=48000 --period=${NURA_BOX_PERIOD} --nperiods=2 --outchannels=8 --inchannels=6
 Restart=on-failure
 RestartSec=2

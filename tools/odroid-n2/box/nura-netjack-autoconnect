@@ -13,6 +13,10 @@
 # and this follow it), which clears them within seconds. A reconnect can also wedge the server
 # (no client gets an answer any more, this one included): each pass runs with a deadline
 # (--hang seconds); past it, the same restart, and this exits (systemd starts it again).
+# The period per mode: a slave named <host>-<mode> (the phone's nura-jackd-net@<mode>) asks for
+# NURA_BOX_PERIOD_<MODE> from /etc/default/nura-box (built in: mdt 64, zynthian 256; otherwise
+# NURA_BOX_PERIOD); with several slaves the largest wins. When it differs from the running period,
+# /run/nura-box/period.env gets it and nura-jackd restarts (the slaves reconnect at once).
 # The client is never activated: it only reads and connects ports, takes no part in the audio
 # cycle and needs no RT priority. JACK-Client (jack.py, _jack.py) from /usr/lib/nura-box or the
 # environment; python's cffi backend (py3-cffi).
@@ -53,6 +57,29 @@ def netmasters(c):
         cl = p.name.split(":", 1)[0]
         groups.setdefault(re.sub(r"-\d+$", "", cl), set()).add(cl)
     return groups
+PERIODS = {"mdt": 64, "zynthian": 256}
+def config():
+    cfg = {}
+    try:
+        for line in open("/etc/default/nura-box"):
+            k, _, v = line.strip().partition("=")
+            if k.startswith("NURA_BOX_PERIOD") and v.isdigit():
+                cfg[k] = int(v)
+    except OSError:
+        pass
+    return cfg
+def wanted_period(slaves):
+    cfg = config()
+    want = []
+    for s in slaves:
+        mode = s.rsplit("-", 1)[1] if "-" in s else ""
+        want.append(cfg.get(f"NURA_BOX_PERIOD_{mode.upper()}", PERIODS.get(mode, cfg.get("NURA_BOX_PERIOD", 64))))
+    return max(want) if want else None
+def set_period(n):
+    log(f"slave modes ask for {n} frames")
+    subprocess.run(["sudo", "-n", "sh", "-c",
+                    f"mkdir -p /run/nura-box && echo NURA_BOX_PERIOD={n} > /run/nura-box/period.env"])
+
 def restart_jackd(why):
     log(why, "- restarting nura-jackd")
     subprocess.run(["sudo", "-n", "systemctl", "restart", "--no-block", "nura-jackd.service"])
@@ -76,6 +103,11 @@ def step():
                 restart_jackd(f"stale netmaster clients {sorted(many.items())}")
                 stale_since = None
                 return 10
+        p = wanted_period(list(netmasters(c)))
+        if p and p != c.blocksize:
+            set_period(p)
+            restart_jackd(f"period {c.blocksize} -> {p}")
+            return 10
         for s, d in want(c):
             if d not in {q.name for q in c.get_all_connections(s)}:
                 try:
