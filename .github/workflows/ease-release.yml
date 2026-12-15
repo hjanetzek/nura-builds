@@ -195,30 +195,26 @@ jobs:
 
       # The moved recipes of package sets (fm1player-lv2, the mdt-lv2 plugins, anton-ctrl,
       # zynthian-jalv): sets.yml with only those, on the recipes' ref (main publishes them, the dry
-      # run's branch only builds), watched; before the target, whose images take the published ones
+      # run's branch only builds), watched; before the target, whose images take the published ones.
+      # dispatch-run.sh: waits until the ref has the recipe commit, finds the run by its reason
+      # (sets.yml's title) and checks that it is on that commit or a later one, else dispatches
+      # again (a dispatch right after the push can run on the ref's previous commit)
       - name: Build the moved recipes (sets.yml)
         if: steps.recipes.outputs.sets != ''
         env:
           REF: ${{ steps.recipes.outputs.ref }}
+          COMMIT: ${{ steps.recipes.outputs.commit }}
           PKGS: ${{ steps.recipes.outputs.sets }}
           ARCHES: ${{ steps.req.outputs.arches }}
         run: |
-          start=$(date -u +%Y-%m-%dT%H:%M:%SZ)
-          gh workflow run sets.yml --ref "$REF" -f arch="$ARCHES" -f packages="$PKGS"
-          id=
-          for _ in $(seq 1 30); do
-            sleep 10
-            id=$(gh run list --workflow sets.yml --event workflow_dispatch --branch "$REF" --limit 10 \
-              --json databaseId,createdAt --jq "[.[] | select(.createdAt >= \"$start\")][-1].databaseId // empty")
-            [ -n "$id" ] && break
-          done
-          [ -n "$id" ] || { echo "::error::the sets run didn't appear"; exit 1; }
+          id=$(scripts/dispatch-run.sh --no-watch --marker reason --label "- sets ($PKGS)" sets.yml "$REF" "$COMMIT" \
+            -f arch="$ARCHES" -f packages="$PKGS")
           echo "$id" > sets-id.txt
-          echo "- sets ($PKGS): ${{ github.server_url }}/${{ github.repository }}/actions/runs/$id" | tee -a "$GITHUB_STEP_SUMMARY"
           gh run watch "$id" --interval 60 --exit-status > /dev/null || { echo "::error::the sets run ($id) failed"; exit 1; }
 
-      # zynthian.yml per architecture (title "zynthian <arch> <zynthian-ui SHA> (<key>)"), watched
-      # until all are done; the runs in run-ids.txt and runs.json
+      # zynthian.yml per architecture (title "zynthian <arch> <zynthian-ui SHA> (<key>)", by which
+      # dispatch-run.sh finds it, on the recipe commit or a later one), watched until all are done;
+      # the runs in run-ids.txt and runs.json
       - name: Build (zynthian.yml)
         env:
           UI: ${{ steps.src.outputs.ui }}
@@ -228,28 +224,17 @@ jobs:
           DRY: ${{ steps.req.outputs.dry }}
           ARCHES: ${{ steps.req.outputs.arches }}
           REF: ${{ steps.recipes.outputs.ref }}
+          COMMIT: ${{ steps.recipes.outputs.commit }}
         run: |
-          start=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+          : > run-ids.txt
           for a in $ARCHES; do
             devices=$(jq -c --arg a "$a" '.builder.images[$a] // []' request.json)
             images=true
             [ "$devices" != "[]" ] || { images=false devices=''; }
-            gh workflow run zynthian.yml --ref "$REF" -f arch="$a" -f zynthian-ui-ref="$UI" \
+            id=$(scripts/dispatch-run.sh --no-watch --title "zynthian $a $UI ($KEY)" --label "- $a" \
+              zynthian.yml "$REF" "$COMMIT" -f arch="$a" -f zynthian-ui-ref="$UI" \
               -f zyncoder-ref="$ZC" -f refs="$MORE" -f images="$images" -f devices="$devices" \
-              -f reason="$KEY" -f dry-run="$DRY"
-          done
-          : > run-ids.txt
-          for a in $ARCHES; do
-            id=
-            for _ in $(seq 1 30); do
-              id=$(gh run list --workflow zynthian.yml --event workflow_dispatch --limit 30 \
-                --json databaseId,createdAt,displayTitle \
-                --jq "[.[] | select(.createdAt >= \"$start\" and .displayTitle == \"zynthian $a $UI ($KEY)\")][-1].databaseId // empty")
-              [ -n "$id" ] && break
-              sleep 10
-            done
-            [ -n "$id" ] || { echo "::error::the $a run didn't appear"; exit 1; }
-            echo "- $a: ${{ github.server_url }}/${{ github.repository }}/actions/runs/$id" | tee -a "$GITHUB_STEP_SUMMARY"
+              -f reason="$KEY" -f dry-run="$DRY")
             echo "$a $id" >> run-ids.txt
           done
           fail=0

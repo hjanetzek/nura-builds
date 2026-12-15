@@ -6,6 +6,9 @@
 # main that change recipes or sets, and by hand. On other branches (by hand) it builds without
 # publishing.
 name: sets
+# by hand / scripts/dispatch-run.sh --marker reason: the reason in the title (dispatch-run.sh finds
+# its run by it); else (empty: GitHub's default title) the commit message or "sets"
+run-name: ${{ github.event_name == 'workflow_dispatch' && inputs.reason && format('sets ({0})', inputs.reason) || '' }}
 
 on:
   workflow_dispatch:
@@ -14,6 +17,7 @@ on:
       arch: { description: "architectures (space separated)", default: "aarch64 x86_64 armv7" }
       packages: { description: "only these packages (space separated), always built", default: "" }
       force: { description: "rebuild the selected packages even if up to date", type: boolean, default: false }
+      reason: { description: "shown in the run's title (scripts/dispatch-run.sh: its marker)", default: "" }
   push:
     branches: [main]
     paths: ["aports/**", "devices/**", "sets/**", "overlays/nura/**"]

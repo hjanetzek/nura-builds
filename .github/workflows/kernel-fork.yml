@@ -94,23 +94,19 @@ jobs:
           git commit -q -m "$pkg $ver: fork $BRANCH ${SHA:0:12} (kernel-fork)"
           for i in 1 2 3 4 5; do
             git pull --rebase -q origin "$NURA_BRANCH" && git push -q origin "HEAD:$NURA_BRANCH" && break
+            [ $i -lt 5 ] || { echo "push failed"; exit 1; }
             sleep 10
           done
+          echo "commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
           git log -1 --format='%h %s' | tee -a "$GITHUB_STEP_SUMMARY"
+      # dispatch-run.sh: waits until the branch has the recipe commit and checks that the run is on
+      # it (a dispatch right after the push can run on the branch's previous commit)
       - name: Build (the overlay branch's workflow)
         if: steps.recipe.outputs.skip != '1' && env.SETS == ''
+        env:
+          COMMIT: ${{ steps.recipe.outputs.commit }}
         run: |
-          start=$(date -u +%Y-%m-%dT%H:%M:%SZ)
-          gh workflow run "$WORKFLOW" -R "$GITHUB_REPOSITORY" --ref "$NURA_BRANCH"
-          id=
-          for i in $(seq 1 30); do
-            id=$(gh run list -R "$GITHUB_REPOSITORY" --workflow "$WORKFLOW" --event workflow_dispatch --branch "$NURA_BRANCH" --limit 10 \
-              --json databaseId,createdAt --jq "[.[] | select(.createdAt >= \"$start\")][-1].databaseId // empty")
-            [ -n "$id" ] && break
-            sleep 10
-          done
-          [ -n "$id" ] || { echo "the $WORKFLOW run didn't appear"; exit 1; }
-          echo "build: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$id" | tee -a "$GITHUB_STEP_SUMMARY"
+          id=$(main/scripts/dispatch-run.sh --no-watch --label build "$WORKFLOW" "$NURA_BRANCH" "$COMMIT")
           gh run watch "$id" -R "$GITHUB_REPOSITORY" --interval 60 --exit-status > /dev/null
           # green isn't enough: the new package has to be in the artifact
           mkdir -p "$RUNNER_TEMP/art"
@@ -121,20 +117,13 @@ jobs:
       # aports kernels: sets.yml on main builds and publishes the package; check the release
       - name: Build and publish (sets.yml)
         if: steps.recipe.outputs.skip != '1' && env.SETS != ''
+        env:
+          COMMIT: ${{ steps.recipe.outputs.commit }}
         run: |
-          start=$(date -u +%Y-%m-%dT%H:%M:%SZ)
           pkg="${{ steps.recipe.outputs.pkg }}"; ver="${{ steps.recipe.outputs.ver }}"
-          gh workflow run sets.yml -R "$GITHUB_REPOSITORY" --ref "$NURA_BRANCH" \
-            -f sets="$SETS" -f arch="$SETS_ARCH" -f packages="$pkg" -f force=true
-          id=
-          for i in $(seq 1 30); do
-            id=$(gh run list -R "$GITHUB_REPOSITORY" --workflow sets.yml --event workflow_dispatch --limit 10 \
-              --json databaseId,createdAt --jq "[.[] | select(.createdAt >= \"$start\")][-1].databaseId // empty")
-            [ -n "$id" ] && break
-            sleep 10
-          done
-          [ -n "$id" ] || { echo "the sets.yml run didn't appear"; exit 1; }
-          echo "build: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$id" | tee -a "$GITHUB_STEP_SUMMARY"
+          # the run found by its reason (sets.yml's title), on the recipe commit (dispatch-run.sh)
+          id=$(main/scripts/dispatch-run.sh --no-watch --marker reason --label build sets.yml "$NURA_BRANCH" "$COMMIT" \
+            -f sets="$SETS" -f arch="$SETS_ARCH" -f packages="$pkg" -f force=true)
           published() {
             gh release view "$SETS_ARCH" -R "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' | grep -qxF "$pkg-$ver.apk"
           }
