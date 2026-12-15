@@ -3,8 +3,8 @@
 # zrythm: new module in Qt 6.12, not in aports yet; follows the other Qt
 # module recipes of aports MR !107047 (see ../README.md)
 pkgname=qt6-qtcanvaspainter
-pkgver=6.12.0
-pkgrel=1
+pkgver=6.12.1
+pkgrel=0
 pkgdesc="Accelerated 2D painting API for Qt Quick and QRhi"
 url="https://qt.io/"
 arch="all !armhf"
@@ -53,5 +53,5 @@ dev() {
 }
 
 sha512sums="
-0e450c7572a89d4227754bfa1eb9e7e97d5c432ef460c7fa42669e0caa835a45516f635d688fa159fad1ade539633bf6335f69657c1335322ec8505c12759907  qtcanvaspainter-everywhere-src-6.12.0.tar.xz
+f3f27342b886b69eb5707ccd6afa21a1aa8a03c0ece8a031db9beebea692abe479523cf0622f83ce7f68827fed441812b6faa8f89613ae4bc68d9eb4f643134f  qtcanvaspainter-everywhere-src-6.12.1.tar.xz
 "
