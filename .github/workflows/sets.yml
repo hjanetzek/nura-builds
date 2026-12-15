@@ -16,7 +16,7 @@ on:
       force: { description: "rebuild the selected packages even if up to date", type: boolean, default: false }
   push:
     branches: [main]
-    paths: ["aports/**", "devices/**", "sets/**"]
+    paths: ["aports/**", "devices/**", "sets/**", "overlays/nura/**"]
 
 # Queued, not cancelled: a run that publishes shouldn't be cut off
 concurrency:
