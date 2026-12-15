@@ -65,7 +65,8 @@ jack2's own slave runs async (the master doesn't wait; a late packet only shifts
 So: PipeWire as NetJACK2 slave needs a link with jitter well under a period (USB, Ethernet), not
 Wi-Fi, and a stalling sync slave holds up all of the master's slaves. Not tried: PipeWire's driver
 over USB (the Pixel), PipeWire as master (`module-netjack2-manager`). The Duet's driver is stopped
-again (zynthian back on its speaker); the firewall rules stay.
+again (zynthian back on its speaker). Decision (the user): no NetJACK2 over Wi-Fi; both firewall
+rules removed again (kept in tools/odroid-n2/box/ for a wired LAN slave, e.g. over Ethernet).
 
 ## The link: CDC-NCM
 
