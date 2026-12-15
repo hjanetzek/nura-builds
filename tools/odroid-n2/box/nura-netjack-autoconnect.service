@@ -10,7 +10,9 @@ User=jeff
 Group=jeff
 Environment=HOME=/home/jeff JACK_NO_START_SERVER=1
 ExecStartPre=/bin/sleep 2
-ExecStart=/usr/bin/nura-netjack-autoconnect --exclude "Midi Through|DAW"
+# All keyboard ports but Midi Through (the default --exclude): the M32's DAW port too, MDT handles
+# Komplete Kontrol's DAW mode (2026-12-15)
+ExecStart=/usr/bin/nura-netjack-autoconnect
 Restart=always
 RestartSec=2
 
