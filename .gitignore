@@ -10,3 +10,6 @@ aports/zynthian/zynthian-ui-testing/
 
 
 tmp/
+# abuild work directories of local builds (abuild -r next to the APKBUILD)
+aports/**/src/
+aports/**/pkg/
