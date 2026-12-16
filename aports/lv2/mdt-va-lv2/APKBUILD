@@ -5,14 +5,16 @@
 # mdt-lv2 repository (it uses ../common).
 # No ARM flags here: they come from the build.
 pkgname=mdt-va-lv2
-_commit=c25cd617ecbf4d72d15358a3a4d4b28a2830fd9b
-pkgver=0.0.1_git20261123
+_commit=01004f48a576b13bf49faad71e91b35bf5865a56
+pkgver=0.0.1_git20261216
 pkgrel=0
 pkgdesc="mTrio and mAnalog: MicroDexed-touch's Trio and Analog synths as LV2 instruments"
 url="https://github.com/hjanetzek/mdt-lv2"
 arch="all"
 license="GPL-3.0-only"
 makedepends="cmake samurai lv2-dev"
+# the TTL validators (sord_validate: sord; lv2_validate and the specifications in /usr/lib/lv2: lv2)
+checkdepends="sord lv2"
 source="$pkgname-$_commit.tar.gz::https://github.com/hjanetzek/mdt-lv2/archive/$_commit.tar.gz"
 builddir="$srcdir/mdt-lv2-$_commit/va"
 
@@ -25,13 +27,14 @@ build() {
 
 check() {
 	# the generator, render and import tests; the TTL validators
-	# (lv2lint, sord_validate, lv2_validate) run only where installed
+	# (sord_validate, lv2_validate; lv2lint only where installed)
 	ctest --test-dir build --output-on-failure
 }
 
 package() {
 	DESTDIR="$pkgdir" cmake --install build
+	install -Dm644 ../LICENSE ../NOTICE -t "$pkgdir"/usr/share/licenses/$pkgname
 }
 sha512sums="
-c7806ce5ec9ccd586af2292203996dd2f7a93591d56ca7689f20b81f73b539f0582dd7aced3310facee5f0eaffe052bb1c409d3b920ae15d822089d50af16630  mdt-va-lv2-c25cd617ecbf4d72d15358a3a4d4b28a2830fd9b.tar.gz
+9ba579c379e4ca8c5fd5095f5ba4a7f85718d73038ce86936fb13d54a359aac1691e1aac1c9fb4586f26a0914e1f6b3314da3aa6a4834361e134462736fa50b0  mdt-va-lv2-01004f48a576b13bf49faad71e91b35bf5865a56.tar.gz
 "
