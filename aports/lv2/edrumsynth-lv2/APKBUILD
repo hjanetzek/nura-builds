@@ -3,17 +3,29 @@
 # firmware) as an LV2 instrument (URI https://github.com/hjanetzek/mdt-lv2/edrumsynth);
 # Zynthian engine key "JV/eDrumSynth". The plugin is lxrdrums/ in the mdt-lv2
 # repository. No ARM flags here: they come from the build.
+# Since 0.4.1 the bundle carries its zynthian widget (zynthian_widget_edrumsynth.py, UI
+# <URI#zyngui>, zyngui:widget) and the widget's library: a private copy of uniwidgets' Tk runtime
+# (third_party/uniwidgets in the archive, at the commit in its PIN; installed as edrumsynth_uw/,
+# its imports renamed). The widget prefers an installed uniwidgets with a fitting API, else the
+# private copy: no dependency on uniwidgets. uniwidgets builds before its c8383c5 (2026-12-16)
+# install their own declaration of the widget (edrumsynth-zyngui.lv2, another UI URI): zynthian
+# would show two widgets, hence the conflict with them (apk upgrades uniwidgets, or refuses).
 pkgname=edrumsynth-lv2
-_commit=1947b02d84c94dae956fe22f6ff952da03a3a8d8
-pkgver=0.3.2
+_commit=01004f48a576b13bf49faad71e91b35bf5865a56
+pkgver=0.4.1
 pkgrel=0
 pkgdesc="eDrumSynth: synthesized drums (MicroDexed-touch's drum engine) as an LV2 instrument"
 url="https://github.com/hjanetzek/mdt-lv2"
 arch="all"
-license="GPL-3.0-only"
+# the plugin GPL-3.0-only with Erica Synths' section 7 terms (NOTICE, the engine's NOTICE.md); the
+# private uniwidgets copy GPL-3.0-or-later
+license="GPL-3.0-only AND GPL-3.0-or-later"
+depends="!uniwidgets<0.2.1_p20261216003242"
 makedepends="cmake samurai lv2-dev"
-# the LXR converter test (python3), the preset test (lilv: built only with its pkg-config)
-checkdepends="python3 lilv-dev"
+# the converter, pack, rates, factory and widget tests (python3), the preset and factory pattern
+# tests (lilv: built only with its pkg-config), the TTL validators (sord_validate: sord;
+# lv2_validate and the specifications in /usr/lib/lv2: lv2, not lv2-dev)
+checkdepends="python3 lilv-dev sord lv2"
 source="$pkgname-$_commit.tar.gz::https://github.com/hjanetzek/mdt-lv2/archive/$_commit.tar.gz"
 builddir="$srcdir/mdt-lv2-$_commit/lxrdrums"
 
@@ -25,14 +37,19 @@ build() {
 }
 
 check() {
-	# the generator, render, resampler and LXR converter tests; the TTL validators
-	# (lv2lint, sord_validate, lv2_validate) run only where installed
+	# the generator, render, sequencer, resampler, silence, rates, converter, factory
+	# pattern and widget tests (also on an installed bundle); the TTL validators
+	# (sord_validate, lv2_validate; lv2lint only where installed)
 	ctest --test-dir build --output-on-failure
 }
 
 package() {
 	DESTDIR="$pkgdir" cmake --install build
+	local l=/usr/share/licenses/$pkgname
+	install -Dm644 ../LICENSE ../NOTICE -t "$pkgdir"$l
+	install -Dm644 engine/Synth_LXR/NOTICE.md "$pkgdir"$l/Synth_LXR-NOTICE.md
+	install -Dm644 third_party/uniwidgets/LICENSE "$pkgdir"$l/uniwidgets-LICENSE
 }
 sha512sums="
-946f46e47e226556920ff5dba9937e6d182ba47b4e1dda14cfcabef20f58bd394e32b2df12e234db37b653943e94c03733c72be98cf7823c401bc9572693d0fb  edrumsynth-lv2-1947b02d84c94dae956fe22f6ff952da03a3a8d8.tar.gz
+9ba579c379e4ca8c5fd5095f5ba4a7f85718d73038ce86936fb13d54a359aac1691e1aac1c9fb4586f26a0914e1f6b3314da3aa6a4834361e134462736fa50b0  edrumsynth-lv2-01004f48a576b13bf49faad71e91b35bf5865a56.tar.gz
 "
