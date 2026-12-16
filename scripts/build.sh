@@ -32,15 +32,25 @@ fi
 status=0
 eval "keepgoing=\${KEEPGOING_${stage}_$ARCH:-\${KEEPGOING_$stage:-}}"
 failed=$(mktemp)
+# the checkouts whose --src builds scripts/src-skip.sh left out (their published packages stay)
+srcskip=$(cat "$NURA_OUT/src-skip.txt" 2>/dev/null || true)
 echo "$builds" | tr ';' '\n' | while read -r args; do
 	[ -n "$args" ] || continue
 	set --
+	left=
 	for a in $args; do
 		case $a in
-			--src=@*) set -- "$@" "--src=$(resolve "${a#--src=}")" ;;
+			--src=@*)
+				c=${a#--src=@}
+				! echo "$srcskip" | grep -qxF "${c%%/*}" || left=${c%%/*}
+				set -- "$@" "--src=$(resolve "${a#--src=}")" ;;
 			*) set -- "$@" "$a" ;;
 		esac
 	done
+	if [ -n "$left" ]; then
+		echo "pmbootstrap build $args: left out (scripts/src-skip.sh: the published packages of $left are from the same source)"
+		continue
+	fi
 	echo "::group::pmbootstrap build $*"
 	if ! pmb build --arch "$ARCH" "$@"; then
 		echo "::endgroup::"

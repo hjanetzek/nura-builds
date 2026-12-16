@@ -18,6 +18,9 @@ fi
 # release manifest: collect-new.sh puts it into the build's artifact, docs/release-manifest.md)
 mkdir -p "$NURA_SRC" "$NURA_OUT"
 : > "$NURA_OUT/sources.txt"
+# scripts/src-skip.sh decides anew after fetch-released.sh (an earlier run's list would leave out
+# builds of these checkouts)
+rm -f "$NURA_OUT/src-skip.txt"
 echo "$REPOS" | while read -r name url branch recipes; do
 	[ -n "$name" ] || continue
 	var=$(echo "$name" | tr 'a-z-' 'A-Z_')_REF

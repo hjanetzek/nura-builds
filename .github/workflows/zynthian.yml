@@ -29,6 +29,9 @@ on:
       # artifacts), don't publish
       reason: { description: "shown in the run's title, own concurrency group (ease-release: the release key)", default: "" }
       dry-run: { description: "build only, publish nothing (zynthian-ease dry runs)", type: boolean, default: false }
+      # scripts/src-skip.sh: uniwidgets isn't rebuilt when the published package is from the same
+      # commit or only documentation changed since (scripts/docs-only.conf)
+      rebuild-checkouts: { description: "build every checkout's packages, also those published from the same source", type: boolean, default: false }
   schedule:
     - cron: "0 1 * * 0"   # Sunday 01:00 UTC: aarch64
     - cron: "0 5 * * 0"   # Sunday 05:00 UTC: x86_64 (the QEMU VMs' packages)
@@ -83,6 +86,8 @@ jobs:
       # checks that zynthian-ui got published; ease-release.yml fails without the images); the
       # publish job warns instead
       images-optional: ${{ needs.arch.outputs.arch == 'x86_64' }}
+      # ease-release (reason): every checkout built at the release's commits (its sources.txt check)
+      src-skip: ${{ !inputs.reason && !inputs.rebuild-checkouts }}
     secrets:
       NURA_ABUILD_KEY: ${{ secrets.NURA_ABUILD_KEY }}
       NURA_ABUILD_KEY_NAME: ${{ secrets.NURA_ABUILD_KEY_NAME }}

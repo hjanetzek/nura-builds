@@ -143,7 +143,20 @@ the target file:
 - Qt is split into sets as the old stages were (qt-base, qt-declarative, qt-wayland, plus
   qt-tools for Zrythm), each a job under the 6 h limit, chained with `FORCE_AFTER`.
 - Target stages keep pmbootstrap's own rule: a package whose version is published isn't rebuilt
-  (Zrythm's libraries), `--src` packages always are.
+  (Zrythm's libraries), `--src` packages always are (their version is `<pkgver>_p<build time>`),
+  except (since 2026-12-16) a checkout listed in `scripts/docs-only.conf` (uniwidgets) whose
+  published packages are from the same source: `scripts/src-skip.sh` (build-target.yml, after
+  `fetch-released.sh`) leaves its `--src` builds out when the checkout is at the commit the
+  manifest records for them (`publish.sh`: `checkout`, `commit`, `recipe` hash per `--src`
+  package) or its commits since then change only documentation (`scripts/docs-only.sh`, GitHub's
+  compare; README, `docs/`, `.claude/`), sets the checkout back to that commit (so `sources.txt`
+  and the image manifests name what was built) and keeps the published package. A changed recipe
+  or a missing record builds. Not in ease-release's runs (`reason`: the release's exact commits)
+  and not with zynthian.yml's `rebuild-checkouts` (e.g. after a Python upgrade without a recipe
+  change). Why not more checkouts: compiled ones (zyncoder) need the rebuild when a library they
+  link changes; zynthian-ui's releases expect a new package per push; webconf and packages
+  install their whole tree, docs included. arch-builds has the same `docs-only.sh` for its tracked
+  recipes (`tools/track-branches.sh`).
 
 ## Order of implementation
 

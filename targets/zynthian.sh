@@ -39,7 +39,8 @@ STAGES="zynthian upstream"
 # (master's head, or the commit a release names; since 2026-12-15, before: the v<version> tag's
 # archive), so that every zynthian build takes what was pushed to it, untagged: version
 # <pkgver>_p<build time> like the other --src builds. Before zynthian-ui and its variants, which
-# depend on it.
+# depend on it. Not rebuilt when the published package is from the same commit or the commits
+# since change only documentation (scripts/src-skip.sh, scripts/docs-only.conf; docs/ci-plan.md).
 # py3-pillow (nura-builds' recipe with Raqm, the pillow set) before zynthian-ui too, which depends
 # on it: reported up to date once the set published it; between a recipe change and the set's
 # publication pmbootstrap would want the newer one built first and refuse the --src build.

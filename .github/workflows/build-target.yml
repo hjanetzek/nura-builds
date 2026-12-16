@@ -17,6 +17,10 @@ on:
       # a failed image doesn't fail the build: the packages are published anyway (the weekly and
       # release runs' QEMU image, zynthian.yml); the publish job warns about the missing image
       images-optional: { type: boolean, default: false }
+      # scripts/src-skip.sh: leave out the --src builds of checkouts (scripts/docs-only.conf:
+      # uniwidgets) whose published packages are from the same source (the same commit, or only
+      # documentation changed since); false: build every one (ease-release's exact commits)
+      src-skip: { type: boolean, default: true }
     outputs:
       devices:
         description: the devices images were built for (JSON list)
@@ -31,6 +35,7 @@ env:
   NURA_ARCH: ${{ inputs.arch }}
   # e.g. "ZYNTHIAN_UI_REF=main ZYNCODER_REF=nura": exported as words (no quotes)
   REFS: ${{ inputs.refs }}
+  NURA_SRC_SKIP: ${{ inputs.src-skip && '1' || '0' }}
   NURA_WORK: /home/runner/nura-work
   NURA_SRC: /home/runner/nura-src
   NURA_OUT: /home/runner/nura-out
@@ -68,6 +73,7 @@ jobs:
         run: |
           # shellcheck disable=SC2086,SC2163 # NAME=value words
           export PATH="$HOME/.local/bin:$PATH" $REFS
+          scripts/src-skip.sh
           for stage in $(scripts/target-var.sh STAGES); do scripts/build.sh "$stage"; done
       - name: New packages
         if: success() || failure()
@@ -86,9 +92,9 @@ jobs:
           if [ "$IMAGES" != true ]; then echo 'devices=[]' >> "$GITHUB_OUTPUT"; exit 0; fi
           d=$DEVICES_INPUT
           if [ -z "$d" ]; then
-            # shellcheck disable=SC2046 # a list
             list=$(scripts/target-var.sh "IMAGE_DEVICES_$NURA_ARCH")
             [ -n "$list" ] || list=$(scripts/target-var.sh DEVICES)
+            # shellcheck disable=SC2086 # a list
             d=$(printf '%s\n' $list | jq -R . | jq -sc 'map(select(. != ""))')
           fi
           echo "devices=$d" >> "$GITHUB_OUTPUT"

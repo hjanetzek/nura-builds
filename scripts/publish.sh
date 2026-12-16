@@ -13,7 +13,9 @@
 #   the manifest, then the files the index no longer has (the published index never points to a
 #   missing file). The index is signed with the CI key (NURA_ABUILD_KEY, NURA_ABUILD_KEY_NAME).
 # - manifest.json in the same release: per package the recipe hash, version and set (or target)
-#   it was built for (plan-packages.py: what has to be rebuilt), and when and by which run.
+#   it was built for (plan-packages.py: what has to be rebuilt), and when and by which run; a
+#   target's --src package: the checkout and commit it was built from and its recipe's hash
+#   (scripts/src-skip.sh: what needn't be rebuilt).
 # - images: release "<target>-latest" (NURA_IMAGE_TAG), the images (.img.zst, .qcow2) replaced by
 #   each build, each one without a moment without it (uploaded under a temporary name, renamed).
 #
@@ -59,8 +61,10 @@ Updated by $run_url"
 mkdir -p "$tmp/new"
 newindex=
 plans=
+srcs=
 for d in $dirs; do
 	[ -f "$d/plan.json" ] && plans="$plans $d/plan.json"
+	[ -f "$d/src-builds.txt" ] && srcs="$srcs $d/src-builds.txt"
 	[ -f "$d/APKINDEX.tar.gz" ] || continue
 	cp "$d"/*.apk "$tmp/new/"
 	if [ -z "$newindex" ]; then
@@ -126,17 +130,19 @@ if [ "$count" -gt 0 ] || [ -n "$plans" ] || [ -n "$dropped" ]; then
 	fi
 
 	# The manifest: the built packages' entries (those now in the index), the adopted ones
-	HERE=$here DROPPED="$dropped" python3 - "$tmp/manifest.json.pub" "$tmp/manifest.json" "$run_url" "$target" "${newindex:--}" $plans <<'PY'
+	HERE=$here DROPPED="$dropped" SRC_BUILDS="$srcs" python3 - "$tmp/manifest.json.pub" "$tmp/manifest.json" "$run_url" "$target" "${newindex:--}" $plans <<'PY'
 import datetime, json, os, sys
 sys.path.insert(0, os.path.join(os.environ.get("HERE", "."), "scripts"))
 pub, out, run, target, newindex, plans = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4], sys.argv[5], sys.argv[6:]
 m = json.load(open(pub))
 pk = m.setdefault("packages", {})
 built = set()
+versions = {}
 if newindex != "-":
     import apkindex
     for b in apkindex.read_index(newindex)[1]:
         built.add(apkindex.field(b, "o") or apkindex.field(b, "P"))
+        versions[apkindex.field(b, "P")] = apkindex.field(b, "V")
 now = datetime.datetime.now(datetime.timezone.utc).strftime("%Y-%m-%dT%H:%MZ")
 n = a = 0
 for p in plans:
@@ -149,6 +155,15 @@ for p in plans:
         if pkg not in pk:
             pk[pkg] = dict(e, run=None, date=now, by="adopted")
             a += 1
+# the --src packages built now: the checkout and commit they are from, their recipe's hash
+# (collect-new.sh's src-builds.txt; scripts/src-skip.sh leaves a checkout at that commit out)
+for f in os.environ.get("SRC_BUILDS", "").split():
+    for line in open(f):
+        w = line.split()
+        if len(w) == 4 and w[0] in built and w[0] in versions:
+            pk[w[0]] = {"version": versions[w[0]], "checkout": w[1], "commit": w[2], "recipe": w[3],
+                        "run": run, "date": now, "by": target}
+            n += 1
 for pkg in os.environ.get("DROPPED", "").split():
     pk.pop(pkg, None)
 json.dump(m, open(out, "w"), indent=1, sort_keys=True)
