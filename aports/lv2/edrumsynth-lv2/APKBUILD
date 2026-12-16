@@ -11,8 +11,8 @@
 # install their own declaration of the widget (edrumsynth-zyngui.lv2, another UI URI): zynthian
 # would show two widgets, hence the conflict with them (apk upgrades uniwidgets, or refuses).
 pkgname=edrumsynth-lv2
-_commit=01004f48a576b13bf49faad71e91b35bf5865a56
-pkgver=0.4.1
+_commit=3212c7f397f44c430a91df2303e989c329b89bc8
+pkgver=0.5.0
 pkgrel=0
 pkgdesc="eDrumSynth: synthesized drums (MicroDexed-touch's drum engine) as an LV2 instrument"
 url="https://github.com/hjanetzek/mdt-lv2"
@@ -51,5 +51,5 @@ package() {
 	install -Dm644 third_party/uniwidgets/LICENSE "$pkgdir"$l/uniwidgets-LICENSE
 }
 sha512sums="
-9ba579c379e4ca8c5fd5095f5ba4a7f85718d73038ce86936fb13d54a359aac1691e1aac1c9fb4586f26a0914e1f6b3314da3aa6a4834361e134462736fa50b0  edrumsynth-lv2-01004f48a576b13bf49faad71e91b35bf5865a56.tar.gz
+31c10afeddeee50a4216edc890ddce2a5276e8e2edfb68c59cd0d60d5e3af8d95ae5f11bf1cc11f6a457189942e65141a6bc6488d6e6e76423a8f8a1213ce6c3  edrumsynth-lv2-3212c7f397f44c430a91df2303e989c329b89bc8.tar.gz
 "
