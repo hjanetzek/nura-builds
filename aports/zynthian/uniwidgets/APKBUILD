@@ -18,7 +18,7 @@
 # plugin TTLs through lilv), zynthian-jalv, py3-pillow (third-party Tk widgets that use PIL images,
 # on the Qt shim; zynthian-ui depends on it itself).
 pkgname=uniwidgets
-pkgver=0.3.0
+pkgver=0.4.0
 pkgrel=0
 pkgdesc="One widget declaration for zynthian's Tk and Qt UIs and a standalone runner"
 url="https://github.com/hjanetzek/uniwidgets"
