@@ -13,9 +13,9 @@
 # A local checkout: pmbootstrap build --src=/path/to/drivenbymoss-rust drivenbymoss.
 # prepare() fetches the crates of Cargo.lock (network).
 pkgname=drivenbymoss
-pkgver=26.1.0_p20261215151109
+pkgver=26.1.0_p20261216021210
 pkgrel=0
-_commit=418a57cb6af59c7a320e5d7d77ee96dbbeb7c1ef
+_commit=1b5dd8354de79a56c610f9862a71b081ce6b0baf
 pkgdesc="DrivenByMoss controller support (Rust port): core library, Python binding"
 url="https://github.com/hjanetzek/drivenbymoss-rust"
 arch="aarch64 armv7 x86_64"
@@ -83,7 +83,7 @@ package() {
 }
 
 sha512sums="
-42a807f831bdecc32c9538fff902509b052c2393046d116a97279a7aa10231952cc7718d9556ece2c7d805ee88a2cb63b398a6d23c2a9c7efcb6561dd273dad1  drivenbymoss-rust-418a57cb6af59c7a320e5d7d77ee96dbbeb7c1ef.tar.gz
+358613e79fd7d05b6f8f7fcbc12b0e44957dc9670c24a11e8d66225aefd753a9850029674cad8517ddd94c14bacf1d20cd529e9fef45bac05f2cf3aea2d00b53  drivenbymoss-rust-1b5dd8354de79a56c610f9862a71b081ce6b0baf.tar.gz
 35710f756f26d796cf18f388b268827579dfcdefd0deee0eabe2c283b3f45b8d125d310441acf9e3c9c01dbd9406bffa152c3b197bc7634eac13c3bdf5e0a4e0  drivenbymoss.post-install
 35710f756f26d796cf18f388b268827579dfcdefd0deee0eabe2c283b3f45b8d125d310441acf9e3c9c01dbd9406bffa152c3b197bc7634eac13c3bdf5e0a4e0  drivenbymoss.post-upgrade
 "
