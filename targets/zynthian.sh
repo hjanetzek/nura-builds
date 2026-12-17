@@ -64,13 +64,13 @@ DEVICES="google-kukui zynthian-rpi4"
 EXTRA_PACKAGES_zynthian_rpi4="zynthian-hw"
 # the QEMU VM: its guest settings (aports/base/nura-qemu-guest: the ALSA sequencer's timer)
 EXTRA_PACKAGES_qemu_amd64="nura-qemu-guest"
-# ... and also as a compressed qcow2 (zynthian-qemu-amd64.qcow2, scripts/image.sh), booted in place;
-# virtual size 8G (run_qemu.sh's default for its copies of the .img)
-IMAGE_QCOW2_qemu_amd64=8G
-# Images the workflow builds (IMAGE_DEVICES_<arch>; default DEVICES): aarch64 for now only the Pi, one image per
-# kit with the kit preset (IMAGE_KITS_<device>, scripts/image.sh): written to an SD card and booted,
-# nothing to configure. The Duet's image by hand (zynthian.yml, input devices).
-IMAGE_DEVICES_aarch64="zynthian-rpi4"
+# Since 2026-12-17 (the user's decision) Nura's only image is the x86_64 QEMU one, for the builder
+# VMs (zynthian-ui's vm_base.sh, zynthian-host): the weekly x86_64 run, as .img.zst only (no public
+# .qcow2: the public "try it" image is arch-builds' zynthian-arch-amd64.qcow2). The Raspberry Pi kit
+# images and the kukui image aren't built any more (the Pi and the ODROID move to Arch); their
+# settings below stay for building one by hand (zynthian.yml, input devices).
+# IMAGE_DEVICES_<arch> (default DEVICES; "none": no images)
+IMAGE_DEVICES_aarch64="none"
 IMAGE_KITS_zynthian_rpi4="V4 V5"
 # The Pi's kernel (device-zynthian-rpi4-kernel-*): Alpine's linux-rpi for now; rpi-rt is ours with
 # PREEMPT_RT (aports/kernel/linux-rpi-rt), not the default until tested on the kits

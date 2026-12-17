@@ -5,6 +5,14 @@ zynthian kiosk (`postmarketos-ui-zynthian`), for running and testing zynthian's 
 zynthian-ui's `tools/run_qemu.sh` downloads and starts it; `tools/vm_base.sh` builds its base VM
 from it.
 
+**Since 2026-12-17 (the user's decision) this image is only for the builder VMs** (zynthian-ui's
+`vm_base.sh --distro nura`, zynthian-host): it is built weekly, as `.img.zst` only: no image after
+each zynthian-ui release and no `.qcow2` any more. The public image to try zynthian in QEMU is
+arch-builds' `zynthian-arch-amd64.qcow2` (arch-builds docs/qemu-image.md), and zynthian-ui's tools
+default to Arch. The Raspberry Pi kit images and the kukui image aren't built any more either
+(`IMAGE_DEVICES_aarch64="none"` in targets/zynthian.sh). The sections below describe the image as
+it is; what they say about the qcow2 and the builds after releases is history.
+
 ## Files
 
 Release [`zynthian-latest`](https://github.com/hjanetzek/nura-builds/releases/tag/zynthian-latest)
@@ -30,8 +38,7 @@ the same set the run then publishes), so a fresh image is current and needs no l
 
 - weekly, with the x86_64 packages: `zynthian.yml`'s Sunday 05:00 UTC run (GitHub may start
   scheduled runs late) builds the image too;
-- after every zynthian-ui release: `zynthian-release.yml` (each push to zynthian-ui main that
-  passes its tests) starts the x86_64 run with `images=true`;
+- (until 2026-12-17 also after every zynthian-ui release: no longer);
 - by hand: Actions > zynthian > Run workflow, architecture `x86_64`, `images` checked, or
   `gh workflow run zynthian.yml -R hjanetzek/nura-builds -f arch=x86_64 -f images=true`.
 

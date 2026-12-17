@@ -95,7 +95,8 @@ jobs:
             list=$(scripts/target-var.sh "IMAGE_DEVICES_$NURA_ARCH")
             [ -n "$list" ] || list=$(scripts/target-var.sh DEVICES)
             # shellcheck disable=SC2086 # a list
-            d=$(printf '%s\n' $list | jq -R . | jq -sc 'map(select(. != ""))')
+            # "none" (IMAGE_DEVICES_<arch>="none"): no images for this architecture
+            d=$(printf '%s\n' $list | jq -R . | jq -sc 'map(select(. != "" and . != "none"))')
           fi
           echo "devices=$d" >> "$GITHUB_OUTPUT"
       - name: Build log
