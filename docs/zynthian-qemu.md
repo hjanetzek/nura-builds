@@ -75,9 +75,23 @@ The kiosk starts at boot: tinydm logs `user` in to cage with `/etc/cage-ui/zynth
 starts the **Qt UI** (`ZYNTHIAN_UI=qt` in `/etc/default/zynthian`; `kiosk-session` switches to the
 Tk UI). In QEMU (DMI vendor `QEMU`) the output scale is 1 and the screen mode the one
 `run_qemu.sh -R WxH` passes as SMBIOS SKU `nura-screen=WxH` (`zynthian-session.sh`; default
-800x480, the V5 kit's display). Audio: PipeWire with pipewire-jack, quantum 256. The image has
+800x480, the V5 kit's display). cage gets a software cursor in QEMU (`WLR_NO_HARDWARE_CURSORS=1`,
+since postmarketos-ui-zynthian r35): with virtio-gpu's hardware cursor plane the pointer showed upside
+down or not at all in QEMU's GTK window (gl=on) on some hosts. Audio: PipeWire with pipewire-jack, quantum 256. The image has
 `nura-qemu-guest` (the ALSA sequencer's queues on the 1 ms timer: an idle VM's vCPU at about 3 %
 instead of 99 %) and `nura-builds-repo` (this repository's apk repository: `sudo apk upgrade`).
+
+### cage's environment: /etc/default/zynthian-cage
+
+`/etc/default/zynthian` is read inside cage, too late for cage itself. For cage's environment
+tinydm sources `/usr/share/tinydm/env-wayland.d/61-zynthian-cage-env.sh` before it starts the
+session: under QEMU (`/sys/class/dmi/id/sys_vendor` starts with `QEMU`) it exports
+`WLR_NO_HARDWARE_CURSORS=1`, then it sources `/etc/default/zynthian-cage` if it exists (absent by
+default; shell `VAR=value` lines, all exported; skipped with a message in `~/.local/state/tinydm.log`
+if `sh -n` finds a syntax error). Precedence: the drop-in wins over the QEMU default
+(`WLR_NO_HARDWARE_CURSORS=0` there brings the hardware cursor back), and files in
+`/etc/tinydm.d/env-wayland.d/` win over both. Tools like zynthian-ui's `run_qemu.sh` can write it,
+e.g. `WLR_RENDERER=pixman` or `WLR_NO_HARDWARE_CURSORS=0`, then `sudo systemctl restart tinydm`.
 
 ## Host requirements
 

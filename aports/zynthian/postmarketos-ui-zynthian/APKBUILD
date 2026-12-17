@@ -1,7 +1,7 @@
 # Kiosk UI for postmarketOS/Nura: boots straight into zynthian (cage, XWayland, PipeWire).
 pkgname=postmarketos-ui-zynthian
 pkgver=1
-pkgrel=34
+pkgrel=35
 pkgdesc="zynthian synthesizer platform as a kiosk (Wayland, cage)"
 arch="noarch"
 url="https://github.com/zynthian/zynthian-ui"
@@ -70,6 +70,7 @@ source="
 	zynthian-user-realtime.conf
 	zynthian-user-sessions.service
 	zynthian-xwayland.sh
+	zynthian-cage-env.sh
 	xwayland-noglamor
 	kiosk-session
 	zynthian.default
@@ -103,6 +104,10 @@ package() {
 	install -Dm644 "$srcdir"/zynthian-xwayland.sh \
 		"$pkgdir"/usr/share/tinydm/env-wayland.d/60-zynthian-xwayland.sh
 	install -Dm755 "$srcdir"/xwayland-noglamor -t "$pkgdir"/usr/libexec/zynthian/
+	# cage's environment: a software cursor in QEMU, then /etc/default/zynthian-cage (absent by
+	# default; its values win), see zynthian-cage-env.sh
+	install -Dm644 "$srcdir"/zynthian-cage-env.sh \
+		"$pkgdir"/usr/share/tinydm/env-wayland.d/61-zynthian-cage-env.sh
 	# zynthian on a framebuffer without a compositor (the kits' SPI panels: kiosk-session zynthian-fb)
 	install -Dm755 "$srcdir"/zynthian-fb -t "$pkgdir"/usr/libexec/zynthian/
 	install -Dm644 "$srcdir"/zynthian-fb.desktop -t "$pkgdir"/usr/share/wayland-sessions/
@@ -145,6 +150,7 @@ af9d55c4a9f2e4db40effe75dc6b01811a22778865e7792c00a30f5ba2e737c2930c688f6ede9e57
 e248ad2601d36a0e6f32ace63fdc071057ec83a8307fb6fb69d35ec410161c65a89107cd213104c27c5d4b070370122ea21160aa8c547b26315c0a58059dcd97  zynthian-user-realtime.conf
 d446bbfa929eba377044ffde6d5f51b1779be45930217e106f988c022c25eed6691fd5dcd14aeef61d909038d114ff8f5b3118d58d50cc03f94c41d6736aadae  zynthian-user-sessions.service
 9429e540ad1d01dc4eb04db3ee626323f5e9fa0992ca2d515908732d57d6aca38f60475efd9e0057b4e7aa900dfbcb93f054798b4b66600ba1a081442cf6e025  zynthian-xwayland.sh
+1a61b75b6d02567f985eb964767b61335072b3f618bf648f1419d3e9f981967d042d07c751e3b17888fb82678dc032d9cc418949cace7a45628766c8307053dc  zynthian-cage-env.sh
 c87b65ee5b9a3154fcdcb0e4004b439e1c1b13c98aefc144e149a51d5d6f08aae23cbd76ae455008d0cb3c18a9fb015feedd34cb2a53e39bd775ad232686957a  xwayland-noglamor
 54b81ed0de1eed3956e63ed961d035b4e018cae5df82d0851bd25bb32cf3e27d5e49bacdcf7179d4068c35ab5cb06b70f52f459d4ef011a797a5cdcc5dc0018f  kiosk-session
 aebe93b00a0cb3e849c98bdcf90e2ac58f56c351b876902f44cc3b7d11729612ceadf395ae70f6c22ed15df48d0307d8b73d78bb4f1a2803e2bbbdbd29e9490e  zynthian.default
