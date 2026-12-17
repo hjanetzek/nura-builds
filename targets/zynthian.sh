@@ -8,6 +8,7 @@ zyncoder    https://github.com/hjanetzek/zyncoder    nura -
 zynthian-packages https://github.com/hjanetzek/zynthian-packages nura nura
 zynthian-webconf https://github.com/hjanetzek/zynthian-webconf nura nura
 uniwidgets  https://github.com/hjanetzek/uniwidgets  master -
+zynthian-ui-tomita https://github.com/hjanetzek/zynthian-ui strand/port -
 "
 
 # Overlay: recipes that replace Nura's pmaports recipe of the same name (scripts/setup.sh copies
@@ -49,11 +50,19 @@ SEED_zynthian="aports/zynthian/seed-distfiles.sh"
 # aarch64: also the zynthian kits' hardware (Raspberry Pi 4, docs/zynthian-rpi.md): zyncoder-hw (the
 # kits' builds of zyncore, from the zyncoder checkout) and zynthian-hw (zynthian-kit, the kit setup)
 STAGE_zynthian_aarch64="$STAGE_zynthian; --src=@zyncoder zyncoder-hw; zynthian-hw"
-# zynthian-ui from upstream's branches (vangelis, tomita) with the port patches, the Tk UI, for
-# those who want zynthian as upstream ships it (aports/zynthian-upstream, docs/zynthian-upstream.md).
-# After the zynthian stage: they need zyncoder, which is only built from its checkout there.
-# Not in images; they provide zynthian-ui, so the kiosk package works with either.
-STAGE_upstream="zynthian-ui-vangelis zynthian-ui-tomita"
+# The Tk UI (aports/zynthian-upstream, docs/zynthian-upstream.md): zynthian-ui-vangelis, upstream's
+# vangelis with the port patches (a pinned recipe), and zynthian-ui-tomita from the checkout
+# zynthian-ui-tomita: hjanetzek/zynthian-ui's strand/port (upstream tomita with what we propose
+# upstream, since 2026-12-17; force-pushed when its strands are placed: the --src version is the
+# build time, never back), with every zynthian build; not rebuilt when the published package is
+# from the same commit or the commits since change only documentation (scripts/src-skip.sh, the
+# key hjanetzek/zynthian-ui@strand/port in scripts/docs-only.conf). After the zynthian stage: they
+# need zyncoder, which is only built from its checkout there (and --src doesn't build missing
+# dependencies). Not in images; they provide zynthian-ui, so the kiosk package works with either.
+STAGE_upstream="zynthian-ui-vangelis; --src=@zynthian-ui-tomita zynthian-ui-tomita"
+# zynthian-ui-tomita's bundled Python packages (zynthian-ui's) for its --src build: seeded already
+# when the zynthian stage ran before, for a build of this stage alone
+SEED_upstream="aports/zynthian/seed-distfiles.sh"
 
 # Images: pmbootstrap UI and the devices (pmaports device names)
 UI=zynthian

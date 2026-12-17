@@ -5,7 +5,8 @@
 # with -k (keep the work tree).
 #
 # Usage: tools/update-zynthian-upstream.sh [-k] BRANCH [COMMIT]
-#   BRANCH  vangelis or tomita (the recipe zynthian-ui-BRANCH)
+#   BRANCH  vangelis (the recipe zynthian-ui-BRANCH). Not tomita: zynthian-ui-tomita is built from
+#           hjanetzek/zynthian-ui's strand/port since 2026-12-17, no patches (docs/zynthian-upstream.md)
 #   COMMIT  upstream commit (default: the branch's head on github.com/zynthian/zynthian-ui)
 #   -k      continue in the existing work tree (after resolving a conflict)
 # Work tree: ${TMPDIR:-/tmp}/zynthian-upstream-BRANCH. Needs git, curl, sha512sum.
@@ -14,6 +15,7 @@ set -eu
 keep=0
 [ "${1:-}" = -k ] && { keep=1; shift; }
 branch=${1:?usage: $0 [-k] BRANCH [COMMIT]}
+[ "$branch" != tomita ] || { echo "zynthian-ui-tomita has no patch series: it is built from zynthian-ui's strand/port (docs/zynthian-upstream.md)" >&2; exit 1; }
 here=$(cd "$(dirname "$0")/.." && pwd)
 aport=$here/aports/zynthian-upstream/zynthian-ui-$branch
 [ -f "$aport/APKBUILD" ] || { echo "no recipe $aport" >&2; exit 1; }

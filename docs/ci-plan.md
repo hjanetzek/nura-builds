@@ -144,7 +144,7 @@ the target file:
   qt-tools for Zrythm), each a job under the 6 h limit, chained with `FORCE_AFTER`.
 - Target stages keep pmbootstrap's own rule: a package whose version is published isn't rebuilt
   (Zrythm's libraries), `--src` packages always are (their version is `<pkgver>_p<build time>`),
-  except (since 2026-12-16) a checkout listed in `scripts/docs-only.conf` (uniwidgets) whose
+  except (since 2026-12-16) a checkout listed in `scripts/docs-only.conf` (uniwidgets; zynthian-ui-tomita, strand/port, by the key `owner/name@branch`) whose
   published packages are from the same source: `scripts/src-skip.sh` (build-target.yml, after
   `fetch-released.sh`) leaves its `--src` builds out when the checkout is at the commit the
   manifest records for them (`publish.sh`: `checkout`, `commit`, `recipe` hash per `--src`

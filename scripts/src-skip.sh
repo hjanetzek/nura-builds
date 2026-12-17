@@ -5,7 +5,8 @@
 # <pkgver>_p<build time>, so a rebuild would publish a new version of the same package; left out,
 # the published package stays (fetch-released.sh put it into the local repository, the builds that
 # depend on it take it from there) and the documentation commits ride along with the next real
-# change. Only for the repositories scripts/docs-only.conf lists (uniwidgets).
+# change. Only for the repositories scripts/docs-only.conf lists (uniwidgets; zynthian-ui's
+# strand/port, the checkout zynthian-ui-tomita: the key owner/name@branch, REPOS' branch).
 #
 # The published commit: publish.sh records it per --src package in the release's manifest.json
 # ("checkout", "commit", "recipe": the hash of its recipe directory). Left out only when every
@@ -38,8 +39,14 @@ python3 "$here/scripts/apkindex.py" list "$released/APKINDEX.tar.gz" > "$release
 builds=$(src_builds)
 for c in $(echo "$builds" | awk '{print $1}' | sort -u); do
 	url=$(echo "$REPOS" | awk -v n="$c" '$1 == n {print $2}')
+	branch=$(echo "$REPOS" | awk -v n="$c" '$1 == n {print $3}')
 	repo=$(echo "$url" | sed -n 's|^https://github.com/\([^/]*/[^/]*[^/.]\)\(\.git\)\{0,1\}/\{0,1\}$|\1|p')
-	if [ -z "$repo" ] || ! "$here/scripts/docs-only.sh" --configured "$repo"; then
+	[ -n "$repo" ] || continue
+	# docs-only.conf's key: owner/name@branch (only that branch's checkouts, e.g. zynthian-ui's
+	# strand/port, not its main), else owner/name
+	if "$here/scripts/docs-only.sh" --configured "$repo@$branch"; then
+		repo=$repo@$branch
+	elif ! "$here/scripts/docs-only.sh" --configured "$repo"; then
 		continue
 	fi
 	head=$(git -C "$NURA_SRC/$c" rev-parse HEAD)

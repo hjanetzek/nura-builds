@@ -7,7 +7,7 @@ Targets:
 
 | Target | What | Built by |
 |---|---|---|
-| `zynthian` | zynthian with the Qt Quick UI: zyncoder, zynthian-ui, zynthian-data, zynthian-sys-config (the configuration templates with nura's engine defaults and zynseq keymaps), zynthian-packages (the content pack catalogue), zynthian-webconf, DrivenByMoss, the kiosk package (cage, or niri: `postmarketos-ui-zynthian-niri`); stage `upstream`: zynthian-ui from upstream (`zynthian-ui-vangelis`, `zynthian-ui-tomita`, the Tk UI with the port patches, packages only, [docs/zynthian-upstream.md](docs/zynthian-upstream.md)) | `zynthian.yml`: aarch64 on pushes, x86_64 and armv7 by hand and weekly |
+| `zynthian` | zynthian with the Qt Quick UI: zyncoder, zynthian-ui, zynthian-data, zynthian-sys-config (the configuration templates with nura's engine defaults and zynseq keymaps), zynthian-packages (the content pack catalogue), zynthian-webconf, DrivenByMoss, the kiosk package (cage, or niri: `postmarketos-ui-zynthian-niri`); stage `upstream`: the Tk UI (`zynthian-ui-vangelis`: upstream vangelis with the port patches; `zynthian-ui-tomita`: zynthian-ui's `strand/port`, upstream tomita with our proposals), packages only, [docs/zynthian-upstream.md](docs/zynthian-upstream.md)) | `zynthian.yml`: aarch64 on pushes, x86_64 and armv7 by hand and weekly |
 | `zynthian-testing` | `zynthian-ui-testing`: the Qt UI from zynthian-ui's `testing` branch as its own package next to zynthian-ui (`provides=zynthian-ui`; a device has one of them, zynthian-ui's `tools/switch_ui.sh`) | `zynthian-testing.yml` |
 | `s3ve3g` | the Samsung Galaxy S III Neo's mainline kernel and device package (overlays of pmaports' recipes) | `galaxy-s3-neo.yml` (pushes to `galaxy-s3-neo*`), `s3ve3g-kernel-watch.yml` (weekly: does the kernel build on newer kernel.org releases?) |
 | `zrythm` | Zrythm (the DAW) in a labwc kiosk session, recipes in Zrythm's `tools/nura/` | **no CI builds since 2026-11-30**: Zrythm's author doesn't want modified builds published under its name; its packages were dropped from the releases (`sets/dropped.sh`). `targets/zrythm.sh` stays for local builds |
@@ -103,7 +103,7 @@ Devices:
 
 zynthian's stages: `zynthian` (zyncoder, uniwidgets, zynthian-ui, zynthian-packages and
 zynthian-webconf from their checkouts (uniwidgets: master's head, no tag needed), zynthian-data, postmarketos-ui-zynthian; always rebuilt)
-and `upstream` (zynthian-ui from upstream's vangelis and tomita with the port patches).
+and `upstream` (the Tk UI: upstream's vangelis with the port patches, zynthian-ui's strand/port).
 
 ## Downloads
 

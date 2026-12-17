@@ -52,7 +52,7 @@ repositories (`EASE_TAG_TOKEN`, `EASE_REPO_TOKEN` here; neither is used any more
    temporary branch `ease-dry-run/<key>`, which the run deletes at the end. Every build below runs
    on that ref. A commit older than the recipe's fails the run here.
 3. **The components** (`release-manifest.py pins`): the target's checkouts (`REPOS` in
-   `targets/zynthian.sh`: zynthian-ui, zyncoder, zynthian-packages, zynthian-webconf, uniwidgets) are built at
+   `targets/zynthian.sh`: zynthian-ui, zyncoder, zynthian-packages, zynthian-webconf, uniwidgets, zynthian-ui-tomita: strand/port) are built at
    the requested commits. A checkout the request doesn't name is built at its branch's head (a
    warning). Every other component needs a recipe of that name whose source in that repository is
    now pinned at exactly the requested commit (a tag is resolved for the comparison). If one
@@ -201,7 +201,7 @@ scripts/recipe-move.py mdt-va-lv2=hjanetzek/mdt-lv2@main                 # one c
 (The `//` comments are only here; the file is plain JSON.)
 
 - **`from`**: `checkout` means built with `--src` from a checkout of `REPOS` (zynthian-ui,
-  zyncoder, zyncoder-hw, zynthian-packages, zynthian-webconf, uniwidgets). The commit is what the build
+  zyncoder, zyncoder-hw, zynthian-packages, zynthian-webconf, uniwidgets, zynthian-ui-tomita). The commit is what the build
   checked out, and the version is the build's (`2610_p<time>`), not the recipe's. `recipe` means
   the recipe's sources: the git-hosted source whose repository is the recipe's `url` is the
   primary one, and the others are listed in `sources`. The commit is the pinned `_commit`, or a
