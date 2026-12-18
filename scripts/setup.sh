@@ -137,10 +137,15 @@ fi
 
 # CI: pmaports from the Actions cache, brought up to date with origin and without the changes of
 # the run that saved it (pinned recipes, overlays, recipe links); pmbootstrap init clones it
-# otherwise. Not locally: there it is the user's own checkout.
+# otherwise. Not locally: there it is the user's own checkout. GitLab down (2026-12-18): the cached
+# checkout as it is (its main, a warning in the run), so builds go on with a slightly older pmaports.
 if [ -n "${GITHUB_ACTIONS:-}" ] && [ -d "$PMAPORTS/.git" ]; then
-	git -C "$PMAPORTS" fetch -q origin main
-	git -C "$PMAPORTS" checkout -q -B main FETCH_HEAD
+	if git -C "$PMAPORTS" fetch -q origin main; then
+		git -C "$PMAPORTS" checkout -q -B main FETCH_HEAD
+	else
+		echo "::warning::pmaports: fetching from GitLab failed, building with the cached checkout"
+		git -C "$PMAPORTS" checkout -q -f main 2>/dev/null || git -C "$PMAPORTS" checkout -q -f -B main
+	fi
 	git -C "$PMAPORTS" reset -q --hard
 	git -C "$PMAPORTS" clean -qfd
 	echo "pmaports: $(git -C "$PMAPORTS" log -1 --format='%h %cs %s')"
