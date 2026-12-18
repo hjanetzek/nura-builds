@@ -329,6 +329,12 @@ CS42448 (step 4): i2c2 on the header pins, the codec, and dai-link-6 as its own 
    "write error: I/O error", the clock summary showed aud_mst_b_sclk 6143951). With 512: MCLK
    24.576 MHz, SCLK 12.288 MHz, LRCLK 48 kHz. The CS42448 takes MCLK = 512 Fs in single-speed
    mode, so the codec's link uses mclk-fs 512 as well (the sketch above says 256: corrected here).
+   The clock tree with jackd running (clk_summary, 2026-12-19): mpll2 294.909637 MHz ->
+   aud_mst_b_mclk_sel -> aud_mst_b_mclk_div /12 -> aud_mst_b_mclk 24.575804 MHz (-8 ppm, the MPLL
+   is fractional; consumer 1-0048, the CS42448; out on MCLK_PAD0 = J7 pin 4), aud_mst_b_sclk
+   12.287902 MHz. mpll2 has no other user: hifi_pll is unused, S/PDIF out and TDM-C's mclk sit on
+   mpll0. Whether MCLK stops while no PCM is open is not checked (jackd holds it open; it restarts
+   on box mode switches).
    Loopback over the jumper (J7 pin 7 to J2 pin 26) at SCLK 12.288 MHz, S32_LE, every channel its
    own sine and a marker: 60 s, all 8 channels bit-exact (each in its own slot); 600 s with
    `tools/odroid-n2/tdm8-loopback.py 600` (the source generated block by block into aplay's stdin,
