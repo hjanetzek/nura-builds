@@ -136,7 +136,7 @@ build() {
 	# zyntpi (C, the writer of jalv's timed automation, zynthian-ui jalv-automation) likewise only in
 	# trees that have it
 	local lib
-	for lib in zynsmf zynseq zynaudioplayer zynmixer zynclippy zynaudio2midi zyntpi; do
+	for lib in zynsmf zynseq zynaudioplayer zynmixer zynclippy zynaudio2midi zyntpi zynmod; do
 		[ -d zynlibs/$lib ] || continue
 		cmake -S zynlibs/$lib -B zynlibs/$lib/build \
 			-DCMAKE_BUILD_TYPE=RelWithDebInfo \
