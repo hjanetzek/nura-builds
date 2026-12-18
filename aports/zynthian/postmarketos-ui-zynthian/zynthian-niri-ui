@@ -9,7 +9,27 @@ zynthian_session_env
 export ZYNTHIAN_NATIVE_GUI=1
 # X11 windows show at native pixels: plugins that can scale themselves use the output's scale
 export ZYNTHIAN_NATIVE_GUI_SCALE="${zynthian_output_scale:-1}"
+# zynthian's output (niri gives spawned programs /dev/null): a log per run in
+# $XDG_STATE_HOME/zynthian/zynthian.log, the previous run's kept as zynthian.log.old (as
+# tinydm.log), so a crash comes with the UI's last messages. PYTHONFAULTHANDLER: on a fatal signal
+# (SIGSEGV in a zynlib, ...) Python writes the threads' tracebacks into the same log. A run that
+# ends with an error or a signal also stays as zynthian.log.crash-<YYYYmmdd-HHMMSS>, the newest 5
+# of them kept: a crash loop doesn't overwrite its first log, and the disk use stays bounded.
+export PYTHONFAULTHANDLER=1
+log_dir="${XDG_STATE_HOME:-$HOME/.local/state}/zynthian"
+mkdir -p "$log_dir"
+log="$log_dir/zynthian.log"
 while true; do
-	zynthian || true
+	[ ! -e "$log" ] || mv -f "$log" "$log.old"
+	echo "zynthian-niri-ui: start $(date -Iseconds)" > "$log"
+	if ! zynthian >> "$log" 2>&1; then
+		status=$?
+		echo "zynthian-niri-ui: exit $status $(date -Iseconds)" >> "$log"
+		cp -f "$log" "$log.crash-$(date +%Y%m%d-%H%M%S)"
+		# the names sort by time: all but the newest 5 go
+		ls -1 "$log".crash-* 2>/dev/null | sort -r | tail -n +6 | while read -r old; do
+			rm -f "$old"
+		done
+	fi
 	sleep 2
 done
