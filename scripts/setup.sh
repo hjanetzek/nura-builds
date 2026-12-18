@@ -8,9 +8,24 @@
 # packages from different runs then don't trust each other, and the package cache is useless.
 . "$(dirname "$0")/common.sh"
 
-# pmbootstrap (the version the local builds use)
+# pmbootstrap (the version the local builds use): from postmarketOS' GitLab; when that fails (it was
+# down for hours on 2026-12-18: every build failed here), the same version's wheel from this
+# repository's release "pmbootstrap", checked against its SHA-256 (tools/pmbootstrap-wheel.sh makes
+# and uploads it for a new version and prints these lines)
+PMB_VERSION=3.12.1
+PMB_WHEEL_SHA256=b1aa249ac2f2d88c78e5c0584e50708af0566e56d26e77819d218f78f4509c56
 if ! command -v pmbootstrap >/dev/null; then
-	pip install --user --break-system-packages "git+https://gitlab.postmarketos.org/postmarketOS/pmbootstrap.git@3.12.1"
+	if ! pip install --user --break-system-packages \
+		"git+https://gitlab.postmarketos.org/postmarketOS/pmbootstrap.git@$PMB_VERSION"; then
+		echo "setup.sh: pmbootstrap from GitLab failed, using the wheel from the release pmbootstrap" >&2
+		wheel_dir=$(mktemp -d)
+		wheel="$wheel_dir/pmbootstrap-$PMB_VERSION-py3-none-any.whl"
+		curl -fsSL --retry 3 -o "$wheel" \
+			"https://github.com/hjanetzek/nura-builds/releases/download/pmbootstrap/${wheel##*/}"
+		echo "$PMB_WHEEL_SHA256  $wheel" | sha256sum -c -
+		pip install --user --break-system-packages "$wheel"
+		rm -rf "$wheel_dir"
+	fi
 	export PATH="$HOME/.local/bin:$PATH"
 fi
 
