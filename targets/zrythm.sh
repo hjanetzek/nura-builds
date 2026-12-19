@@ -7,7 +7,7 @@
 
 # Source repositories: name, URL, branch (override with ZRYTHM_REF), recipe directories
 REPOS="
-zrythm https://github.com/hjanetzek/zrythm nura tools/nura/deps,tools/nura/zrythm,tools/nura/postmarketos-ui-zrythm,tools/nura/zrythm-quirks-google-kukui
+zrythm https://github.com/hjanetzek/zrythm ease tools/nura/deps,tools/nura/zrythm,tools/nura/postmarketos-ui-zrythm,tools/nura/zrythm-quirks-google-kukui
 "
 
 # Zrythm's libraries that aports doesn't package (tools/nura/deps, at the versions in conan.lock):

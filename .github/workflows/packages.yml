@@ -14,7 +14,7 @@ on:
       packages: { description: "packages to build (pkgnames, space separated)", required: true }
       target: { description: "target (targets/<target>.sh)", default: zynthian }
       zynthian-ui-ref: { description: "zynthian-ui branch", default: main }
-      zyncoder-ref: { description: "zyncoder branch", default: nura }
+      zyncoder-ref: { description: "zyncoder branch", default: ease }
       arch: { description: "architecture", type: choice, options: [aarch64, x86_64, armv7], default: aarch64 }
       image: { description: "then an image for this device (e.g. zynthian-rpi4) from the release and these packages", default: "" }
   # Also called per package by plugin.yml (pushes to plugin-* branches)
@@ -23,7 +23,7 @@ on:
       packages: { type: string, required: true }
       target: { type: string, default: zynthian }
       zynthian-ui-ref: { type: string, default: main }
-      zyncoder-ref: { type: string, default: nura }
+      zyncoder-ref: { type: string, default: ease }
       arch: { type: string, default: aarch64 }
       image: { type: string, default: "" }
     secrets:

@@ -18,7 +18,7 @@ on:
     inputs:
       arch: { description: "architecture", type: choice, options: [aarch64, x86_64, armv7], default: aarch64 }
       zynthian-ui-ref: { description: "zynthian-ui branch", default: main }
-      zyncoder-ref: { description: "zyncoder branch", default: nura }
+      zyncoder-ref: { description: "zyncoder branch", default: ease }
       # zynthian-release.yml: the other checkouts at the release's commits (targets/zynthian.sh REPOS)
       refs: { description: "more refs, NAME_REF=<branch or SHA> words (e.g. ZYNTHIAN_WEBCONF_REF=...)", default: "" }
       images: { description: "build the device images", type: boolean, default: false }
@@ -59,7 +59,7 @@ jobs:
         env:
           ARCH: ${{ inputs.arch || (github.event.schedule == '0 5 * * 0' && 'x86_64') || (github.event.schedule == '0 9 * * 0' && 'armv7') || 'aarch64' }}
           UI_REF: ${{ inputs.zynthian-ui-ref || 'main' }}
-          ZC_REF: ${{ inputs.zyncoder-ref || 'nura' }}
+          ZC_REF: ${{ inputs.zyncoder-ref || 'ease' }}
           MORE_REFS: ${{ inputs.refs || '' }}
           # images: asked for, or the weekly x86_64 run (the QEMU image with the week's packages)
           IMAGES: ${{ inputs.images || github.event.schedule == '0 5 * * 0' }}

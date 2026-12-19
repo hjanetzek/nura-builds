@@ -10,7 +10,7 @@ on:
   workflow_dispatch:
     inputs:
       arch: { description: "architecture", type: choice, options: [aarch64, x86_64], default: aarch64 }
-      zrythm-ref: { description: "zrythm branch", default: nura }
+      zrythm-ref: { description: "zrythm branch", default: ease }
       images: { description: "build the device images", type: boolean, default: false }
 
 concurrency:
@@ -30,7 +30,7 @@ jobs:
       - id: a
         env:
           ARCH: ${{ inputs.arch || (github.event.schedule == '0 7 * * 0' && 'x86_64') || 'aarch64' }}
-          REF: ${{ inputs.zrythm-ref || 'nura' }}
+          REF: ${{ inputs.zrythm-ref || 'ease' }}
         run: |
           echo "arch=$ARCH" >> "$GITHUB_OUTPUT"
           echo "refs=ZRYTHM_REF=$REF" >> "$GITHUB_OUTPUT"

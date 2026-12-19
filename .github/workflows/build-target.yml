@@ -11,7 +11,7 @@ on:
     inputs:
       target: { type: string, required: true }
       arch: { type: string, required: true }
-      refs: { type: string, default: "" }      # e.g. "ZYNTHIAN_UI_REF=main ZYNCODER_REF=nura"
+      refs: { type: string, default: "" }      # e.g. "ZYNTHIAN_UI_REF=main ZYNCODER_REF=ease"
       images: { type: boolean, default: false }
       devices: { type: string, default: "" }   # JSON list; empty: the target file's for the arch
       # a failed image doesn't fail the build: the packages are published anyway (the weekly and
@@ -33,7 +33,7 @@ on:
 env:
   TARGET: ${{ inputs.target }}
   NURA_ARCH: ${{ inputs.arch }}
-  # e.g. "ZYNTHIAN_UI_REF=main ZYNCODER_REF=nura": exported as words (no quotes)
+  # e.g. "ZYNTHIAN_UI_REF=main ZYNCODER_REF=ease": exported as words (no quotes)
   REFS: ${{ inputs.refs }}
   NURA_SRC_SKIP: ${{ inputs.src-skip && '1' || '0' }}
   NURA_WORK: /home/runner/nura-work

@@ -4,9 +4,9 @@
 # ZYNTHIAN_UI_REF=my-branch), recipe directory linked into pmaports ("-": none, sources only)
 REPOS="
 zynthian-ui https://github.com/hjanetzek/zynthian-ui main -
-zyncoder    https://github.com/hjanetzek/zyncoder    nura -
-zynthian-packages https://github.com/hjanetzek/zynthian-packages nura nura
-zynthian-webconf https://github.com/hjanetzek/zynthian-webconf nura nura
+zyncoder    https://github.com/hjanetzek/zyncoder    ease -
+zynthian-packages https://github.com/hjanetzek/zynthian-packages ease nura
+zynthian-webconf https://github.com/hjanetzek/zynthian-webconf ease nura
 uniwidgets  https://github.com/hjanetzek/uniwidgets  master -
 zynthian-ui-tomita https://github.com/hjanetzek/zynthian-ui strand/port -
 "
