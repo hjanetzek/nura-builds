@@ -14,7 +14,7 @@
 #   -H HOST -u USER -P PORT -a ARCH    override the device's settings
 #   -U DIR       zynthian-ui checkout (default: ../zynthian-ui next to this repository)
 #   -z DIR       zyncoder checkout (zyncoder, zyncoder-hw; default ../zyncoder)
-#   -W DIR       zynthian-webconf checkout, nura branch (default ../zynthian-webconf-nura)
+#   -W DIR       zynthian-webconf checkout, ease branch (default ../zynthian-webconf-nura)
 #   -j DIR       zynthian's jalv checkout (zynthian-jalv; default ../jalv)
 #   -M DIR       drivenbymoss-rust checkout (drivenbymoss; default ../drivenbymoss-rust)
 #   -b           build only, don't install

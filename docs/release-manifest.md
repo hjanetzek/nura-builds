@@ -161,7 +161,7 @@ scripts/recipe-move.py mdt-va-lv2=hjanetzek/mdt-lv2@main                 # one c
    "repo": "https://github.com/hjanetzek/zynthian-webconf",
    "owned": true,
    "commit": "12fe9c0a2f3638b3165693196aa5af56442005b0",
-   "ref": "nura",                       // the branch or tag, if known
+   "ref": "ease",                       // the branch or tag, if known
    "packages": [
     {"name": "zynthian-webconf", "version": "2610_p20261213165419-r2", "arch": "aarch64"},
     {"name": "zynthian-webconf-openrc", "version": "2610_p20261213165419-r2", "arch": "aarch64"}

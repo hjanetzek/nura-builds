@@ -18,7 +18,7 @@ device.
 
 | Package | Source | What it does |
 |---|---|---|
-| `zyncoder/` | `--src` zyncoder checkout (`nura` branch) | `libzyncore.so` (MIDI router, controllers) in `/usr/lib/zynthian`, its Python module. Built with the wiringPi stand-in: no GPIO or I2C |
+| `zyncoder/` | `--src` zyncoder checkout (`ease` branch) | `libzyncore.so` (MIDI router, controllers) in `/usr/lib/zynthian`, its Python module. Built with the wiringPi stand-in: no GPIO or I2C |
 | `zynthian-ui/` | `--src` this checkout | UI and engine manager in `/usr/share/zynthian/zynthian-ui`, the zynlibs in `/usr/lib/zynthian`, `/usr/bin/zynthian`, bundled Python packages in `/usr/share/zynthian/python` |
 | `uniwidgets/` | `--src` uniwidgets checkout (`master` branch; before 2026-12-15 the release tarball) | [uniwidgets](https://github.com/hjanetzek/uniwidgets): widget declarations for zynthian's Tk and Qt UIs (Python, QML), `uw-check`, `uniwidgets-run`, plugin widget bundles in `/usr/lib/lv2/*-zyngui.lv2`; zynthian-ui and its variants depend on it. Every zynthian build (release, testing, weekly) takes master's head (a release: its commit), version `<pkgver>_p<build time>`: pushes need no tag |
 | `zynthian-data/` | upstream tarballs | `zynthian-data` (presets, soundfonts, snapshots, ~715 MB), subpackages `zynthian-help` and `zynthian-sys-config` (configuration templates) |
@@ -104,7 +104,7 @@ pmbootstrap -c ~/.config/pmbootstrap-zynthian.cfg init
 ln -sfn "$PWD/../nura-builds/aports/zynthian" ~/.local/var/pmbootstrap/cache_git/pmaports/zynthian
 for d in lv2 pd engines zynthian-jalv pyside6; do ln -sfn "$PWD/../nura-builds/aports/$d" ~/.local/var/pmbootstrap/cache_git/pmaports/nura-builds-$d; done
 ln -sfn "$PWD/../drivenbymoss-rust/nura" ~/.local/var/pmbootstrap/cache_git/pmaports/drivenbymoss   # optional: DrivenByMoss
-ln -sfn "$PWD/../zynthian-webconf-nura/nura" ~/.local/var/pmbootstrap/cache_git/pmaports/zynthian-webconf   # optional: webconf (nura branch)
+ln -sfn "$PWD/../zynthian-webconf-nura/nura" ~/.local/var/pmbootstrap/cache_git/pmaports/zynthian-webconf   # optional: webconf (ease branch)
 ../nura-builds/aports/zynthian/seed-distfiles.sh ~/.config/pmbootstrap-zynthian.cfg
 ```
 

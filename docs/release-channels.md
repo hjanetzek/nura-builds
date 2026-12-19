@@ -134,11 +134,11 @@ branches, tags or SHAs:
 release: ease-2026-12-20      # optional; default ease-<date>[-N]
 components:
   zynthian-ui: main           # branch, tag or full SHA
-  zyncoder: nura
-  zynthian-webconf: nura
-  zynthian-packages: nura
+  zyncoder: ease
+  zynthian-webconf: ease
+  zynthian-packages: ease
   uniwidgets: v0.3.0
-  zynthian-jalv: nura         # hjanetzek/jalv
+  zynthian-jalv: ease         # hjanetzek/jalv
   # not listed: as pinned in nura-builds' / arch-builds' recipes
 images: [qemu-amd64, zynthian-rpi4]
 ```

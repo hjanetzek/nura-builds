@@ -15,7 +15,7 @@ Alpine edge has Qt 6.12 (and PySide6 6.12) for aarch64 and x86_64 since November
   Alpine (the recipe here is gone).
 
 The recipes are those of aports MR !107047, copied from Zrythm's Nura port (`tools/nura/qt6` on its
-`nura` branch; the target zrythm doesn't link that directory: two recipes of a name would clash).
+`ease` branch; the target zrythm doesn't link that directory: two recipes of a name would clash).
 The changes from the MR are marked `# zrythm:` in each APKBUILD: Release builds without LTO and
 without debug info, and qtwayland without its own -private-dev in makedepends.
 
