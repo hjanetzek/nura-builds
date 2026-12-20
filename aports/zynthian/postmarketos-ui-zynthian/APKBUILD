@@ -1,7 +1,7 @@
 # Kiosk UI for postmarketOS/Nura: boots straight into zynthian (cage, XWayland, PipeWire).
 pkgname=postmarketos-ui-zynthian
 pkgver=1
-pkgrel=36
+pkgrel=37
 pkgdesc="zynthian synthesizer platform as a kiosk (Wayland, cage)"
 arch="noarch"
 url="https://github.com/zynthian/zynthian-ui"
@@ -45,7 +45,10 @@ backup="etc/default/zynthian"
 # zynthian in niri instead of cage: plugin windows (X11 through xwayland-satellite), each on its own
 # workspace, with niri's overview to switch (kiosk-session zynthian-niri)
 subpackages="$pkgname-niri:_niri:noarch"
-_pmb_groups="audio seat"
+# input: the touchscreen's /dev/input/event* (root:input 0660) for programs that read evdev
+# themselves (ease-mpe's libeasempe; the user, 2026-12-20; as arch-builds' zynthian-kiosk-setup).
+# pmbootstrap adds the groups at install; installed devices: addgroup <user> input once.
+_pmb_groups="audio seat input"
 # JACK: PipeWire's pipewire-jack by default (pmbootstrap installs it with the UI), but not a hard
 # dependency, so a device can run jack2 instead (it conflicts with pipewire-jack: both provide
 # libjack; zynthian-ui only needs so:libjack.so.0), e.g. the Pixel 3 as the ODROID N2's NetJACK2
