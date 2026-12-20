@@ -32,7 +32,7 @@ Devices:
   6.12; only Qt TaskTree and Canvas Painter are still built, see `aports/qt6/README.md`), PySide6 (`aports/pyside6`, not built),
   LV2 plugins (`aports/lv2`, with the meta package `zynthian-lv2-plugins`; also MicroDexed-touch's
   engines eDrumSynth and mTrio/mAnalog, the AMYboard USB expander's host side and DSP plugins
-  `amyboard-usbif`, `amyx-bazzline-lv2`), Pure Data and its externals (`aports/pd`), engines
+  `amyx-usbif`, `amyx-bazzline-lv2`), Pure Data and its externals (`aports/pd`), engines
   (`aports/engines`: ZynAddSubFX, setBfree, SooperLooper, LinuxSampler, Aeolus, DrivenByMoss,
   rt-tests), zynthian's jalv (`aports/zynthian-jalv`), PREEMPT_RT kernels (`aports/kernel`), Mesa for
   armv7 (`aports/mesa`, with a freedreno a3xx fix) and base packages (`aports/base`:
