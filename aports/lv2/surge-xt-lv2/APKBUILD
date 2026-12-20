@@ -14,7 +14,7 @@
 # the factory presets work with or without the third-party patches (checked at build time).
 pkgname=surge-xt-lv2
 pkgver=1.3.4
-pkgrel=4
+pkgrel=5
 pkgdesc="Surge XT hybrid synthesizer (LV2)"
 url="https://surge-synthesizer.github.io"
 arch="aarch64 x86_64"
@@ -77,12 +77,16 @@ build() {
 		-DSURGE_BUILD_FX=OFF \
 		-DSURGE_BUILD_TESTRUNNER=OFF \
 		-DSURGE_BUILD_CLAP=OFF
-	# the LV2 helper instantiates the plugin: its data from the source, its user folders in $srcdir
-	export HOME="$srcdir/home" XDG_CONFIG_HOME="$srcdir/home/.config" XDG_DATA_HOME="$srcdir/home/.local/share"
-	mkdir -p "$HOME"
-	# at most 3 jobs: the JUCE translation units need ~1 GB each (the Duet has 4 GB)
-	SURGE_DATA_HOME="$builddir/resources/data" cmake --build build --parallel 3
-	_presets_manifests
+	# the LV2 helper instantiates the plugin: its data from the source, its user folders in $srcdir.
+	# In a subshell: abuild runs build(), package() and the signing in one shell, and abuild-sign
+	# looks for the packager key under $HOME/.config/abuild ("No private key found": r4's CI build)
+	(
+		export HOME="$srcdir/home" XDG_CONFIG_HOME="$srcdir/home/.config" XDG_DATA_HOME="$srcdir/home/.local/share"
+		mkdir -p "$HOME"
+		# at most 3 jobs: the JUCE translation units need ~1 GB each (the Duet has 4 GB)
+		SURGE_DATA_HOME="$builddir/resources/data" cmake --build build --parallel 3
+		_presets_manifests
+	)
 }
 
 # The manifest with all patches, and one with the factory patches only (the helper run again on a
