@@ -8,6 +8,7 @@ zyncoder    https://github.com/hjanetzek/zyncoder    ease -
 zynthian-packages https://github.com/hjanetzek/zynthian-packages ease nura
 zynthian-webconf https://github.com/hjanetzek/zynthian-webconf ease nura
 uniwidgets  https://github.com/hjanetzek/uniwidgets  master -
+ease-mpe    https://github.com/hjanetzek/ease-mpe    main   -
 zynthian-ui-tomita https://github.com/hjanetzek/zynthian-ui strand/port -
 "
 
@@ -18,8 +19,8 @@ OVERLAY=overlays/nura
 
 # The recipes of zynthian-ui, zyncoder(-hw), zynthian-data, zynthian-sys-config, zynthian-hw and the
 # kiosk package (postmarketos-ui-zynthian) are nura-builds' own (aports/zynthian/, from zynthian-ui's
-# nura/ with its history, 2026-11-19); zynthian-ui, zyncoder and uniwidgets are still built from
-# their checkouts (--src).
+# nura/ with its history, 2026-11-19); zynthian-ui, zyncoder, uniwidgets and ease-mpe are still built
+# from their checkouts (--src).
 
 # Stages, built in this order; each one a list of pmbootstrap build arguments, separated by ";".
 # @<repo> stands for the checkout of a repository (for --src builds). Only the target's own
@@ -42,10 +43,13 @@ STAGES="zynthian upstream"
 # <pkgver>_p<build time> like the other --src builds. Before zynthian-ui and its variants, which
 # depend on it. Not rebuilt when the published package is from the same commit or the commits
 # since change only documentation (scripts/src-skip.sh, scripts/docs-only.conf; docs/ci-plan.md).
+# ease-mpe (the touchscreen MPE instrument and its QML module, noarch for now; zynthian-ui's Qt6
+# port is to depend on it) from its checkout too, main's head, as uniwidgets (same version scheme,
+# same documentation-only skip), before zynthian-ui. On armv7 too: py3-pyside6 is Alpine edge's there.
 # py3-pillow (nura-builds' recipe with Raqm, the pillow set) before zynthian-ui too, which depends
 # on it: reported up to date once the set published it; between a recipe change and the set's
 # publication pmbootstrap would want the newer one built first and refuse the --src build.
-STAGE_zynthian="--src=@zyncoder zyncoder; zynthian-data; zynthian-sys-config; --src=@uniwidgets uniwidgets; py3-pillow; --src=@zynthian-ui zynthian-ui; --src=@zynthian-packages zynthian-packages; --src=@zynthian-webconf zynthian-webconf; postmarketos-ui-zynthian"
+STAGE_zynthian="--src=@zyncoder zyncoder; zynthian-data; zynthian-sys-config; --src=@uniwidgets uniwidgets; --src=@ease-mpe ease-mpe; py3-pillow; --src=@zynthian-ui zynthian-ui; --src=@zynthian-packages zynthian-packages; --src=@zynthian-webconf zynthian-webconf; postmarketos-ui-zynthian"
 SEED_zynthian="aports/zynthian/seed-distfiles.sh"
 # aarch64: also the zynthian kits' hardware (Raspberry Pi 4, docs/zynthian-rpi.md): zyncoder-hw (the
 # kits' builds of zyncore, from the zyncoder checkout) and zynthian-hw (zynthian-kit, the kit setup)
@@ -97,7 +101,7 @@ DEVICES_x86_64="qemu-amd64"
 # zynthian-ui installed, for bringing up the device.
 # Overrides: <VAR>_<arch> (common.sh: STAGES, UI, IMAGE_PACKAGES; STAGE_<stage>_<arch>).
 STAGES_armv7="zynthian"
-STAGE_zynthian_armv7="--src=@zyncoder zyncoder; zynthian-data; zynthian-sys-config; --src=@uniwidgets uniwidgets; py3-pillow; --src=@zynthian-ui zynthian-ui; --src=@zynthian-packages zynthian-packages; --src=@zynthian-webconf zynthian-webconf"
+STAGE_zynthian_armv7="--src=@zyncoder zyncoder; zynthian-data; zynthian-sys-config; --src=@uniwidgets uniwidgets; --src=@ease-mpe ease-mpe; py3-pillow; --src=@zynthian-ui zynthian-ui; --src=@zynthian-packages zynthian-packages; --src=@zynthian-webconf zynthian-webconf"
 UI_armv7=none
 # OpenRC (channel edge), as on the S III Neo: in systemd-edge the armv7 build chroot fails to install
 # systemd 262 ("failed to commit usr/sbin/init", 2026-11-21; zynthian-arm7's CI and main's qt-base)

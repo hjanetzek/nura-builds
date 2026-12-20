@@ -101,11 +101,11 @@ Devices:
 - `.github/workflows/packages.yml` builds single packages by name on the published repository
   (see below).
 
-zynthian's stages: `zynthian` (zyncoder, uniwidgets, zynthian-ui, zynthian-packages and
-zynthian-webconf from their checkouts (uniwidgets: master's head, no tag needed), zynthian-data, postmarketos-ui-zynthian; always rebuilt)
+zynthian's stages: `zynthian` (zyncoder, uniwidgets, ease-mpe, zynthian-ui, zynthian-packages and
+zynthian-webconf from their checkouts (uniwidgets: master's head, ease-mpe: main's head, no tag needed), zynthian-data, postmarketos-ui-zynthian; always rebuilt)
 and `upstream` (the Tk UI: upstream's vangelis with the port patches, zynthian-ui's strand/port).
 The checkouts' branches are in `targets/zynthian.sh` (`REPOS`): zynthian-ui `main`, zyncoder, zynthian-packages
-and zynthian-webconf `ease`, uniwidgets `master`. The forks' branch `nura` was renamed `ease` on 2026-12-19 (also
+and zynthian-webconf `ease`, uniwidgets `master`, ease-mpe `main`. The forks' branch `nura` was renamed `ease` on 2026-12-19 (also
 jalv's and zrythm's): ease names the audio distribution work on Nura and Arch, not only zynthian.
 
 ## Downloads

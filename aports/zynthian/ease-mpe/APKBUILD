@@ -1,0 +1,44 @@
+# ease-mpe (github.com/hjanetzek/ease-mpe): a touchscreen MPE instrument (an isomorphic keygrid
+# with glide and slide), also a library and a QML module (EaseMpe) for hosts that embed its keygrid;
+# zynthian-ui's Qt6 port is to depend on it, like uniwidgets. Pure Python and QML for now: the
+# package ease_mpe (its QML as package data), the commands ease-mpe and ease-mpe-touch-probe, the
+# desktop file and the icon (data/, in the source tree, not in the wheel). The MIDI output to ALSA
+# loads libasound through ctypes; the window and the QML module need PySide6 (pyproject's extra
+# "gui", declared here).
+#
+# Built from a checkout of ease-mpe (targets/zynthian.sh: main's head), as uniwidgets:
+#   pmbootstrap build --src=/path/to/ease-mpe ease-mpe
+# pmbootstrap makes the version <pkgver>_p<build time>; pkgver is the base: raise it with
+# ease-mpe's version (ease_mpe.__version__). No $source: there is no build without --src.
+#
+# Coming later in the same repository: a native C library (libeasempe: evdev, MPE, JACK MIDI) with
+# a build step; then arch becomes "all", makedepends gain the compiler's needs (jack-dev) and the
+# package links jack.
+pkgname=ease-mpe
+pkgver=0.2.0
+pkgrel=0
+pkgdesc="A touchscreen MPE instrument (isomorphic keygrid), also a library and a QML module for hosts"
+url="https://github.com/hjanetzek/ease-mpe"
+arch="noarch"
+license="GPL-3.0-or-later"
+# qt6-qtdeclarative: the QML (QtQuick, QtQuick.Controls); alsa-lib: loaded through ctypes
+depends="python3 py3-pyside6 qt6-qtdeclarative alsa-lib"
+makedepends="py3-gpep517 py3-setuptools py3-wheel py3-installer"
+subpackages="$pkgname-pyc"
+
+build() {
+	gpep517 build-wheel \
+		--wheel-dir .dist \
+		--output-fd 3 3>&1 >&2
+}
+
+check() {
+	# the GUI tests offscreen; the ALSA test skips without a sequencer (/dev/snd/seq)
+	QT_QPA_PLATFORM=offscreen python3 -m unittest discover -s tests -t .
+}
+
+package() {
+	python3 -m installer -d "$pkgdir" .dist/*.whl
+	install -Dm644 data/ease-mpe.desktop -t "$pkgdir"/usr/share/applications
+	install -Dm644 data/ease-mpe.svg -t "$pkgdir"/usr/share/icons/hicolor/scalable/apps
+}
