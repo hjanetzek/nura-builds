@@ -43,8 +43,8 @@ STAGES="zynthian upstream"
 # <pkgver>_p<build time> like the other --src builds. Before zynthian-ui and its variants, which
 # depend on it. Not rebuilt when the published package is from the same commit or the commits
 # since change only documentation (scripts/src-skip.sh, scripts/docs-only.conf; docs/ci-plan.md).
-# ease-mpe (the touchscreen MPE instrument and its QML module, noarch for now; zynthian-ui's Qt6
-# port is to depend on it) from its checkout too, main's head, as uniwidgets (same version scheme,
+# ease-mpe (the touchscreen MPE instrument, its QML module and the native library libeasempe;
+# zynthian-ui's Qt6 port is to depend on it) from its checkout too, main's head, as uniwidgets (same version scheme,
 # same documentation-only skip), before zynthian-ui. On armv7 too: py3-pyside6 is Alpine edge's there.
 # py3-pillow (nura-builds' recipe with Raqm, the pillow set) before zynthian-ui too, which depends
 # on it: reported up to date once the set published it; between a recipe change and the set's

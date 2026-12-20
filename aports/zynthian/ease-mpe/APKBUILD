@@ -1,44 +1,52 @@
 # ease-mpe (github.com/hjanetzek/ease-mpe): a touchscreen MPE instrument (an isomorphic keygrid
 # with glide and slide), also a library and a QML module (EaseMpe) for hosts that embed its keygrid;
-# zynthian-ui's Qt6 port is to depend on it, like uniwidgets. Pure Python and QML for now: the
-# package ease_mpe (its QML as package data), the commands ease-mpe and ease-mpe-touch-probe, the
-# desktop file and the icon (data/, in the source tree, not in the wheel). The MIDI output to ALSA
-# loads libasound through ctypes; the window and the QML module need PySide6 (pyproject's extra
-# "gui", declared here).
+# zynthian-ui's Qt6 port is to depend on it, like uniwidgets. One package with both halves:
+# - the native C library libeasempe (native/, meson: evdev touches, the playing model, JACK MIDI;
+#   libeasempe.so.1, ABI 1; easempe.h and easempe.pc in ease-mpe-dev). Its engine thread asks for
+#   SCHED_FIFO 60 (the user needs RLIMIT_RTPRIO >= 60) and reads /dev/input/event* (group input).
+#   libjack: so:libjack.so.0, which pipewire-jack and jack (jack2) both provide;
+# - the Python package ease_mpe (its QML as package data; ease_mpe.native loads the system's
+#   libeasempe.so.1 through ctypes), the commands ease-mpe and ease-mpe-touch-probe. The MIDI
+#   output to ALSA loads libasound through ctypes; the window and the QML module need PySide6
+#   (pyproject's extra "gui", declared here).
+# The desktop file and the icon: meson's -Dinstall_data=true.
 #
 # Built from a checkout of ease-mpe (targets/zynthian.sh: main's head), as uniwidgets:
 #   pmbootstrap build --src=/path/to/ease-mpe ease-mpe
 # pmbootstrap makes the version <pkgver>_p<build time>; pkgver is the base: raise it with
-# ease-mpe's version (ease_mpe.__version__). No $source: there is no build without --src.
-#
-# Coming later in the same repository: a native C library (libeasempe: evdev, MPE, JACK MIDI) with
-# a build step; then arch becomes "all", makedepends gain the compiler's needs (jack-dev) and the
-# package links jack.
+# ease-mpe's version (ease_mpe.__version__ = native/meson.build's version). No $source: there is
+# no build without --src.
 pkgname=ease-mpe
-pkgver=0.2.0
+pkgver=0.3.0
 pkgrel=0
 pkgdesc="A touchscreen MPE instrument (isomorphic keygrid), also a library and a QML module for hosts"
 url="https://github.com/hjanetzek/ease-mpe"
-arch="noarch"
+arch="all"
 license="GPL-3.0-or-later"
-# qt6-qtdeclarative: the QML (QtQuick, QtQuick.Controls); alsa-lib: loaded through ctypes
+# linux-headers: linux/input.h (evdev). qt6-qtdeclarative: the QML (QtQuick, QtQuick.Controls); alsa-lib: loaded through ctypes
 depends="python3 py3-pyside6 qt6-qtdeclarative alsa-lib"
-makedepends="py3-gpep517 py3-setuptools py3-wheel py3-installer"
-subpackages="$pkgname-pyc"
+makedepends="meson jack-dev linux-headers py3-gpep517 py3-setuptools py3-wheel py3-installer"
+subpackages="$pkgname-dev $pkgname-pyc"
 
 build() {
+	# -Djack=enabled: without JACK the build fails instead of leaving the MIDI output out
+	abuild-meson -Djack=enabled -Dtests=true -Dinstall_data=true native native/build
+	meson compile -C native/build
 	gpep517 build-wheel \
 		--wheel-dir .dist \
 		--output-fd 3 3>&1 >&2
 }
 
 check() {
-	# the GUI tests offscreen; the ALSA test skips without a sequencer (/dev/snd/seq)
-	QT_QPA_PLATFORM=offscreen python3 -m unittest discover -s tests -t .
+	# the C tests (test_jack skips without a JACK server)
+	meson test -C native/build --print-errorlogs
+	# the GUI tests offscreen; the ALSA test skips without a sequencer (/dev/snd/seq); the native
+	# parity tests (tests/test_native.py) with the library just built
+	EASE_MPE_LIBRARY="$PWD/native/build/libeasempe.so.1" QT_QPA_PLATFORM=offscreen \
+		python3 -m unittest discover -s tests -t .
 }
 
 package() {
+	meson install -C native/build --destdir "$pkgdir"
 	python3 -m installer -d "$pkgdir" .dist/*.whl
-	install -Dm644 data/ease-mpe.desktop -t "$pkgdir"/usr/share/applications
-	install -Dm644 data/ease-mpe.svg -t "$pkgdir"/usr/share/icons/hicolor/scalable/apps
 }
