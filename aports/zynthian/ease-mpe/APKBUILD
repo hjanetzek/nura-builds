@@ -2,11 +2,11 @@
 # with glide and slide), also a library and a QML module (EaseMpe) for hosts that embed its keygrid;
 # zynthian-ui's Qt6 port is to depend on it, like uniwidgets. One package with both halves:
 # - the native C library libeasempe (native/, meson: evdev touches, the playing model, JACK MIDI;
-#   libeasempe.so.1, ABI 1; easempe.h and easempe.pc in ease-mpe-dev). Its engine thread asks for
+#   libeasempe.so.2, ABI 2; easempe.h and easempe.pc in ease-mpe-dev). Its engine thread asks for
 #   SCHED_FIFO 60 (the user needs RLIMIT_RTPRIO >= 60) and reads /dev/input/event* (group input).
 #   libjack: so:libjack.so.0, which pipewire-jack and jack (jack2) both provide;
 # - the Python package ease_mpe (its QML as package data; ease_mpe.native loads the system's
-#   libeasempe.so.1 through ctypes), the commands ease-mpe and ease-mpe-touch-probe. The MIDI
+#   libeasempe.so.2 through ctypes), the commands ease-mpe and ease-mpe-touch-probe. The MIDI
 #   output to ALSA loads libasound through ctypes; the window and the QML module need PySide6
 #   (pyproject's extra "gui", declared here).
 # The desktop file and the icon: meson's -Dinstall_data=true.
@@ -17,7 +17,7 @@
 # ease-mpe's version (ease_mpe.__version__ = native/meson.build's version). No $source: there is
 # no build without --src.
 pkgname=ease-mpe
-pkgver=0.3.0
+pkgver=0.4.0
 pkgrel=0
 pkgdesc="A touchscreen MPE instrument (isomorphic keygrid), also a library and a QML module for hosts"
 url="https://github.com/hjanetzek/ease-mpe"
@@ -42,11 +42,18 @@ check() {
 	meson test -C native/build --print-errorlogs
 	# the GUI tests offscreen; the ALSA test skips without a sequencer (/dev/snd/seq); the native
 	# parity tests (tests/test_native.py) with the library just built
-	EASE_MPE_LIBRARY="$PWD/native/build/libeasempe.so.1" QT_QPA_PLATFORM=offscreen \
+	EASE_MPE_LIBRARY="$PWD/native/build/libeasempe.so.2" QT_QPA_PLATFORM=offscreen \
 		python3 -m unittest discover -s tests -t .
 }
 
 package() {
 	meson install -C native/build --destdir "$pkgdir"
 	python3 -m installer -d "$pkgdir" .dist/*.whl
+	# The session keeper (tools/session, 0.4.0): keeps ease-mpe running in the niri session, as a
+	# systemd user unit, not enabled (systemctl --user enable --now ease-mpe); the repository's unit
+	# runs the per-user copy in ~/.local/bin, the package's the installed one
+	install -Dm755 tools/session/ease-mpe-keeper "$pkgdir"/usr/bin/ease-mpe-keeper
+	install -d "$pkgdir"/usr/lib/systemd/user
+	sed 's|^ExecStart=.*|ExecStart=/usr/bin/ease-mpe-keeper|' tools/session/ease-mpe.service \
+		> "$pkgdir"/usr/lib/systemd/user/ease-mpe.service
 }
