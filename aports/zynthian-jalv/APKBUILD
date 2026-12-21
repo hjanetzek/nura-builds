@@ -27,7 +27,7 @@
 # From a local checkout:
 #   pmbootstrap build --src=/path/to/jalv zynthian-jalv
 pkgname=zynthian-jalv
-_commit=56314c71df5cd2e9b4fa3ff9468ccec2b160916d
+_commit=2528de828b4f3b0ecfa6f304a4bd5ba8f38a6f04
 pkgver=1.12.2_git20261220
 pkgrel=0
 pkgdesc="zynthian's jalv: LV2 host with the asynchronous command line zynthian uses"
@@ -78,5 +78,5 @@ gtk() {
 }
 
 sha512sums="
-cd5df082180eda28e06e244724420a818f1e9531b92244da4540fbbbfb36bbca558f555ea866dd062494551f41bea57b8900b5b4d4fc057f9b5d6b496c06994e  zynthian-jalv-56314c71df5cd2e9b4fa3ff9468ccec2b160916d.tar.gz
+d65c8131fa666f10919e1535cbea553c2be0685bba014cb21a753cdd56ae77eb0ea23e9b6abe58b329056e51d5273df45cc5c060c75adfbaaa3c78e09cabaafb  zynthian-jalv-2528de828b4f3b0ecfa6f304a4bd5ba8f38a6f04.tar.gz
 "
