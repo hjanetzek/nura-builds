@@ -8,7 +8,7 @@ Targets:
 | Target | What | Built by |
 |---|---|---|
 | `zynthian` | zynthian with the Qt Quick UI: zyncoder, zynthian-ui, zynthian-data, zynthian-sys-config (the configuration templates with nura's engine defaults and zynseq keymaps), zynthian-packages (the content pack catalogue), zynthian-webconf, DrivenByMoss, the kiosk package (cage, or niri: `postmarketos-ui-zynthian-niri`); stage `upstream`: the Tk UI (`zynthian-ui-vangelis`: upstream vangelis with the port patches; `zynthian-ui-tomita`: zynthian-ui's `strand/port`, upstream tomita with our proposals), packages only, [docs/zynthian-upstream.md](docs/zynthian-upstream.md)) | `zynthian.yml`: aarch64 on pushes, x86_64 and armv7 by hand and weekly |
-| `zynthian-testing` | `zynthian-ui-testing`: the Qt UI from zynthian-ui's `testing` branch as its own package next to zynthian-ui (`provides=zynthian-ui`; a device has one of them, zynthian-ui's `tools/switch_ui.sh`) | `zynthian-testing.yml` |
+| `zynthian-testing` | `zynthian-ui-testing`: the Qt UI from zynthian-ui's `testing` branch as its own package next to zynthian-ui (`provides=zynthian-ui`; a device has one of them, zynthian-ui's `tools/switch_ui.sh`), with `zyncoder-testing` (zyncoder's `testing` branch, `provides=zyncoder`; zynthian-ui-testing depends on it) and on aarch64 `zyncoder-hw-testing` (`provides=zyncoder-hw`) | `zynthian-testing.yml` |
 | `s3ve3g` | the Samsung Galaxy S III Neo's mainline kernel and device package (overlays of pmaports' recipes) | `galaxy-s3-neo.yml` (pushes to `galaxy-s3-neo*`), `s3ve3g-kernel-watch.yml` (weekly: does the kernel build on newer kernel.org releases?) |
 | `zrythm` | Zrythm (the DAW) in a labwc kiosk session, recipes in Zrythm's `tools/nura/` | **no CI builds since 2026-11-30**: Zrythm's author doesn't want modified builds published under its name; its packages were dropped from the releases (`sets/dropped.sh`). `targets/zrythm.sh` stays for local builds |
 
@@ -230,7 +230,8 @@ As of 2026-12-03:
   `manifest.json`); a green set run can still contain failed packages (`KEEPGOING`), so check the
   releases or "failed on" in the log.
 - **zynthian-testing**: zynthian-ui's `testing` branch as `zynthian-ui-testing`, published like
-  zynthian-ui.
+  zynthian-ui; zyncoder's `testing` branch as `zyncoder-testing` with it (since 2026-12-21; built
+  with every zynthian-testing run, zyncoder has no dispatch of its own).
 - **Zrythm**: no CI builds since 2026-11-30, its packages dropped from the releases.
 - **Samsung Galaxy S III Neo**: the test device for zynthian and MicroDexed-touch on armv7.
   Mainline 7.3.6 (the msm8226-mainline stack rebased, plus our patches up to 0044), CPU throttling
