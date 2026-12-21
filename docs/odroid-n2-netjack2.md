@@ -105,6 +105,17 @@ from linux-firmware-rtl_nic) behind a VIA USB 2.0 hub, a direct cable to the N2'
   of a core) was "not finished" about 130 times a minute (the user: 128 frames seemed the
   minimum); with performance 1-2 a minute: nura-box-performance.service (both box targets).
 - MDT's panel rotation is 270 (90 was upside down, on the Pixel too): NURA_MDT_ROTATE.
+- Mode switch with zynthian running (2026-12-21): zynthian lost its JACK server under it
+  (nura-jackd-alsa stopped while tinydm stayed), hung printing "Server is not running" until its
+  launcher killed it after 30 s, and the next session's launcher waited for that (the "zynthian
+  takes ages to start"); a client of the hanging zynthian also started a JACK server of its own
+  (jackd -T -d alsa), which kept the NetJACK2 slave from starting ("default server already
+  active"). Now nura-mode stops tinydm first (with its server still there it stops in about 1 s),
+  the JACK units count as started only once their ports are there (ExecStartPost
+  nura-jack-wait-port, at most 20 s), the isolate starts tinydm after them, and the session has
+  JACK_NO_START_SERVER=1 (/etc/tinydm.d/env-wayland.d/50-nura-jack.sh). Measured on the Duet:
+  box-zynthian -> zynthian 5 s until zynthian's output is connected; zynthian -> box-zynthian 38 s,
+  most of it the N2 restarting jackd for 256 frames (the Pixel's MDT had held it at 64).
 
 ## The link: CDC-NCM
 

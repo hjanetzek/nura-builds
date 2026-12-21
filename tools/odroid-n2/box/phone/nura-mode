@@ -8,6 +8,11 @@ box|box-zynthian|zynthian)
 	if [ "${2:-}" = "--boot" ]; then
 		sudo systemctl set-default "nura-$1.target"
 	fi
+	# zynthian (tinydm) stops first, while its JACK server is still there: without it, it hangs
+	# until its launcher kills it (30 s, and the next session waits for that), and a client of a
+	# zynthian that stays running starts a JACK server of its own. The target then starts tinydm
+	# once the new server is up (the JACK units' ExecStartPost).
+	sudo systemctl stop tinydm.service
 	exec sudo systemctl isolate "nura-$1.target" ;;
 "")
 	for m in box box-zynthian zynthian; do

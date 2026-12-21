@@ -26,6 +26,7 @@ sudo install -m644 nura-jackd-net@.service nura-mdt-box.service nura-jackd-alsa.
 	/etc/systemd/system/
 sudo install -Dm644 nura-jackd-net@mdt.service.d/50-mdt.conf /etc/systemd/system/nura-jackd-net@mdt.service.d/50-mdt.conf
 sudo install -m755 nura-mode nura-jack-wait-port nura-jack-keep /usr/bin/
+sudo install -Dm644 nura-jack-env.sh /etc/tinydm.d/env-wayland.d/50-nura-jack.sh
 sudo loginctl enable-linger "$(id -un)"	# else logind deletes jackd's /dev/shm files at logout
 sudo systemctl daemon-reload
 sudo systemctl disable tinydm.service	# nura-zynthian.target starts it now

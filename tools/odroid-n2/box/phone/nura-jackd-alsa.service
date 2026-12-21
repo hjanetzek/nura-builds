@@ -17,5 +17,8 @@ Environment=HOME=/home/jeff JACK_NO_AUDIO_RESERVATION=1 NURA_ZYNTHIAN_PERIOD=256
 EnvironmentFile=-/etc/default/nura-box
 ExecStartPre=-/usr/sbin/alsaucm -c hw:0 set _verb HiFi set _enadev ${NURA_UCM_DEVICE}
 ExecStart=/usr/sbin/jackd -R -P 80 -t 2000 -d alsa --device=hw:0 --rate=48000 --period=${NURA_ZYNTHIAN_PERIOD} --nperiods=2
+# started = the server is up: tinydm's zynthian (After this unit) finds it and doesn't start one of
+# its own; at most 20 s (the slave's ports come only with a master), never a failure
+ExecStartPost=-/usr/bin/nura-jack-wait-port ^system:playback_ 20
 Restart=on-failure
 RestartSec=2
