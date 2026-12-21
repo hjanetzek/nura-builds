@@ -1,0 +1,3 @@
+#!/bin/sh
+echo "zynthian-test-plugins: the factory content (~2.1 GB) for the factory snapshots is a separate download: sudo zynthian-factory-content (from zynthian-packages; -l lists the packs)" >&2
+exit 0
