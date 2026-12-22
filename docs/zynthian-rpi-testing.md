@@ -24,5 +24,9 @@ Known gaps:
 - V5: not tested on hardware yet.
 - Not every engine/plugin of ZynthianOS is packaged. PREEMPT_RT kernel packaged, not the default.
 
+Without a Pi: `zynthian-qemu-amd64.img.zst` / `.qcow2` in this release is the same system for QEMU
+on an amd64 desktop (rebuilt weekly and with each zynthian-ui release):
+<https://github.com/hjanetzek/nura-builds/blob/main/docs/zynthian-qemu.md>.
+
 Reports (audio, encoders/switches, touch, chains, CPU/xruns):
 <https://github.com/hjanetzek/nura-builds/issues>

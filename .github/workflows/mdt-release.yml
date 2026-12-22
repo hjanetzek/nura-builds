@@ -53,6 +53,7 @@ jobs:
           echo "mdt ${{ steps.recipe.outputs.sha }}: ${{ steps.recipe.outputs.version }} isn't newer than the recipe's ${{ steps.recipe.outputs.current }}: nothing to build" | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Commit the recipe
+        id: commit
         if: steps.recipe.outputs.newer == '1'
         env:
           SHA: ${{ steps.recipe.outputs.sha }}
@@ -69,28 +70,19 @@ jobs:
             [ $i -lt 5 ] || { echo "push failed"; exit 1; }
             sleep 10
           done
-          echo "commit=$(git rev-parse HEAD)" >> "$GITHUB_ENV"
+          echo "commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
       # sets.yml started with the GitHub token (workflow_dispatch: allowed; a push by this token
-      # wouldn't start workflows), on main with the recipe just committed
+      # wouldn't start workflows), on main with the recipe just committed: dispatch-run.sh waits
+      # until main has the commit and checks that the run is on it (or a later one), else
+      # dispatches again (a dispatch right after the push can run on main's previous commit)
       - name: Build (sets.yml, all architectures)
         if: steps.recipe.outputs.newer == '1'
+        env:
+          COMMIT: ${{ steps.commit.outputs.commit }}
         run: |
-          start=$(date -u +%Y-%m-%dT%H:%M:%SZ)
-          gh workflow run sets.yml --ref main -f sets=plugins -f arch="$ARCHES" -f packages=microdexed-touch -f force=true
-          id=
-          for i in $(seq 1 30); do
-            sleep 10
-            id=$(gh run list --workflow sets.yml --event workflow_dispatch --limit 10 \
-              --json databaseId,createdAt \
-              --jq "[.[] | select(.createdAt >= \"$start\")][-1].databaseId // empty")
-            [ -n "$id" ] && break
-          done
-          # the oldest workflow_dispatch run of sets.yml since the dispatch (runs are listed newest
-          # first); its commit can be later than ours if main moved, which still contains the recipe
-          [ -n "$id" ] || { echo "the sets run didn't appear"; exit 1; }
-          echo "sets run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/$id" | tee -a "$GITHUB_STEP_SUMMARY"
-          gh run watch "$id" --interval 60 --exit-status > /dev/null
+          scripts/dispatch-run.sh --marker reason --label "sets run" sets.yml main "$COMMIT" \
+            -f sets=plugins -f arch="$ARCHES" -f packages=microdexed-touch -f force=true
 
       - name: Check the releases
         if: steps.recipe.outputs.newer == '1'

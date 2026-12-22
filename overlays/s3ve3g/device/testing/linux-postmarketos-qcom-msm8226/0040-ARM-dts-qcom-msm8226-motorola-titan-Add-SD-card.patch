@@ -1,0 +1,66 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: David Wales <daviewales@disroot.org>
+Date: Thu, 28 May 2026 07:26:45 +1000
+Subject: [PATCH] ARM: dts: qcom: msm8226-motorola-titan: Add SD card
+
+The changes to l18 prevent error -110 when reading the SD card. See
+this Fairphone 2 commit for reference:
+https://github.com/msm8974-mainline/linux/commit/27fe0fc05f354183581236090fccf70b258f5939
+
+Signed-off-by: David Wales <daviewales@disroot.org>
+(cherry picked from commit a8e4969897eefecc3656bbd19a50c02f0fb5cfb5)
+---
+ .../boot/dts/qcom/msm8226-motorola-titan.dts  | 21 +++++++++++++++++++
+ 1 file changed, 21 insertions(+)
+
+diff --git a/arch/arm/boot/dts/qcom/msm8226-motorola-titan.dts b/arch/arm/boot/dts/qcom/msm8226-motorola-titan.dts
+index 9abb47387..79cc5704a 100644
+--- a/arch/arm/boot/dts/qcom/msm8226-motorola-titan.dts
++++ b/arch/arm/boot/dts/qcom/msm8226-motorola-titan.dts
+@@ -17,6 +17,7 @@ / {
+ 
+ 	aliases {
+ 		mmc0 = &sdhc_1; /* eMMC */
++		mmc1 = &sdhc_2; /* SD card */
+ 	};
+ 
+ 	chosen {
+@@ -248,6 +249,8 @@ pm8226_l17: l17 {
+ 		pm8226_l18: l18 {
+ 			regulator-min-microvolt = <2950000>;
+ 			regulator-max-microvolt = <2950000>;
++			regulator-system-load = <200000>;
++			regulator-allow-set-load;
+ 		};
+ 
+ 		pm8226_l19: l19 {
+@@ -318,6 +321,17 @@ &sdhc_1 {
+ 	status = "okay";
+ };
+ 
++&sdhc_2 {
++	vmmc-supply = <&pm8226_l18>;
++	vqmmc-supply = <&pm8226_l21>;
++	pinctrl-0 = <&sdhc2_default_state &sdhc2_cd_default>;
++	pinctrl-names = "default";
++	cd-gpios = <&tlmm 38 GPIO_ACTIVE_LOW>;
++	bus-width = <4>;
++
++	status = "okay";
++};
++
+ &smbb {
+ 	qcom,fast-charge-safe-current = <2000000>;
+ 	qcom,fast-charge-current-limit = <1900000>;
+@@ -348,4 +362,11 @@ reg_lcd_default: reg-lcd-default-state {
+ 		bias-disable;
+ 		output-high;
+ 	};
++
++	sdhc2_cd_default: sdhc2-cd-default-state {
++		pins = "gpio38";
++		function = "gpio";
++		drive-strength = <2>;
++		bias-pull-up;
++	};
+ };

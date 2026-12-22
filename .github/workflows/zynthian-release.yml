@@ -1,12 +1,20 @@
-# Release builds of zynthian-ui from an exact commit of hjanetzek/zynthian-ui main into the main
-# package repository, started by zynthian-ui's CI after its tests pass on a push to main
+# Builds of zynthian-ui from an exact commit of hjanetzek/zynthian-ui main into the main package
+# repository, started by zynthian-ui's CI after its tests pass on a push to main
 # (repository_dispatch zynthian-ui-release with the commit; the user's token
 # ZYNTHIAN_NURA_DISPATCH_TOKEN lives in zynthian-ui, the signing key here) or by hand. The user's
-# decision (2026-12-05, via qt6-port): every push to zynthian-ui main is built and published.
+# decision (2026-12-05, via qt6-port): every push to zynthian-ui main is built and published, so
+# devices that follow the package repository get main.
 # - the normal target build: zynthian.yml for aarch64, x86_64 and armv7 with zynthian-ui-ref=<sha>
-#   (scripts/setup.sh fetches a SHA exactly: main may move meanwhile), started and waited for here
+#   (scripts/setup.sh fetches a SHA exactly: main may move meanwhile), started and waited for here;
+#   no images (since 2026-12-17: the builder VMs' QEMU image comes from the weekly x86_64 run)
 # - then each release is checked for a zynthian-ui package newer than before the run
 # - the SHA in the summary: zynthian-ui's CI moves its `packaged` branch to it on success
+# The other checkouts (zyncoder, zynthian-packages, zynthian-webconf, uniwidgets: their branches'
+# heads) are resolved to commits first, so that all architectures build the same commits.
+#
+# Not a release any more (2026-12-13): no manifest, no ease-* tags. zynthian-ease releases are cut
+# in hjanetzek/zynthian-ease (releases/release.yml) and built here by ease-release.yml
+# (docs/release-manifest.md).
 #
 #   POST /repos/hjanetzek/nura-builds/dispatches
 #   {"event_type": "zynthian-ui-release", "client_payload": {"ref": "<full SHA>"}}
@@ -31,6 +39,7 @@ jobs:
   release:
     runs-on: ubuntu-latest
     timeout-minutes: 300
+    # actions: write: zynthian.yml's runs
     permissions: { contents: read, actions: write }
     env:
       GH_TOKEN: ${{ github.token }}
@@ -40,6 +49,26 @@ jobs:
       - uses: actions/checkout@v7
         with: { persist-credentials: false }
 
+      # zynthian-ui at REF, the other checkouts at their branches' heads now (targets/zynthian.sh)
+      - name: Source commits
+        id: src
+        run: |
+          refs=$(python3 scripts/release-manifest.py resolve --target zynthian --ref "zynthian-ui=$REF")
+          echo "refs: $refs"
+          ui='' zc='' more=''
+          for w in $refs; do
+            case $w in
+              ZYNTHIAN_UI_REF=*) ui=${w#*=} ;;
+              ZYNCODER_REF=*) zc=${w#*=} ;;
+              *) more="$more $w" ;;
+            esac
+          done
+          {
+            echo "ui=$ui"
+            echo "zc=$zc"
+            echo "more=${more# }"
+          } >> "$GITHUB_OUTPUT"
+
       - name: Published zynthian-ui before the build
         run: |
           for a in $ARCHES; do
@@ -47,20 +76,29 @@ jobs:
           done | tee before.txt
 
       # zynthian.yml started with the GitHub token (workflow_dispatch is allowed), one run per
-      # architecture, found by their titles ("zynthian <arch> <ref>"), watched until all are done
+      # architecture, found by their titles ("zynthian <arch> <zynthian-ui SHA>"), watched until all
+      # are done
       - name: Build (zynthian.yml, all architectures)
+        env:
+          UI: ${{ steps.src.outputs.ui }}
+          ZC: ${{ steps.src.outputs.zc }}
+          MORE: ${{ steps.src.outputs.more }}
         run: |
           start=$(date -u +%Y-%m-%dT%H:%M:%SZ)
           for a in $ARCHES; do
-            gh workflow run zynthian.yml --ref main -f arch="$a" -f zynthian-ui-ref="$REF"
+            # no images after a release any more (2026-12-17): the builder VMs' QEMU image comes
+            # from the weekly x86_64 run (zynthian.yml)
+            images=false
+            gh workflow run zynthian.yml --ref main -f arch="$a" -f zynthian-ui-ref="$UI" \
+              -f zyncoder-ref="$ZC" -f refs="$MORE" -f images="$images"
           done
           ids=
           for a in $ARCHES; do
             id=
-            for i in $(seq 1 30); do
+            for _ in $(seq 1 30); do
               id=$(gh run list --workflow zynthian.yml --event workflow_dispatch --limit 20 \
                 --json databaseId,createdAt,displayTitle \
-                --jq "[.[] | select(.createdAt >= \"$start\" and .displayTitle == \"zynthian $a $REF\")][-1].databaseId // empty")
+                --jq "[.[] | select(.createdAt >= \"$start\" and .displayTitle == \"zynthian $a $UI\")][-1].databaseId // empty")
               [ -n "$id" ] && break
               sleep 10
             done
@@ -87,4 +125,4 @@ jobs:
             fi
           done
           [ $ok = 1 ]
-          echo "zynthian-ui $REF released: move \`packaged\` to it" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "zynthian-ui $REF published: move \`packaged\` to it" | tee -a "$GITHUB_STEP_SUMMARY"

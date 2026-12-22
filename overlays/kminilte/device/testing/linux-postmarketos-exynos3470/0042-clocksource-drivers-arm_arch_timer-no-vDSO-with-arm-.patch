@@ -1,7 +1,7 @@
-From 09dd43d70fd09de1d4991d25825c8acac15dd078 Mon Sep 17 00:00:00 2001
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Hannes Janetzek <hannes.janetzek@gmail.com>
 Date: Mon, 30 Nov 2026 12:21:18 +0100
-Subject: [PATCH 42/47] clocksource/drivers/arm_arch_timer: no vDSO with
+Subject: [PATCH] clocksource/drivers/arm_arch_timer: no vDSO with
  arm,cpu-registers-not-fw-configured
 
 With arm,cpu-registers-not-fw-configured the driver uses the physical
@@ -20,7 +20,7 @@ Claude-Session: https://claude.ai/code/session_01FXkgPtVwnAb7GhgWvGh7Jb
  1 file changed, 9 insertions(+), 2 deletions(-)
 
 diff --git a/drivers/clocksource/arm_arch_timer.c b/drivers/clocksource/arm_arch_timer.c
-index cc9a8b399004..db0b98a64367 100644
+index cc9a8b399..db0b98a64 100644
 --- a/drivers/clocksource/arm_arch_timer.c
 +++ b/drivers/clocksource/arm_arch_timer.c
 @@ -1193,9 +1193,16 @@ static int __init arch_timer_of_init(struct device_node *np)
@@ -42,6 +42,3 @@ index cc9a8b399004..db0b98a64367 100644
  		arch_timer_uses_ppi = arch_timer_select_ppi();
  
  	if (!arch_timer_ppi[arch_timer_uses_ppi]) {
--- 
-2.56.1
-

@@ -1,8 +1,8 @@
-From c9a9d6550a36ae456181e9764d412fad79c7109a Mon Sep 17 00:00:00 2001
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Hannes Janetzek <hannes.janetzek@gmail.com>
 Date: Sun, 29 Nov 2026 20:01:57 +0100
-Subject: [PATCH 07/47] kminilte bring-up: timer/DT diagnosis rows, early
- seclog, marker fix
+Subject: [PATCH] kminilte bring-up: timer/DT diagnosis rows, early seclog,
+ marker fix
 
 - head.S: marker 10 (after restart:) without a stack. sp lies in the
   appended DTB there (_edata + bss + stack); the push corrupted DTBs
@@ -39,7 +39,7 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
  create mode 100644 arch/arm/mach-exynos/kminilte-timerdiag.c
 
 diff --git a/arch/arm/boot/compressed/head.S b/arch/arm/boot/compressed/head.S
-index 60e354dfe779..24cab3db4e74 100644
+index 60e354dfe..24cab3db4 100644
 --- a/arch/arm/boot/compressed/head.S
 +++ b/arch/arm/boot/compressed/head.S
 @@ -434,7 +434,8 @@ restart:	adr	r0, LC1
@@ -98,7 +98,7 @@ index 60e354dfe779..24cab3db4e74 100644
  		mcr	p15, 0, r0, c7, c5, 4	@ ISB
  		mov	pc, r12
 diff --git a/arch/arm/kernel/setup.c b/arch/arm/kernel/setup.c
-index c9fbe5ad0cf7..76d07fd1bdfb 100644
+index c9fbe5ad0..76d07fd1b 100644
 --- a/arch/arm/kernel/setup.c
 +++ b/arch/arm/kernel/setup.c
 @@ -1103,6 +1103,8 @@ void __init setup_arch(char **cmdline_p)
@@ -120,7 +120,7 @@ index c9fbe5ad0cf7..76d07fd1bdfb 100644
  
  	arm_dt_init_cpu_maps();
 diff --git a/arch/arm/mach-exynos/Makefile b/arch/arm/mach-exynos/Makefile
-index 0f6e7539cb9e..477757ada2b7 100644
+index 0f6e7539c..477757ada 100644
 --- a/arch/arm/mach-exynos/Makefile
 +++ b/arch/arm/mach-exynos/Makefile
 @@ -14,4 +14,4 @@ obj-$(CONFIG_EXYNOS_MCPM)	+= mcpm-exynos.o
@@ -130,7 +130,7 @@ index 0f6e7539cb9e..477757ada2b7 100644
 -obj-$(CONFIG_DEBUG_KMINILTE_BRINGUP)	+= kminilte-bringup.o
 +obj-$(CONFIG_DEBUG_KMINILTE_BRINGUP)	+= kminilte-bringup.o kminilte-timerdiag.o
 diff --git a/arch/arm/mach-exynos/kminilte-bringup.c b/arch/arm/mach-exynos/kminilte-bringup.c
-index 42f80ed78f2a..f03cfb5dfeb7 100644
+index 42f80ed78..f03cfb5df 100644
 --- a/arch/arm/mach-exynos/kminilte-bringup.c
 +++ b/arch/arm/mach-exynos/kminilte-bringup.c
 @@ -34,6 +34,30 @@ void kminilte_stripe(int n, u32 argb, bool early)
@@ -219,7 +219,7 @@ index 42f80ed78f2a..f03cfb5dfeb7 100644
   * The USB switch (SM5502 MUIC, I2C 0x25 on a bit-banged bus: SCL GPC1(1), SDA GPC1(2), as the
 diff --git a/arch/arm/mach-exynos/kminilte-timerdiag.c b/arch/arm/mach-exynos/kminilte-timerdiag.c
 new file mode 100644
-index 000000000000..b534b860f6d5
+index 000000000..b534b860f
 --- /dev/null
 +++ b/arch/arm/mach-exynos/kminilte-timerdiag.c
 @@ -0,0 +1,54 @@
@@ -278,7 +278,7 @@ index 000000000000..b534b860f6d5
 +	kminilte_word(23, 0x00005a5a);
 +}
 diff --git a/drivers/clocksource/exynos_mct.c b/drivers/clocksource/exynos_mct.c
-index da09f467a6bb..1748dc9d7bb1 100644
+index da09f467a..1748dc9d7 100644
 --- a/drivers/clocksource/exynos_mct.c
 +++ b/drivers/clocksource/exynos_mct.c
 @@ -638,6 +638,8 @@ static int __init exynos4_timer_interrupts(struct device_node *np,
@@ -321,7 +321,7 @@ index da09f467a6bb..1748dc9d7bb1 100644
  	/*
  	 * When the FRC is shared with a main processor, this secondary
 diff --git a/drivers/clocksource/timer-probe.c b/drivers/clocksource/timer-probe.c
-index b7860bc0db4b..24e9ecabc8ff 100644
+index b7860bc0d..24e9ecabc 100644
 --- a/drivers/clocksource/timer-probe.c
 +++ b/drivers/clocksource/timer-probe.c
 @@ -13,6 +13,8 @@ extern struct of_device_id __timer_of_table[];
@@ -352,7 +352,7 @@ index b7860bc0db4b..24e9ecabc8ff 100644
  
  	timers += acpi_probe_device_table(timer);
 diff --git a/drivers/extcon/extcon-sm5502.c b/drivers/extcon/extcon-sm5502.c
-index c8c4b9ef72aa..98bdc360e5b4 100644
+index c8c4b9ef7..98bdc360e 100644
 --- a/drivers/extcon/extcon-sm5502.c
 +++ b/drivers/extcon/extcon-sm5502.c
 @@ -6,6 +6,7 @@
@@ -372,7 +372,7 @@ index c8c4b9ef72aa..98bdc360e5b4 100644
  	if (!np)
  		return -EINVAL;
 diff --git a/drivers/gpu/drm/sysfb/simpledrm.c b/drivers/gpu/drm/sysfb/simpledrm.c
-index 21ddf4502ecc..74ee81c42b9b 100644
+index 21ddf4502..74ee81c42 100644
 --- a/drivers/gpu/drm/sysfb/simpledrm.c
 +++ b/drivers/gpu/drm/sysfb/simpledrm.c
 @@ -1,5 +1,6 @@
@@ -391,7 +391,7 @@ index 21ddf4502ecc..74ee81c42b9b 100644
  	sdev = simpledrm_device_create(&simpledrm_driver, pdev);
  	if (IS_ERR(sdev))
 diff --git a/drivers/mmc/host/dw_mmc.c b/drivers/mmc/host/dw_mmc.c
-index cf5cecc5491d..6c1755a83e6b 100644
+index cf5cecc54..6c1755a83 100644
 --- a/drivers/mmc/host/dw_mmc.c
 +++ b/drivers/mmc/host/dw_mmc.c
 @@ -7,6 +7,7 @@
@@ -419,7 +419,7 @@ index cf5cecc5491d..6c1755a83e6b 100644
  
  err_dmaunmap:
 diff --git a/drivers/of/fdt.c b/drivers/of/fdt.c
-index a64afc3ded3d..a0dbd73eaf10 100644
+index a64afc3de..a0dbd73ea 100644
 --- a/drivers/of/fdt.c
 +++ b/drivers/of/fdt.c
 @@ -348,6 +348,8 @@ static int unflatten_dt_nodes(const void *blob,
@@ -475,7 +475,7 @@ index a64afc3ded3d..a0dbd73eaf10 100644
  	if (be32_to_cpup(mem + size) != 0xdeadbeef)
  		pr_warn("End of tree marker overwritten: %08x\n",
 diff --git a/drivers/pinctrl/samsung/pinctrl-samsung.c b/drivers/pinctrl/samsung/pinctrl-samsung.c
-index f8c16857aa4a..1fbc87c84199 100644
+index f8c16857a..1fbc87c84 100644
 --- a/drivers/pinctrl/samsung/pinctrl-samsung.c
 +++ b/drivers/pinctrl/samsung/pinctrl-samsung.c
 @@ -15,6 +15,7 @@
@@ -503,7 +503,7 @@ index f8c16857aa4a..1fbc87c84199 100644
  	return 0;
  
 diff --git a/drivers/regulator/fixed.c b/drivers/regulator/fixed.c
-index faa82f30eb1f..7830e9625a42 100644
+index faa82f30e..7830e9625 100644
 --- a/drivers/regulator/fixed.c
 +++ b/drivers/regulator/fixed.c
 @@ -14,6 +14,7 @@
@@ -523,7 +523,7 @@ index faa82f30eb1f..7830e9625a42 100644
  	if (!pdev->dev.of_node && strcmp(pdev->name, "reg-fixed-voltage"))
  		return -ENODEV;
 diff --git a/include/linux/kminilte-bringup.h b/include/linux/kminilte-bringup.h
-index f4377c3c763e..3600fe0dc597 100644
+index f4377c3c7..3600fe0dc 100644
 --- a/include/linux/kminilte-bringup.h
 +++ b/include/linux/kminilte-bringup.h
 @@ -7,8 +7,16 @@
@@ -544,7 +544,7 @@ index f4377c3c763e..3600fe0dc597 100644
  
  #endif
 diff --git a/init/main.c b/init/main.c
-index c59de086f0b4..c0be1fbf28ac 100644
+index c59de086f..c0be1fbf2 100644
 --- a/init/main.c
 +++ b/init/main.c
 @@ -1049,6 +1049,7 @@ void start_kernel(void)
@@ -641,6 +641,3 @@ index c59de086f0b4..c0be1fbf28ac 100644
  
  	init_userspace_fs();
  
--- 
-2.56.1
-

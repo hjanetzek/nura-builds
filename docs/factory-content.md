@@ -89,7 +89,7 @@ It needed two fixes of LinuxSampler's thread handling on musl (upstream-candidat
 
 ## Maintenance
 
-- The script is `nura/zynthian-packages/zynthian-factory-content` on the `nura` branch of
+- The script is `nura/zynthian-packages/zynthian-factory-content` on the `ease` branch of
   [hjanetzek/zynthian-packages](https://github.com/hjanetzek/zynthian-packages) (the fork whose
   recipe builds `zynthian-packages`); its lists `APKS` and `PACKS` are the content.
 - When a new ZynthianOS release changes what its image comes with, compare the image with a Nura

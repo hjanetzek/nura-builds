@@ -1,8 +1,7 @@
-From 5df9027f018f9a488a49bd8455c5940c1f21c420 Mon Sep 17 00:00:00 2001
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Hannes Janetzek <hannes.janetzek@gmail.com>
 Date: Mon, 30 Nov 2026 01:25:01 +0100
-Subject: [PATCH 32/47] mfd: wm8994: jd_ext_cap and micd_lvl_sel from the
- device tree
+Subject: [PATCH] mfd: wm8994: jd_ext_cap and micd_lvl_sel from the device tree
 
 Two platform data fields the WM1811 jack detection uses had no DT
 equivalent: "wlf,jd-ext-cap" (MICBIAS2 kept on for mic detection while
@@ -21,7 +20,7 @@ Claude-Session: https://claude.ai/code/session_01FXkgPtVwnAb7GhgWvGh7Jb
  2 files changed, 20 insertions(+)
 
 diff --git a/Documentation/devicetree/bindings/sound/wlf,wm8994.yaml b/Documentation/devicetree/bindings/sound/wlf,wm8994.yaml
-index 0db04a90ac6b..e19ea680d09c 100644
+index 0db04a90a..e19ea680d 100644
 --- a/Documentation/devicetree/bindings/sound/wlf,wm8994.yaml
 +++ b/Documentation/devicetree/bindings/sound/wlf,wm8994.yaml
 @@ -86,6 +86,20 @@ properties:
@@ -46,7 +45,7 @@ index 0db04a90ac6b..e19ea680d09c 100644
      maxItems: 1
      description:
 diff --git a/drivers/mfd/wm8994-core.c b/drivers/mfd/wm8994-core.c
-index 094c0b3dbd97..670b189d677c 100644
+index 094c0b3db..670b189d6 100644
 --- a/drivers/mfd/wm8994-core.c
 +++ b/drivers/mfd/wm8994-core.c
 @@ -261,6 +261,7 @@ static int wm8994_set_pdata_from_of(struct wm8994 *wm8994)
@@ -69,6 +68,3 @@ index 094c0b3dbd97..670b189d677c 100644
  	return 0;
  }
  #else
--- 
-2.56.1
-

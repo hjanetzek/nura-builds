@@ -1,8 +1,8 @@
-From 2a28614ede5e6f0ee451e3d05634b4308ccf50fd Mon Sep 17 00:00:00 2001
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Hannes Janetzek <hannes.janetzek@gmail.com>
 Date: Sun, 29 Nov 2026 18:06:36 +0100
-Subject: [PATCH 05/47] ARM: kminilte: USB networking (dwc2, the USB2 PHY, the
- MUIC switched to USB), seclog, reset
+Subject: [PATCH] ARM: kminilte: USB networking (dwc2, the USB2 PHY, the MUIC
+ switched to USB), seclog, reset
 
 - exynos3470.dtsi: the PMU as a plain syscon (+ simple-mfd), dwc2 at
   0x12480000 (SPI 141) and the 3250's USB2 PHY at 0x125b0000, with the
@@ -28,7 +28,7 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
  4 files changed, 252 insertions(+), 3 deletions(-)
 
 diff --git a/arch/arm/boot/compressed/misc.c b/arch/arm/boot/compressed/misc.c
-index 1dce962db292..c2c75c75663d 100644
+index 1dce962db..c2c75c756 100644
 --- a/arch/arm/boot/compressed/misc.c
 +++ b/arch/arm/boot/compressed/misc.c
 @@ -138,6 +138,8 @@ static void kminilte_wdt_arm(void)
@@ -41,7 +41,7 @@ index 1dce962db292..c2c75c75663d 100644
  	wdt[1] = 0xffff;
  	wdt[2] = 0xffff;
 diff --git a/arch/arm/boot/dts/samsung/exynos3470-kminilte.dts b/arch/arm/boot/dts/samsung/exynos3470-kminilte.dts
-index b7c5df048409..fd7e78c857ce 100644
+index b7c5df048..fd7e78c85 100644
 --- a/arch/arm/boot/dts/samsung/exynos3470-kminilte.dts
 +++ b/arch/arm/boot/dts/samsung/exynos3470-kminilte.dts
 @@ -26,7 +26,7 @@ chosen {
@@ -107,7 +107,7 @@ index b7c5df048409..fd7e78c857ce 100644
 +	};
 +};
 diff --git a/arch/arm/boot/dts/samsung/exynos3470.dtsi b/arch/arm/boot/dts/samsung/exynos3470.dtsi
-index 641404046b58..9126a1523f9d 100644
+index 641404046..9126a1523 100644
 --- a/arch/arm/boot/dts/samsung/exynos3470.dtsi
 +++ b/arch/arm/boot/dts/samsung/exynos3470.dtsi
 @@ -82,6 +82,16 @@ chipid@10000000 {
@@ -158,7 +158,7 @@ index 641404046b58..9126a1523f9d 100644
  			compatible = "arm,cortex-a15-gic";
  			#interrupt-cells = <3>;
 diff --git a/arch/arm/mach-exynos/kminilte-bringup.c b/arch/arm/mach-exynos/kminilte-bringup.c
-index 96cbbb268baa..42f80ed78f2a 100644
+index 96cbbb268..42f80ed78 100644
 --- a/arch/arm/mach-exynos/kminilte-bringup.c
 +++ b/arch/arm/mach-exynos/kminilte-bringup.c
 @@ -33,3 +33,182 @@ void kminilte_stripe(int n, u32 argb, bool early)
@@ -344,6 +344,3 @@ index 96cbbb268baa..42f80ed78f2a 100644
 +	return 0;
 +}
 +arch_initcall(kminilte_muic_usb);
--- 
-2.56.1
-

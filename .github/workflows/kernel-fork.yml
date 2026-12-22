@@ -1,0 +1,149 @@
+# A kernel fork branch's new state into its recipe and packages (docs/kernel-fork.md): started by
+# the fork's CI (github.com/hjanetzek/linux, nura-ci strand, kernel.yml) after it built the kernel,
+# with the patch series it published (a public release asset of the fork), or by hand.
+# - downloads the series and puts it into the recipe on the overlay branch
+#   (tools/kernel-fork-patches.py --patches --bump: pkgver from the branch name, pkgrel 0 for a new
+#   release, +1 for a new commit; the same commit: nothing to do, success)
+# - commits the recipe to the overlay branch (a push by this token starts no workflows, so:)
+# - starts that branch's workflow, waits for it, and checks its artifact for the new kernel package;
+#   or, for kernels in aports/ (sets: the set, e.g. kernels), starts sets.yml for that package on
+#   main, which publishes it, and checks the release <sets_arch> for it (a set run is green even
+#   when a package failed)
+# Optional payload: pkgver (default: the branch name's last part, linux-<device>-<version>), sets,
+# sets_arch (default aarch64).
+#
+#   POST /repos/hjanetzek/nura-builds/dispatches
+#   {"event_type": "kernel-fork", "client_payload": {"branch": "linux-xiaomi-hermes-7.3.6",
+#    "sha": "<40 hex>", "series": "<URL of the .tar.gz>", "recipe": "overlays/hermes/...",
+#    "nura_branch": "hermes", "workflow": "xiaomi-hermes.yml", "artifact": "new-hermes-aarch64"}}
+name: kernel-fork
+# the fork's CI finds (and watches) its run by this title
+run-name: kernel-fork ${{ inputs.branch || github.event.client_payload.branch }} ${{ inputs.sha || github.event.client_payload.sha }}
+
+on:
+  repository_dispatch:
+    types: [kernel-fork]
+  workflow_dispatch:
+    inputs:
+      branch: { description: "fork branch (linux-<device>-<version>)", required: true }
+      sha: { description: "its commit (40 hex)", required: true }
+      series: { description: "URL of the series .tar.gz (the fork's release asset)", required: true }
+      recipe: { description: "recipe directory", required: true }
+      nura_branch: { description: "overlay branch", required: true }
+      workflow: { description: "that branch's workflow", required: true }
+      artifact: { description: "that workflow's artifact with the packages (overlay builds)", default: "" }
+      pkgver: { description: "pkgver (default: the branch name's last part)", default: "" }
+      sets: { description: "aports kernels: the set to build and publish (e.g. kernels)", default: "" }
+      sets_arch: { description: "with sets: the architecture", default: "aarch64" }
+
+# one recipe update at a time per overlay branch, queued (each commit must land)
+concurrency:
+  group: kernel-fork-${{ inputs.nura_branch || github.event.client_payload.nura_branch }}
+  cancel-in-progress: false
+
+permissions: { contents: read }
+
+jobs:
+  recipe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 360
+    permissions: { contents: write, actions: write }
+    env:
+      GH_TOKEN: ${{ github.token }}
+      # the checkouts are in main/ and overlay/: gh calls name the repository (-R)
+      BRANCH: ${{ inputs.branch || github.event.client_payload.branch }}
+      SHA: ${{ inputs.sha || github.event.client_payload.sha }}
+      SERIES: ${{ inputs.series || github.event.client_payload.series }}
+      RECIPE: ${{ inputs.recipe || github.event.client_payload.recipe }}
+      NURA_BRANCH: ${{ inputs.nura_branch || github.event.client_payload.nura_branch }}
+      WORKFLOW: ${{ inputs.workflow || github.event.client_payload.workflow }}
+      ARTIFACT: ${{ inputs.artifact || github.event.client_payload.artifact }}
+      PKGVER: ${{ inputs.pkgver || github.event.client_payload.pkgver }}
+      SETS: ${{ inputs.sets || github.event.client_payload.sets }}
+      SETS_ARCH: ${{ inputs.sets_arch || github.event.client_payload.sets_arch || 'aarch64' }}
+    steps:
+      # the tools from main, the recipe on the overlay branch
+      - uses: actions/checkout@v7
+        with: { path: main, persist-credentials: false }
+      - uses: actions/checkout@v7
+        with: { path: overlay, ref: "${{ env.NURA_BRANCH }}" }
+      - name: The series into the recipe
+        id: recipe
+        run: |
+          case $SHA in *[!0-9a-f]*|"") echo "bad sha $SHA"; exit 1 ;; esac
+          [ ${#SHA} = 40 ] || { echo "bad sha $SHA"; exit 1; }
+          case $SERIES in https://github.com/hjanetzek/linux/releases/download/*) ;; *) echo "series not from the fork: $SERIES"; exit 1 ;; esac
+          mkdir -p "$RUNNER_TEMP/series"
+          curl -sfL "$SERIES" | tar -xz -C "$RUNNER_TEMP/series"
+          grep -qx "SHA=$SHA" "$RUNNER_TEMP/series/series.env" || { echo "the series isn't $SHA"; exit 1; }
+          cd overlay
+          rc=0
+          python3 ../main/tools/kernel-fork-patches.py "$RECIPE" "$BRANCH" \
+            --patches "$RUNNER_TEMP/series/patches" --commit "$SHA" --series-url "$SERIES" --pkgver "${PKGVER:-${BRANCH##*-}}" --bump || rc=$?
+          case $rc in
+            0) ;;
+            3) echo "the recipe is at $SHA already" | tee -a "$GITHUB_STEP_SUMMARY"; echo "skip=1" >> "$GITHUB_OUTPUT"; exit 0 ;;
+            *) exit $rc ;;
+          esac
+          # pkgname may use variables (linux-$_flavor): the tool expands them
+          read -r pkg ver < <(python3 ../main/tools/kernel-fork-patches.py --name "$RECIPE")
+          printf 'pkg=%s\nver=%s\n' "$pkg" "$ver" >> "$GITHUB_OUTPUT"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A "$RECIPE"
+          git commit -q -m "$pkg $ver: fork $BRANCH ${SHA:0:12} (kernel-fork)"
+          for i in 1 2 3 4 5; do
+            git pull --rebase -q origin "$NURA_BRANCH" && git push -q origin "HEAD:$NURA_BRANCH" && break
+            [ $i -lt 5 ] || { echo "push failed"; exit 1; }
+            sleep 10
+          done
+          echo "commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+          git log -1 --format='%h %s' | tee -a "$GITHUB_STEP_SUMMARY"
+      # dispatch-run.sh: waits until the branch has the recipe commit and checks that the run is on
+      # it (a dispatch right after the push can run on the branch's previous commit)
+      - name: Build (the overlay branch's workflow)
+        if: steps.recipe.outputs.skip != '1' && env.SETS == ''
+        env:
+          COMMIT: ${{ steps.recipe.outputs.commit }}
+        run: |
+          id=$(main/scripts/dispatch-run.sh --no-watch --label build "$WORKFLOW" "$NURA_BRANCH" "$COMMIT")
+          gh run watch "$id" -R "$GITHUB_REPOSITORY" --interval 60 --exit-status > /dev/null
+          # green isn't enough: the new package has to be in the artifact
+          mkdir -p "$RUNNER_TEMP/art"
+          gh run download "$id" -R "$GITHUB_REPOSITORY" -n "$ARTIFACT" -D "$RUNNER_TEMP/art"
+          f="${{ steps.recipe.outputs.pkg }}-${{ steps.recipe.outputs.ver }}.apk"
+          [ -f "$RUNNER_TEMP/art/$f" ] || { echo "$f not in $ARTIFACT"; ls "$RUNNER_TEMP/art"; exit 1; }
+          echo "$f built (artifact $ARTIFACT of run $id)" | tee -a "$GITHUB_STEP_SUMMARY"
+      # aports kernels: sets.yml on main builds and publishes the package; check the release
+      - name: Build and publish (sets.yml)
+        if: steps.recipe.outputs.skip != '1' && env.SETS != ''
+        env:
+          COMMIT: ${{ steps.recipe.outputs.commit }}
+        run: |
+          pkg="${{ steps.recipe.outputs.pkg }}"; ver="${{ steps.recipe.outputs.ver }}"
+          # the run found by its reason (sets.yml's title), on the recipe commit (dispatch-run.sh)
+          id=$(main/scripts/dispatch-run.sh --no-watch --marker reason --label build sets.yml "$NURA_BRANCH" "$COMMIT" \
+            -f sets="$SETS" -f arch="$SETS_ARCH" -f packages="$pkg" -f force=true)
+          published() {
+            gh release view "$SETS_ARCH" -R "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' | grep -qxF "$pkg-$ver.apk"
+          }
+          # green isn't enough (KEEPGOING): the package has to be in the release. sets.yml allows one
+          # waiting run per branch: a newer one (a push to main) replaces ours, and that newer run
+          # plans against the release, so it builds our package too: then wait for it instead
+          for round in 1 2 3 4; do
+            until gh run view "$id" -R "$GITHUB_REPOSITORY" --json status --jq .status 2>/dev/null | grep -qx completed; do
+              sleep 120
+            done
+            if published; then
+              echo "$pkg-$ver published ($SETS_ARCH, run $id)" | tee -a "$GITHUB_STEP_SUMMARY"; exit 0
+            fi
+            c=$(gh run view "$id" -R "$GITHUB_REPOSITORY" --json conclusion --jq .conclusion)
+            [ "$c" = cancelled ] || break
+            # the newest sets.yml run on the branch after ours
+            next=$(gh run list -R "$GITHUB_REPOSITORY" --workflow sets.yml --branch "$NURA_BRANCH" --limit 10 \
+              --json databaseId --jq "[.[] | select(.databaseId > $id)][-1].databaseId // empty")
+            [ -n "$next" ] || break
+            echo "run $id was replaced: waiting for $next" | tee -a "$GITHUB_STEP_SUMMARY"
+            id=$next
+          done
+          echo "$pkg-$ver not in the $SETS_ARCH release" | tee -a "$GITHUB_STEP_SUMMARY"; exit 1

@@ -22,18 +22,35 @@ if [ -n "$seed" ]; then
 	"$(resolve "$seed")" "$CFG"
 fi
 
+# The overlays' local sources against their sha512sums, by position as abuild compares them, in
+# pmaports' copy (pmbootstrap builds from it): scripts/check-sums.py; a report, the build decides
+if [ -s "$NURA_WORK/nura-overlays" ]; then
+	# shellcheck disable=SC2046 # a list of directories
+	python3 "$here/scripts/check-sums.py" $(sed "s|^|$PMAPORTS/|" "$NURA_WORK/nura-overlays") || true
+fi
+
 status=0
 eval "keepgoing=\${KEEPGOING_${stage}_$ARCH:-\${KEEPGOING_$stage:-}}"
 failed=$(mktemp)
+# the checkouts whose --src builds scripts/src-skip.sh left out (their published packages stay)
+srcskip=$(cat "$NURA_OUT/src-skip.txt" 2>/dev/null || true)
 echo "$builds" | tr ';' '\n' | while read -r args; do
 	[ -n "$args" ] || continue
 	set --
+	left=
 	for a in $args; do
 		case $a in
-			--src=@*) set -- "$@" "--src=$(resolve "${a#--src=}")" ;;
+			--src=@*)
+				c=${a#--src=@}
+				! echo "$srcskip" | grep -qxF "${c%%/*}" || left=${c%%/*}
+				set -- "$@" "--src=$(resolve "${a#--src=}")" ;;
 			*) set -- "$@" "$a" ;;
 		esac
 	done
+	if [ -n "$left" ]; then
+		echo "pmbootstrap build $args: left out (scripts/src-skip.sh: the published packages of $left are from the same source)"
+		continue
+	fi
 	echo "::group::pmbootstrap build $*"
 	if ! pmb build --arch "$ARCH" "$@"; then
 		echo "::endgroup::"

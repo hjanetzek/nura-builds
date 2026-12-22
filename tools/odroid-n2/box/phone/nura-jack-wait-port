@@ -1,0 +1,22 @@
+#!/usr/bin/env python3
+# nura-jack-wait-port REGEX [TIMEOUT]: waits until the JACK server has a port matching REGEX
+# (e.g. a NetJACK2 slave's system:playback_1, which appears only once the master is found), at
+# most TIMEOUT seconds (default 60); exit 0 when found. An inactive client: no part in the
+# audio cycle. JACK-Client (jack.py, _jack.py) from /usr/lib/nura-box; py3-cffi.
+import re, sys, time
+sys.path.insert(0, "/usr/lib/nura-box")
+import jack
+pat = re.compile(sys.argv[1]); end = time.time() + (float(sys.argv[2]) if len(sys.argv) > 2 else 60)
+while time.time() < end:
+    try:
+        c = jack.Client("wait-port", no_start_server=True)
+        try:
+            if any(pat.search(p.name) for p in c.get_ports()):
+                sys.exit(0)
+        finally:
+            c.close()
+    except jack.JackOpenError:
+        pass
+    time.sleep(0.5)
+print("timeout waiting for", sys.argv[1], file=sys.stderr)
+sys.exit(1)

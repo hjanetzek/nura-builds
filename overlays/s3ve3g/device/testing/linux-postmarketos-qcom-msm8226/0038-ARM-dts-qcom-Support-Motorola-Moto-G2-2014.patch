@@ -1,0 +1,38 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: David Wales <daviewales@disroot.org>
+Date: Fri, 13 Mar 2026 07:12:40 +1100
+Subject: [PATCH] ARM: dts: qcom: Support Motorola Moto G2 (2014)
+
+Add device tree for Motorola Moto G2 (2014) (motorola-titan) smartphone
+based on the Qualcomm MSM8226 SoC.
+
+Initially supported features:
+  - Buttons (Volume Down/Up, Power)
+  - eMMC
+  - Hall Effect Sensor
+  - Simple framebuffer display
+  - Vibrator
+
+Based on device tree for similar device msm8226-motorola-falcon.
+Initial commit for falcon notes that dhob and shob reserved-memory
+regions seem to be related to a Motorola specific mechanism. [1]
+
+[1] https://github.com/LineageOS/android_kernel_motorola_msm8226/blob/cm-14.1/Documentation/devicetree/bindings/misc/hob_ram.txt
+
+Signed-off-by: David Wales <daviewales@disroot.org>
+(cherry picked from commit 95086bfe16812b7cee2a8023e0be90630dc38fa8)
+---
+ arch/arm/boot/dts/qcom/msm8226-motorola-titan.dts | 1 +
+ 1 file changed, 1 insertion(+)
+
+diff --git a/arch/arm/boot/dts/qcom/msm8226-motorola-titan.dts b/arch/arm/boot/dts/qcom/msm8226-motorola-titan.dts
+index 1609fb21c..9abb47387 100644
+--- a/arch/arm/boot/dts/qcom/msm8226-motorola-titan.dts
++++ b/arch/arm/boot/dts/qcom/msm8226-motorola-titan.dts
+@@ -346,5 +346,6 @@ reg_lcd_default: reg-lcd-default-state {
+ 		function = "gpio";
+ 		drive-strength = <2>;
+ 		bias-disable;
++		output-high;
+ 	};
+ };

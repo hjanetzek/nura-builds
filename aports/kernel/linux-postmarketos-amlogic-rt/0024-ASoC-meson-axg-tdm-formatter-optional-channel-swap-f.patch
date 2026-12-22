@@ -1,0 +1,109 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: nura-builds <nura-builds@localhost>
+Date: Wed, 9 Dec 2026 14:40:07 +0100
+Subject: [PATCH] ASoC: meson: axg-tdm-formatter: optional channel swap from
+ the DT
+
+The TDMIN/TDMOUT formatters have a channel swap register (one nibble per slot
+of a group of 8: the source channel), which the drivers set to the identity
+(0x76543210) at each start. "amlogic,tdm-swap" on a formatter node replaces
+it, e.g. 0x67452301 swaps left and right of each pair: the CS42448 board on
+the ODROID N2's header carries output 1 on its jacks' ring (right) and output
+2 on the tip (docs/odroid-n2-cs42448.md in nura-builds). Not an upstream
+binding.
+---
+ sound/soc/meson/axg-tdm-formatter.c | 11 +++++++++++
+ sound/soc/meson/axg-tdm-formatter.h |  2 ++
+ sound/soc/meson/axg-tdmin.c         |  1 +
+ sound/soc/meson/axg-tdmout.c        |  3 +++
+ 4 files changed, 17 insertions(+)
+
+diff --git a/sound/soc/meson/axg-tdm-formatter.c b/sound/soc/meson/axg-tdm-formatter.c
+index a6ba40110..59a51ac46 100644
+--- a/sound/soc/meson/axg-tdm-formatter.c
++++ b/sound/soc/meson/axg-tdm-formatter.c
+@@ -24,6 +24,9 @@ struct axg_tdm_formatter {
+ 	struct reset_control *reset;
+ 	bool enabled;
+ 	struct regmap *map;
++	/* "amlogic,tdm-swap": a channel swap instead of the identity, e.g. for a board's wiring */
++	bool has_swap;
++	u32 swap;
+ };
+ 
+ int axg_tdm_formatter_set_channel_masks(struct regmap *map,
+@@ -122,6 +125,11 @@ static int axg_tdm_formatter_enable(struct axg_tdm_formatter *formatter)
+ 	if (ret)
+ 		return ret;
+ 
++	/* prepare() wrote the identity swap */
++	if (formatter->has_swap)
++		regmap_write(formatter->map, formatter->drv->quirks->swap_reg,
++			     formatter->swap);
++
+ 	/* Enable the signal clocks feeding the formatter */
+ 	ret = clk_prepare_enable(formatter->sclk);
+ 	if (ret)
+@@ -280,6 +288,9 @@ int axg_tdm_formatter_probe(struct platform_device *pdev)
+ 	if (IS_ERR(regs))
+ 		return PTR_ERR(regs);
+ 
++	formatter->has_swap = !of_property_read_u32(dev->of_node, "amlogic,tdm-swap",
++						    &formatter->swap);
++
+ 	formatter->map = devm_regmap_init_mmio(dev, regs, drv->regmap_cfg);
+ 	if (IS_ERR(formatter->map)) {
+ 		dev_err(dev, "failed to init regmap: %ld\n",
+diff --git a/sound/soc/meson/axg-tdm-formatter.h b/sound/soc/meson/axg-tdm-formatter.h
+index a1f0dcc0f..115adc590 100644
+--- a/sound/soc/meson/axg-tdm-formatter.h
++++ b/sound/soc/meson/axg-tdm-formatter.h
+@@ -16,6 +16,8 @@ struct snd_kcontrol;
+ 
+ struct axg_tdm_formatter_hw {
+ 	unsigned int skew_offset;
++	/* the channel swap register (each nibble: the source of a slot within its group of 8) */
++	unsigned int swap_reg;
+ };
+ 
+ struct axg_tdm_formatter_ops {
+diff --git a/sound/soc/meson/axg-tdmin.c b/sound/soc/meson/axg-tdmin.c
+index c8f6ea24a..150dab23b 100644
+--- a/sound/soc/meson/axg-tdmin.c
++++ b/sound/soc/meson/axg-tdmin.c
+@@ -229,6 +229,7 @@ static const struct axg_tdm_formatter_driver axg_tdmin_drv = {
+ 	.ops		= &axg_tdmin_ops,
+ 	.quirks		= &(const struct axg_tdm_formatter_hw) {
+ 		.skew_offset	= 3,
++		.swap_reg	= TDMIN_SWAP,
+ 	},
+ };
+ 
+diff --git a/sound/soc/meson/axg-tdmout.c b/sound/soc/meson/axg-tdmout.c
+index c4039e4f0..dfaddf148 100644
+--- a/sound/soc/meson/axg-tdmout.c
++++ b/sound/soc/meson/axg-tdmout.c
+@@ -239,6 +239,7 @@ static const struct axg_tdm_formatter_driver axg_tdmout_drv = {
+ 	.ops		= &axg_tdmout_ops,
+ 	.quirks		= &(const struct axg_tdm_formatter_hw) {
+ 		.skew_offset = 1,
++		.swap_reg = TDMOUT_SWAP,
+ 	},
+ };
+ 
+@@ -248,6 +249,7 @@ static const struct axg_tdm_formatter_driver g12a_tdmout_drv = {
+ 	.ops		= &axg_tdmout_ops,
+ 	.quirks		= &(const struct axg_tdm_formatter_hw) {
+ 		.skew_offset = 2,
++		.swap_reg = TDMOUT_SWAP,
+ 	},
+ };
+ 
+@@ -308,6 +310,7 @@ static const struct axg_tdm_formatter_driver sm1_tdmout_drv = {
+ 	.ops		= &axg_tdmout_ops,
+ 	.quirks		= &(const struct axg_tdm_formatter_hw) {
+ 		.skew_offset = 2,
++		.swap_reg = TDMOUT_SWAP,
+ 	},
+ };
+ 

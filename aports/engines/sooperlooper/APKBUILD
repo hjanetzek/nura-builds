@@ -5,7 +5,7 @@
 # GUI (slgui), as zynthian has its own widget.
 pkgname=sooperlooper
 pkgver=1.7.9
-pkgrel=0
+pkgrel=1
 _debver=1.7.9+dfsg
 pkgdesc="Live looping sampler (headless, controlled over OSC)"
 url="https://sonosaurus.com/sooperlooper/"

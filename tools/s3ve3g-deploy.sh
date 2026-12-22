@@ -14,7 +14,7 @@
 #   PACKAGE   default: linux-postmarketos-qcom-msm8226 device-samsung-s3ve3g device-samsung-s3ve3g-openrc
 # Environment: PMB_WORK (pmbootstrap work dir, default ~/.local/var/pmbootstrap-s3ve3g), REPO (an
 # armv7 repository directory instead, e.g. from the builder VM: out/s3ve3g/packages/armv7),
-# TARGET (ssh target, default jeff@172.16.42.1), KNOWN_HOSTS (ssh known_hosts file),
+# TARGET (ssh target, default jeff@172.16.43.1), KNOWN_HOSTS (ssh known_hosts file),
 # BACKUP_DIR (where the old BOOT image goes on this machine, default ./out/s3ve3g)
 set -eu
 
@@ -22,7 +22,7 @@ reboot=1
 [ "${1:-}" = -n ] && { reboot=0; shift; }
 [ $# -gt 0 ] || set -- linux-postmarketos-qcom-msm8226 device-samsung-s3ve3g device-samsung-s3ve3g-openrc
 PMB_WORK=${PMB_WORK:-$HOME/.local/var/pmbootstrap-s3ve3g}
-TARGET=${TARGET:-jeff@172.16.42.1}
+TARGET=${TARGET:-jeff@172.16.43.1}
 BACKUP_DIR=${BACKUP_DIR:-$(cd "$(dirname "$0")/.." && pwd)/out/s3ve3g}
 ssh_opts="-o BatchMode=yes"
 [ -n "${KNOWN_HOSTS:-}" ] && ssh_opts="$ssh_opts -o UserKnownHostsFile=$KNOWN_HOSTS"

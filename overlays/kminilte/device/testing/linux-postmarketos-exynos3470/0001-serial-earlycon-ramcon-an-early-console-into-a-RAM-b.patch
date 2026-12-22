@@ -1,8 +1,7 @@
-From f79086b945a3eb1d51312397aa3fc932be111646 Mon Sep 17 00:00:00 2001
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: nura-builds <nura-builds@localhost>
 Date: Sun, 29 Nov 2026 15:37:27 +0100
-Subject: [PATCH 01/47] serial: earlycon: ramcon, an early console into a RAM
- buffer
+Subject: [PATCH] serial: earlycon: ramcon, an early console into a RAM buffer
 
 From the S III Neo's overlay (patch 0002, linux-postmarketos-qcom-msm8226): the kernel log
 from the first moments of boot in RAM the bootloader keeps, in the format of pstore ram_core /
@@ -15,7 +14,7 @@ earlycon=ramcon,<physical address>.
  create mode 100644 drivers/tty/serial/earlycon-ramcon.c
 
 diff --git a/drivers/tty/serial/Makefile b/drivers/tty/serial/Makefile
-index bba7b21a4a1d..6ecd0aefbdb8 100644
+index bba7b21a4..6ecd0aefb 100644
 --- a/drivers/tty/serial/Makefile
 +++ b/drivers/tty/serial/Makefile
 @@ -6,7 +6,7 @@
@@ -29,7 +28,7 @@ index bba7b21a4a1d..6ecd0aefbdb8 100644
  
 diff --git a/drivers/tty/serial/earlycon-ramcon.c b/drivers/tty/serial/earlycon-ramcon.c
 new file mode 100644
-index 000000000000..f99c0637546d
+index 000000000..f99c06375
 --- /dev/null
 +++ b/drivers/tty/serial/earlycon-ramcon.c
 @@ -0,0 +1,56 @@
@@ -89,6 +88,3 @@ index 000000000000..f99c0637546d
 +	return 0;
 +}
 +EARLYCON_DECLARE(ramcon, ramcon_setup);
--- 
-2.56.1
-

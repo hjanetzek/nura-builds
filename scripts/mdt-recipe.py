@@ -2,8 +2,8 @@
 """MicroDexed-touch's recipe for a ref of github.com/hjanetzek/mdt (testing builds, mdt-testing.yml).
 
 Rewrites aports/engines/microdexed-touch/APKBUILD in place (the CI checkout, not committed):
-- _mdt: the ref's commit; _teensy, _amidi, _circle: the submodule commits it records (circle via
-  circle-stdlib's libs/circle)
+- _mdt: the ref's commit; _teensy, _amidi: the submodule commits it records (circle-stdlib, the Pi
+  build's, isn't used by the Linux build since mdt 848ac000)
 - depends, makedepends, subpackages, build() and package(): from mdt's own
   port/packaging/alpine/APKBUILD at that commit (a testing branch may change the build); source=,
   builddir and prepare() stay nura-builds' (the archives where the submodules are)
@@ -81,9 +81,8 @@ def main():
     sha = c["sha"]
     stamp = re.sub(r"\D", "", c["commit"]["committer"]["date"])[:14]  # YYYYMMDDhhmmss
     sub = {}
-    for name in ("teensy-audio", "arduino_midi_library", "circle-stdlib"):
+    for name in ("teensy-audio", "arduino_midi_library"):
         sub[name] = gh(f"repos/{REPO}/contents/{name}?ref={sha}")["sha"]
-    circle = gh(f"repos/hjanetzek/circle-stdlib/contents/libs/circle?ref={sub['circle-stdlib']}")["sha"]
     up = raw(REPO, sha, "port/packaging/alpine/APKBUILD")
 
     s = open(recipe).read()
@@ -106,8 +105,16 @@ def main():
         pkgrel = "0"
     s = re.sub(r"^pkgver=.*$", f"pkgver={version}", s, count=1, flags=re.M)
     s = re.sub(r"^pkgrel=.*$", f"pkgrel={pkgrel}", s, count=1, flags=re.M)
+    # Circle (recipes up to r121, mdt 75ca142): the Linux build doesn't use it since mdt 848ac000;
+    # its variable, source, checksum and prepare() lines go (idempotent)
+    s = re.sub(r"^_circle=.*\n", "", s, flags=re.M)
+    s = re.sub(r"^\s*circle-\$_circle\.tar\.gz::.*\n", "", s, flags=re.M)
+    s = re.sub(r'^\s*mkdir -p "\$builddir"/circle-stdlib/libs\n', "", s, flags=re.M)
+    s = re.sub(r'^\s*mv "\$srcdir"/circle-\$_circle .*\n', "", s, flags=re.M)
+    s = s.replace("for d in teensy-audio arduino_midi_library circle-stdlib; do",
+                  "for d in teensy-audio arduino_midi_library; do")
     for name, val in (("_mdt", sha), ("_teensy", sub["teensy-audio"]),
-                      ("_amidi", sub["arduino_midi_library"]), ("_circle", circle)):
+                      ("_amidi", sub["arduino_midi_library"])):
         s, n = re.subn(rf"^{name}=.*$", f"{name}={val}", s, count=1, flags=re.M)
         assert n == 1, name
     for name in ("depends", "makedepends", "subpackages"):
@@ -125,7 +132,6 @@ def main():
         (f"arduino_midi_library-{sub['arduino_midi_library']}.tar.gz",
          "https://github.com/FortySevenEffects/arduino_midi_library/archive/"
          f"{sub['arduino_midi_library']}.tar.gz"),
-        (f"circle-{circle}.tar.gz", f"https://github.com/hjanetzek/circle/archive/{circle}.tar.gz"),
     ]
     sums = "\n".join(f"{sha512_url(u)}  {f}" for f, u in urls)
     s, n = re.subn(r'^sha512sums="\n.*?\n"', f'sha512sums="\n{sums}\n"', s, count=1, flags=re.M | re.S)

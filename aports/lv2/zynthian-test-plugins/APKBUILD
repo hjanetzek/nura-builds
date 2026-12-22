@@ -1,0 +1,25 @@
+# Contributor: Hannes Janetzek <hannes.janetzek@gmail.com>
+# The plugins zynthian's test and demo performances use (zynthian-stuff performances/*.yaml:
+# electra-engine's MPE and clip-lane checks), for test VMs: zynthian-ui's vm_new.sh --test-plugins
+# installs it. A meta package, not in the testing packages' set (those replace release packages).
+# The factory content (zynthian-factory-content, ~3 GB download) stays a separate download: the
+# post-install message says how.
+# Add a plugin here when a test performance needs it.
+pkgname=zynthian-test-plugins
+pkgver=1
+pkgrel=1
+pkgdesc="Plugins for zynthian's test and demo performances (test VMs)"
+url="https://github.com/hjanetzek/nura-builds"
+arch="noarch"
+license="GPL-3.0-or-later"
+depends="
+	amyx-dsp-lv2
+	ams-lv2
+	"
+install="$pkgname.post-install"
+options="!check"
+
+package() {
+	mkdir -p "$pkgdir"
+}
+

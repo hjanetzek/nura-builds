@@ -1,0 +1,8 @@
+# NetJACK2 over USB to the phone (CDC-NCM): cdc_ncm holds packets up to tx_timer_usecs (400 us)
+# to aggregate them; 0 sends at once (ping RTT 2.1 -> 0.6 ms; docs/odroid-n2-netjack2.md).
+ACTION=="add|move", SUBSYSTEM=="net", DRIVERS=="cdc_ncm", ATTR{cdc_ncm/tx_timer_usecs}="0"
+# The phone unplugged: restart jackd at once. netmanager keeps the gone slave's netmaster client;
+# on the next connect it adds a second one and the server wedges (the auto-connect's watchdog
+# then restarts it, ~18 s until sound); a fresh server takes the slave back within seconds.
+# (On remove the device is gone: match the properties udev kept, not DRIVERS.)
+ACTION=="remove", SUBSYSTEM=="net", ENV{ID_NET_DRIVER}=="cdc_ncm", RUN+="/usr/bin/systemctl restart --no-block nura-jackd.service"

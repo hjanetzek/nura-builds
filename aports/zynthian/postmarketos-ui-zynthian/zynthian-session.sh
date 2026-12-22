@@ -10,7 +10,11 @@ zynthian_device_defaults() {
 	zynthian_transform=
 	zynthian_scale=1.5
 	zynthian_mode=
-	case "$(tr '\0' '\n' < /proc/device-tree/compatible 2>/dev/null | head -n 1)" in
+	# No device tree on x86 (the QEMU VM): the redirection's error would come before 2>/dev/null
+	zynthian_compatible=
+	[ -r /proc/device-tree/compatible ] &&
+		zynthian_compatible=$(tr '\0' '\n' < /proc/device-tree/compatible | head -n 1)
+	case "$zynthian_compatible" in
 		google,blueline)
 			# Pixel 3: portrait panel (1080x2160) without panel orientation; landscape, and at 443 ppi
 			# a larger scale than the Duet's (224 ppi): 1200x600 logical pixels
@@ -55,6 +59,10 @@ zynthian_device_defaults() {
 # only socket-activated and WirePlumber has not set up a sink yet, so wait (up to 10 s) until
 # there is a default sink, or zynthian's audio outputs have nothing to connect to.
 zynthian_wait_for_audio() {
+	# JACK only (jack2's jackd instead of pipewire-jack, e.g. the Pixel 3's nura-zynthian.target
+	# starts it before this session): nothing to wait for
+	command -v wpctl >/dev/null 2>&1 || return 0
+	pgrep -x jackd >/dev/null 2>&1 && return 0
 	i=0
 	while [ "$i" -lt 100 ]; do
 		wpctl inspect @DEFAULT_AUDIO_SINK@ >/dev/null 2>&1 && return 0
@@ -76,7 +84,10 @@ zynthian_rescan_engines() {
 	stamp="$cfg/.nura-engines-scanned"
 	now="$(stat -c %Y /usr/lib/lv2 "${XDG_DATA_HOME:-$HOME/.local/share}/zynthian/plugins/lv2" \
 		"$zdir/zynthian-sys/config/engine_config.json" 2>/dev/null | tr '\n' ' ')"
-	[ -f "$cfg/engine_config.json" ] && [ "$(cat "$stamp" 2>/dev/null)" = "$now" ] && return 0
+	# Also when the plugin info cache is missing: the first boot's rescan ran before zynthian's first
+	# run made jalv/ (postmarketos-ui-zynthian r30 and older) and couldn't write it
+	[ -f "$cfg/engine_config.json" ] && [ -f "$cfg/jalv/plugin_info_cache.json" ] &&
+		[ "$(cat "$stamp" 2>/dev/null)" = "$now" ] && return 0
 	mkdir -p "$cfg"
 	before=$(stat -c %Y "$cfg/engine_config.json" 2>/dev/null || echo 0)
 	# In zynthian's environment (its config and data directories, the bundled Python packages), as
@@ -93,6 +104,9 @@ zynthian_rescan_engines() {
 
 # Audio and the environment zynthian runs in
 zynthian_session_env() {
+	# The user's configuration and data directories first (zynthian-firstrun): the rescan writes
+	# into them (jalv/), zynthian-webconf.service waits for the same script
+	/usr/libexec/zynthian/zynthian-firstrun || true
 	zynthian_rescan_engines || true
 	zynthian_wait_for_audio || true
 	# JACK period: ZynthianOS runs jackd with 256 frames. PipeWire picks the quantum from what its

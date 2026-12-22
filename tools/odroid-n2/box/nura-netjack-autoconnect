@@ -1,0 +1,134 @@
+#!/usr/bin/env python3
+# The ODROID N2 as NetJACK2 master (docs/odroid-n2-netjack2.md): keeps the connections of every
+# NetJACK2 slave (a phone running MDT) and of the MIDI keyboards, once a second, so a slave that
+# reconnects (a new netmaster client) or a keyboard plugged in again (a2jmidid makes a new port)
+# is wired again:
+#   <slave>:from_slave_K   -> system:playback_K   (the slave's audio to the CS42448's outputs)
+#   system:capture_J       -> <slave>:to_slave_J  (the CS42448's inputs to the slave; --no-inputs)
+#   a2j:<device> (capture) -> <slave>:midi_to_slave_1  (hardware keyboards; not --exclude)
+# Watchdog: netmanager leaves a stale netmaster client behind now and then when a slave reconnects
+# ("<slave>-NN" beside "<slave>"); stale ones aren't finished in any cycle, the graph runs late,
+# the slave loses the master again and the next one piles up (81 were seen). With more than one
+# per slave for --stale seconds the audio is broken anyway: restart nura-jackd (sudo; a2jmidid
+# and this follow it), which clears them within seconds. A reconnect can also wedge the server
+# (no client gets an answer any more, this one included): each pass runs with a deadline
+# (--hang seconds); past it, the same restart, and this exits (systemd starts it again).
+# The period per mode: a slave named <host>-<mode> (the phone's nura-jackd-net@<mode>) asks for
+# NURA_BOX_PERIOD_<MODE> from /etc/default/nura-box (built in: mdt 64, zynthian 256; otherwise
+# NURA_BOX_PERIOD); with several slaves the largest wins. When it differs from the running period,
+# /run/nura-box/period.env gets it and nura-jackd restarts (the slaves reconnect at once).
+# The client is never activated: it only reads and connects ports, takes no part in the audio
+# cycle and needs no RT priority. JACK-Client (jack.py, _jack.py) from /usr/lib/nura-box or the
+# environment; python's cffi backend (py3-cffi).
+import argparse, os, re, subprocess, sys, threading, time
+sys.path.insert(0, "/usr/lib/nura-box")
+import jack
+ap = argparse.ArgumentParser()
+ap.add_argument("--exclude", default="Midi Through", help="regex of keyboard ports to leave out")
+ap.add_argument("--no-inputs", action="store_true", help="don't send the CS42448's inputs to the slaves")
+ap.add_argument("--interval", type=float, default=1.0)
+ap.add_argument("--hang", type=float, default=5.0, help="seconds without an answer from JACK before restarting jackd")
+ap.add_argument("--stale", type=float, default=3.0, help="seconds with stale netmaster clients before restarting jackd (0: never)")
+a = ap.parse_args()
+excl = re.compile(a.exclude) if a.exclude else None
+def log(*m):
+    print(*m, flush=True)
+def want(c):
+    pairs = []
+    names = lambda pat, **kw: [p.name for p in c.get_ports(pat, **kw)]
+    for f in names(r":from_slave_\d+$", is_audio=True, is_output=True):
+        k = f.rsplit("_", 1)[1]
+        if names(rf"^system:playback_{k}$"):
+            pairs.append((f, f"system:playback_{k}"))
+    if not a.no_inputs:
+        for t in names(r":to_slave_\d+$", is_audio=True, is_input=True):
+            j = t.rsplit("_", 1)[1]
+            if names(rf"^system:capture_{j}$"):
+                pairs.append((f"system:capture_{j}", t))
+    kbd = [s for s in names(r"^a2j:.* \(capture\): ", is_midi=True, is_output=True)
+           if not (excl and excl.search(s))]
+    for d in names(r":midi_to_slave_1$", is_midi=True, is_input=True):
+        pairs += [(s, d) for s in kbd]
+    return pairs
+def netmasters(c):
+    # client names of NetJACK2 masters, grouped by slave: "pixel3", "pixel3-01", ... -> "pixel3"
+    groups = {}
+    for p in c.get_ports(r":to_slave_\d+$|:midi_to_slave_\d+$"):
+        cl = p.name.split(":", 1)[0]
+        groups.setdefault(re.sub(r"-\d+$", "", cl), set()).add(cl)
+    return groups
+PERIODS = {"mdt": 64, "zynthian": 256}
+def config():
+    cfg = {}
+    try:
+        for line in open("/etc/default/nura-box"):
+            k, _, v = line.strip().partition("=")
+            if k.startswith("NURA_BOX_PERIOD") and v.isdigit():
+                cfg[k] = int(v)
+    except OSError:
+        pass
+    return cfg
+def wanted_period(slaves):
+    cfg = config()
+    want = []
+    for s in slaves:
+        mode = s.rsplit("-", 1)[1] if "-" in s else ""
+        want.append(cfg.get(f"NURA_BOX_PERIOD_{mode.upper()}", PERIODS.get(mode, cfg.get("NURA_BOX_PERIOD", 64))))
+    return max(want) if want else None
+def set_period(n):
+    log(f"slave modes ask for {n} frames")
+    subprocess.run(["sudo", "-n", "sh", "-c",
+                    f"mkdir -p /run/nura-box && echo NURA_BOX_PERIOD={n} > /run/nura-box/period.env"])
+
+def restart_jackd(why):
+    log(why, "- restarting nura-jackd")
+    subprocess.run(["sudo", "-n", "systemctl", "restart", "--no-block", "nura-jackd.service"])
+
+c = None
+stale_since = None
+def step():
+    # one pass, no sleeping in it (the deadline is for JACK's answers); returns the pause after it
+    global c, stale_since
+    try:
+        if c is None:
+            c = jack.Client("netjack-autoconnect", no_start_server=True)
+            log("connected to JACK")
+        if a.stale > 0:
+            many = {k: v for k, v in netmasters(c).items() if len(v) > 1}
+            if many and stale_since is None:
+                stale_since = time.time()
+            elif not many:
+                stale_since = None
+            if many and time.time() - stale_since >= a.stale:
+                restart_jackd(f"stale netmaster clients {sorted(many.items())}")
+                stale_since = None
+                return 10
+        p = wanted_period(list(netmasters(c)))
+        if p and p != c.blocksize:
+            set_period(p)
+            restart_jackd(f"period {c.blocksize} -> {p}")
+            return 10
+        for s, d in want(c):
+            if d not in {q.name for q in c.get_all_connections(s)}:
+                try:
+                    c.connect(s, d); log("connected", s, "->", d)
+                except jack.JackErrorCode as e:
+                    log("failed", s, "->", d, e)
+    except (jack.JackError, jack.JackOpenError) as e:
+        log("JACK:", e)
+        try:
+            if c is not None: c.close()
+        except Exception:
+            pass
+        c = None
+        return 2
+    return a.interval
+
+while True:
+    result = []
+    t = threading.Thread(target=lambda: result.append(step()), daemon=True)
+    t.start(); t.join(a.hang)
+    if t.is_alive():
+        restart_jackd(f"JACK didn't answer for {a.hang:.0f} s")
+        os._exit(1)
+    time.sleep(result[0] if result else a.interval)

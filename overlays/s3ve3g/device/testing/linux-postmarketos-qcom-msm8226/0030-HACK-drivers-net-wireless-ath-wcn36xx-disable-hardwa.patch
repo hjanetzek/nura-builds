@@ -1,0 +1,27 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Bryant Mairs <bryant@mai.rs>
+Date: Tue, 31 Oct 2023 14:48:37 +0100
+Subject: [PATCH] HACK drivers: net: wireless: ath: wcn36xx: disable hardware
+ scanning
+
+Disable hardware scanning as it crashes the wcn3660a on milletwifi.
+
+Signed-off-by: Bryant Mairs <bryant@mai.rs>
+(cherry picked from commit 3e853fdacb958715b5d0077681c8d85aba86cf8c)
+---
+ drivers/net/wireless/ath/wcn36xx/main.c | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/drivers/net/wireless/ath/wcn36xx/main.c b/drivers/net/wireless/ath/wcn36xx/main.c
+index 0bbe8cf06..8f8227552 100644
+--- a/drivers/net/wireless/ath/wcn36xx/main.c
++++ b/drivers/net/wireless/ath/wcn36xx/main.c
+@@ -632,7 +632,7 @@ static int wcn36xx_hw_scan(struct ieee80211_hw *hw,
+ {
+ 	struct wcn36xx *wcn = hw->priv;
+ 
+-	if (!wcn36xx_firmware_get_feat_caps(wcn->fw_feat_caps, SCAN_OFFLOAD)) {
++	if (1 || !wcn36xx_firmware_get_feat_caps(wcn->fw_feat_caps, SCAN_OFFLOAD)) {
+ 		/* fallback to mac80211 software scan */
+ 		return 1;
+ 	}

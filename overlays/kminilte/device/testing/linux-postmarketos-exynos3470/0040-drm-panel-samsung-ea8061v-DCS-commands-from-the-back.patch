@@ -1,8 +1,8 @@
-From 171dd4eb265b6ae1300c092b87e84d5292032820 Mon Sep 17 00:00:00 2001
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Hannes Janetzek <hannes.janetzek@gmail.com>
 Date: Mon, 30 Nov 2026 03:57:06 +0100
-Subject: [PATCH 40/47] drm/panel: samsung-ea8061v: DCS commands from the
- backlight only for a change
+Subject: [PATCH] drm/panel: samsung-ea8061v: DCS commands from the backlight
+ only for a change
 
 The DRM core enables and disables the backlight around every panel
 enable/disable, so update_status() sent the whole brightness sequence
@@ -23,7 +23,7 @@ Claude-Session: https://claude.ai/code/session_01FXkgPtVwnAb7GhgWvGh7Jb
  1 file changed, 19 insertions(+), 4 deletions(-)
 
 diff --git a/drivers/gpu/drm/panel/panel-samsung-ea8061v.c b/drivers/gpu/drm/panel/panel-samsung-ea8061v.c
-index 6ee845712edb..57dddb542713 100644
+index 6ee845712..57dddb542 100644
 --- a/drivers/gpu/drm/panel/panel-samsung-ea8061v.c
 +++ b/drivers/gpu/drm/panel/panel-samsung-ea8061v.c
 @@ -31,6 +31,7 @@ struct ea8061v {
@@ -77,6 +77,3 @@ index 6ee845712edb..57dddb542713 100644
  	if (ea->display_off) {
  		ea8061v_write(&ctx, seq_display_on);
  		ea->display_off = false;
--- 
-2.56.1
-

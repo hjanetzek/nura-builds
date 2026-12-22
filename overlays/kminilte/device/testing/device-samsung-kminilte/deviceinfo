@@ -39,3 +39,11 @@ deviceinfo_flash_heimdall_partition_rootfs="USERDATA"
 # kernel package installs the ARM DTBs flat into /boot/dtbs
 deviceinfo_append_dtb_mainline="true"
 deviceinfo_dtb_mainline="exynos3470-kminilte"
+
+# nura-builds: USB networking of its own, so several phones can be on one PC: this phone's gadget
+# has a fixed MAC on the PC's side (a stable interface name enx024b4d4c5401 there instead of a new
+# random one per boot) and its own serial number; the addresses are in /etc/unudhcpd.conf
+# (172.16.44.1 the phone, 172.16.44.2 the PC; nura-builds' scheme: 172.16.42 pmOS' default,
+# .43 S III Neo, .44 S5 mini, .45 Redmi Note 2)
+deviceinfo_usb_serialnumber="samsung-kminilte"
+deviceinfo_usb_network_host_addr="02:4b:4d:4c:54:01"

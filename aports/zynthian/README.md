@@ -18,10 +18,11 @@ device.
 
 | Package | Source | What it does |
 |---|---|---|
-| `zyncoder/` | `--src` zyncoder checkout (`nura` branch) | `libzyncore.so` (MIDI router, controllers) in `/usr/lib/zynthian`, its Python module. Built with the wiringPi stand-in: no GPIO or I2C |
+| `zyncoder/` | `--src` zyncoder checkout (`ease` branch) | `libzyncore.so` (MIDI router, controllers) in `/usr/lib/zynthian`, its Python module. Built with the wiringPi stand-in: no GPIO or I2C |
 | `zynthian-ui/` | `--src` this checkout | UI and engine manager in `/usr/share/zynthian/zynthian-ui`, the zynlibs in `/usr/lib/zynthian`, `/usr/bin/zynthian`, bundled Python packages in `/usr/share/zynthian/python` |
+| `uniwidgets/` | `--src` uniwidgets checkout (`master` branch; before 2026-12-15 the release tarball) | [uniwidgets](https://github.com/hjanetzek/uniwidgets): widget declarations for zynthian's Tk and Qt UIs (Python, QML), `uw-check`, `uniwidgets-run`, plugin widget bundles in `/usr/lib/lv2/*-zyngui.lv2`; zynthian-ui and its variants depend on it. Every zynthian build (release, testing, weekly) takes master's head (a release: its commit), version `<pkgver>_p<build time>`: pushes need no tag |
 | `zynthian-data/` | upstream tarballs | `zynthian-data` (presets, soundfonts, snapshots, ~715 MB), subpackages `zynthian-help` and `zynthian-sys-config` (configuration templates) |
-| `postmarketos-ui-zynthian/` | this directory | Kiosk UI: cage + zynthian + pipewire-jack + the engines Alpine packages; `/etc/cage-ui/zynthian.sh` waits for PipeWire, forces a 256-frame quantum and makes zynthian fill the screen; a `tinydm.service` drop-in raises the real-time limit; on Panfrost GPUs XWayland runs without glamor (`/usr/share/tinydm/env-wayland.d/60-zynthian-xwayland.sh`, see [docs/nura-display.md](../docs/nura-display.md)) |
+| `postmarketos-ui-zynthian/` | this directory | Kiosk UI: cage + zynthian + pipewire-jack + the engines Alpine packages; `/etc/cage-ui/zynthian.sh` waits for PipeWire, forces a 256-frame quantum and makes zynthian fill the screen; a `tinydm.service` drop-in raises the real-time limit; on Panfrost GPUs XWayland runs without glamor (`/usr/share/tinydm/env-wayland.d/60-zynthian-xwayland.sh`, see [docs/nura-display.md](../docs/nura-display.md)); in QEMU cage uses a software cursor, and `/etc/default/zynthian-cage` (absent by default) sets cage's environment (`61-zynthian-cage-env.sh`, see [docs/zynthian-qemu.md](../docs/zynthian-qemu.md)) |
 | `deploy.sh` | | Builds packages (`zynthian-ui` and `zyncoder` from their checkouts) and installs them on a running device over SSH (`pmbootstrap sideload`) |
 | `seed-distfiles.sh` | | Puts zynthian-ui's Python sources into pmbootstrap's distfiles cache, so the `--src` build needs no network |
 
@@ -103,7 +104,7 @@ pmbootstrap -c ~/.config/pmbootstrap-zynthian.cfg init
 ln -sfn "$PWD/../nura-builds/aports/zynthian" ~/.local/var/pmbootstrap/cache_git/pmaports/zynthian
 for d in lv2 pd engines zynthian-jalv pyside6; do ln -sfn "$PWD/../nura-builds/aports/$d" ~/.local/var/pmbootstrap/cache_git/pmaports/nura-builds-$d; done
 ln -sfn "$PWD/../drivenbymoss-rust/nura" ~/.local/var/pmbootstrap/cache_git/pmaports/drivenbymoss   # optional: DrivenByMoss
-ln -sfn "$PWD/../zynthian-webconf-nura/nura" ~/.local/var/pmbootstrap/cache_git/pmaports/zynthian-webconf   # optional: webconf (nura branch)
+ln -sfn "$PWD/../zynthian-webconf-nura/nura" ~/.local/var/pmbootstrap/cache_git/pmaports/zynthian-webconf   # optional: webconf (ease branch)
 ../nura-builds/aports/zynthian/seed-distfiles.sh ~/.config/pmbootstrap-zynthian.cfg
 ```
 

@@ -10,7 +10,7 @@ pkgname=device-samsung-kminilte
 pkgdesc="Samsung Galaxy S5 Mini"
 pkgver=5
 # nura-builds: pmaports' pkgrel + 100
-pkgrel=115
+pkgrel=121
 url="https://postmarketos.org"
 license="MIT"
 arch="armv7"
@@ -32,6 +32,8 @@ source="
 	deviceinfo
 	fb.modes
 	unudhcpd.rndis0.confd
+	unudhcpd.conf
+	unudhcpd.usb0.confd
 	ucm-kminilte.conf
 	ucm-HiFi.conf
 	kminilte-powerkey.sh
@@ -56,19 +58,23 @@ package() {
 	devicepkg_package $startdir $pkgname
 	install -Dm644 "$srcdir"/fb.modes "$pkgdir"/etc/fb.modes
 	install -Dm644 "$srcdir"/unudhcpd.rndis0.confd "$pkgdir"/etc/conf.d/unudhcpd.rndis0
+	# the USB network's own addresses (172.16.44.1/.2), initramfs and after
+	install -Dm644 "$srcdir"/unudhcpd.conf "$pkgdir"/etc/unudhcpd.conf
+	install -Dm644 "$srcdir"/unudhcpd.usb0.confd "$pkgdir"/etc/conf.d/unudhcpd.usb0
 	mkdir -p "$pkgdir"/etc/init.d
 	ln -s unudhcpd "$pkgdir"/etc/init.d/unudhcpd.rndis0
 }
 
 kernel_downstream() {
 	pkgdesc="Downstream kernel (3.4, Samsung's)"
-	depends="linux-samsung-kminilte"
+	# the other kernel out: both install /boot/vmlinuz and a kernel.release (mkinitfs takes one)
+	depends="linux-samsung-kminilte !linux-postmarketos-exynos3470"
 	devicepkg_subpackage_kernel $startdir $pkgname $subpkgname
 }
 
 kernel_mainline() {
 	pkgdesc="Mainline kernel (7.3, bring-up: eMMC, SMP, cpufreq, display, GPU, touch, audio, charger, Wi-Fi)"
-	depends="linux-postmarketos-exynos3470 alsa-ucm-conf alsa-utils pipewire-jack"
+	depends="linux-postmarketos-exynos3470 !linux-samsung-kminilte alsa-ucm-conf alsa-utils pipewire-jack"
 	devicepkg_subpackage_kernel $startdir $pkgname $subpkgname
 	# nura-builds: the ALSA UCM profile of the mainline sound card (WM1811, midas-audio machine
 	# driver; card driver "Galaxy_S5_mini", long name "Galaxy S5 mini"): speaker, earpiece,
@@ -98,8 +104,8 @@ kernel_mainline() {
 		"$subpkgdir"/usr/share/pipewire/pipewire.conf.d/50-kminilte.conf
 	install -Dm644 "$srcdir"/kminilte-wireplumber.conf \
 		"$subpkgdir"/usr/share/wireplumber/wireplumber.conf.d/50-kminilte.conf
-	# nura-builds: MicroDexed-touch as the phone's session (kminilte-mdt, OpenRC, not enabled by
-	# default: "rc-update add kminilte-mdt default"; microdexed-touch isn't a dependency), with
+	# nura-builds: MicroDexed-touch as the phone's session (kminilte-mdt, OpenRC, in the default
+	# runlevel by the post-install; microdexed-touch isn't a dependency), with
 	# the keys relayed to its control port (kminilte-mdt-keys, python3)
 	install -Dm755 "$srcdir"/kminilte-mdt.sh "$subpkgdir"/usr/bin/kminilte-mdt
 	install -Dm755 "$srcdir"/kminilte-mdt-keys.py "$subpkgdir"/usr/bin/kminilte-mdt-keys
@@ -115,21 +121,23 @@ nonfree_firmware() {
 }
 
 sha512sums="
-f91cb5dcba1a16fb877a0d2c6435b3de58c13ad59d50b6c1802f5c2300a6ca6457ac730865dd5d00a4ac7f7bf9f233ce595f94b1ec9dcfbee32a3399b14704ed  deviceinfo
+d08782397712f37db2bd27e95deabfe8992c099160a1f3ab1bf72e227f5af3c3b2eb3a12c0a5d52f298b0a75fefeff59c30c388de71f070b19d4d8c5a045efba  deviceinfo
 854d057ec3a4e01e0abff32c98db1c19acb1ef7f6027036954e3e80f67ae424383b74ed90dfb0db65149f6689badfdc0230ea67220cf5c316b3331985cbf1e97  fb.modes
-8b754637a0a4733c30d4a874ab4bd08a59fb58df4b66b339dd71cbb25912d0899cab73fc2f8b3c432f9b77f66d3824e161aef60710b8e703c94a1aaf3bc8a7c7  unudhcpd.rndis0.confd
+5228c3eea3100c3f2f4262608442a62bfbed8afb33b7806800e913d6db5910fc9452eb86e7de7410a144bb0514507a889eb6454e96672227a80442056c3c97d2  unudhcpd.rndis0.confd
+10b7bf2fd511b6058bd273c99390d765162890f102d099bee69cab2e0f343f63c4a2c8632a481b6a56f4e885062f264ec28c74a89b84fbf82e9e5f0102475456  unudhcpd.conf
+c9dc8a5b9c777dd8d9b067fb15796f57db0af72e3dbea48e058561e33aeb8a3aa095000ded4af0e75566c6e3e31ca2bc99537513e9259965d33d438fed4decbc  unudhcpd.usb0.confd
 c1b78cc9914bb104359954c6a2eeec709e2a7f441f39f6b16e5234c0f56a7477e54b6f06b3ed055179f720e826a9010d06697d26e41678c595911ad3e43e2ad6  ucm-kminilte.conf
 ddece00c818b350310b4f39f0d7df15587eff0eed6b901ef0558e1c353f15040aa73768f604103a51d4c089b82900e427d4ef28331406106975d35684cbea5b9  ucm-HiFi.conf
+ef94a21648d9b30e0b2799222b0a182f6626359193da5aa34b554e0a9bc77a2a83efbd7814e187848df778097d300281648e01f739830674966487f016607b2a  kminilte-powerkey.sh
 9b62532646ae0789bc68106df8161df0e1e5544edeb377469fa3445f734dafbecfbbb6357b04338017775874f6b7804a94dc2707fd6d3e92a7358166f351ea84  kminilte-powerkey.initd
+8fd43c6197210b08309c976e1d32e76c2a8ddc467d67e835dee173a000c92f1cba93b6a305c6adb57a670a167b485ecba06e9e7e78133f0227f5699f0abc532f  kminilte-powerkey-logind.conf
 2035e5177bb1919969fa7aa42bb47ac263d25f16d2e1ebfa4617e44f574af85ed409abd5d379f5c91462912ceac57737463340e02d4e73acf80dcf77fd58cff9  kminilte-audio.sh
 6a377eedca8c0bb6648d90271303d0d488086a264bab5b7e0f9f7e0be43a05a9b5dee7bca3c9607d618602262c27afe6f4ee7fd0ca85da8c3d8a1a03b67fdedd  kminilte-audio.initd
 b13e9be74ec7257c7e4fb5477b818f43f4e0d14401731ef29bfc94648807da9617cbc037a240db17b82670cacfdfa6c7ed1f9420e82df28cd75b578466309246  kminilte-audio-rt.conf
-2193b8ec134d6b7a50b25001fd40006f0fb1a5d41a30d41db24cdaddd2bc330e949d9c4d94cad139274831c28d28f8843d5f4135ded6b215414e5690a3c35116  kminilte-wireplumber.conf
-af7abc7b03e71bd764b8ea761bacb224919594ff1ef4c3c7e92e87f620e49e15afa37486b5f71cc379c3914cc055e9f1f64bf8e68697c8781e097a77b6fb4263  kminilte-mdt.initd
-0262bcfbc4b06df1357270c8bfe7c17b4c74a3ff4b90017490f33739202f70e5b23ee46506885fe79a2ff6e0ca7918c2ba1455a441aad7c6f79294aced7495da  kminilte-mdt.sh
-9221cd1d0eeefa197dc193d586878d7a76f7b7ffae664499d863513a1bff95d9ecfda5e5a5f26089b2491b680f071dc23123159fbc32edbbf38c1f9d89353636  kminilte-mdt.confd
 0bbb10e2ec25308a6ccdb65e7a1b7556567667dd2afc04376bbff5bb105019bc051d1f1ab681eb126239ef93fafcc8d3a50607e21a0acd9c8df8b36f327bd749  kminilte-pipewire.conf
+2193b8ec134d6b7a50b25001fd40006f0fb1a5d41a30d41db24cdaddd2bc330e949d9c4d94cad139274831c28d28f8843d5f4135ded6b215414e5690a3c35116  kminilte-wireplumber.conf
+32666e549e8116f77f20e36204f511fa5e8b4bfe8eaf1117e733146d6a977591dfa8aff7c7fe79cc165e68cdf8766aee44224bb61005e8458f5f2c11422e81af  kminilte-mdt.sh
+f192b24a6859643b131df65d5ef0fa04d523ae3c111d57c6ede3d3eb19f066f26a1afa7cb97379faf5cce98a51b70350562a26702e64f2acddbf5c78378f13ac  kminilte-mdt.initd
+e67805c85b9e5056b7b9a04f484f38d0c940f1cec88a82134820789a7c6e0c5d8ad6aa2ccc65ab4218371ad0efa4ec2ab7c134a6e83e7d1460338a5bb04573f8  kminilte-mdt.confd
 a7cb05a0bfb1dd796156157fadfbeb57134a5aeaa0728ea6d655ad63671967e0d89f69d480d645c2b6eb62ac188bee8010d5830002ec367f777442a2dcf8cd0b  kminilte-mdt-keys.py
-8fd43c6197210b08309c976e1d32e76c2a8ddc467d67e835dee173a000c92f1cba93b6a305c6adb57a670a167b485ecba06e9e7e78133f0227f5699f0abc532f  kminilte-powerkey-logind.conf
-3b906c8f6d2b297815b010fd74e0a202a77e8f1ec77f68a3028a4eecad49e61475c991817ab4b425367f67ef85da404b041f8321e2cae7e16991016927342290  kminilte-powerkey.sh
 "

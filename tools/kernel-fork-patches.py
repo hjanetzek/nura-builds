@@ -23,6 +23,7 @@ skips that check for a test build of an unpushed branch.
 Usage: kernel-fork-patches.py RECIPE_DIR BRANCH [--ref LOCAL_REF] [--base v7.3.6]
            [--tree ~/src/linux] [--fork https://github.com/hjanetzek/linux] [--local]
            [--sums-from OTHER/APKBUILD]
+       kernel-fork-patches.py --name RECIPE_DIR      (prints "<pkgname> <pkgver>-r<pkgrel>")
 BRANCH is the fork's branch; --ref the same commits in TREE under another name (default BRANCH);
 BASE defaults to the recipe's pkgver as a tag (v<pkgver>); TREE to the current directory.
 """
@@ -51,6 +52,30 @@ def field(s, pattern, what):
     return m.group(1)
 
 
+def shell_vars(s):
+    """$var, ${var} and ${var%%.*} expanded from the APKBUILD's one-line assignments
+    (pkgname=linux-$_flavor, _config="config-$_flavor.$arch", ...), as far as they are simple"""
+    vals = {}
+    # name="value" (also over several lines: _config="a b c" as a list), name=value
+    for m in re.finditer(r'^(\w+)="(.*?)"', s, re.M | re.S):
+        vals.setdefault(m.group(1), " ".join(m.group(2).split()))
+    for m in re.finditer(r'^(\w+)=([^"\s]\S*)\s*$', s, re.M):
+        vals.setdefault(m.group(1), m.group(2))
+
+    def expand(t, depth=0):
+        def one(m):
+            name, op = m.group(1) or m.group(3), m.group(2)
+            v = vals.get(name)
+            if v is None:
+                return m.group(0)
+            v = expand(v, depth + 1) if depth < 5 else v
+            if op == "%%.*":
+                v = v.split(".")[0]
+            return v
+        return re.sub(r"\$\{(\w+)(%%\.\*)?\}|\$(\w+)", one, t)
+    return expand
+
+
 def block(s, name):
     """the "..." block of a shell variable: (start, end, content)"""
     m = re.search(rf'^{name}="(.*?)"', s, re.M | re.S)
@@ -60,6 +85,11 @@ def block(s, name):
 
 
 def main():
+    if sys.argv[1:2] == ["--name"]:
+        # kernel-fork-patches.py --name RECIPE_DIR: "<pkgname> <pkgver>-r<pkgrel>", expanded
+        e = shell_vars(open(os.path.join(sys.argv[2], "APKBUILD")).read())
+        print(e("$pkgname"), e("$pkgver") + "-r" + e("$pkgrel"))
+        return
     ap = argparse.ArgumentParser()
     ap.add_argument("recipe")
     ap.add_argument("branch")
@@ -71,6 +101,7 @@ def main():
     ap.add_argument("--sums-from")
     ap.add_argument("--patches", help="a series made elsewhere (the fork's CI): its *.patch files")
     ap.add_argument("--commit", help="with --patches: the commit the series ends at")
+    ap.add_argument("--series-url", help="series mode: the fork's release asset (default: derived)")
     ap.add_argument("--pkgver", help="set pkgver (the base release of the branch)")
     ap.add_argument("--bump", action="store_true",
                     help="pkgrel: 0 for a new pkgver, +1 for a new commit; nothing to do: exit 3")
@@ -112,13 +143,34 @@ def main():
     for f in os.listdir(a.recipe):
         if re.match(r"^\d{4}-.*\.patch$", f):
             os.remove(os.path.join(a.recipe, f))
-    if a.patches:
+    if re.search(r"^_fork_series=", s, re.M):
+        # series mode (big series, e.g. the Raspberry Pi tree): the recipe doesn't carry the patches
+        # but the fork's release asset with them (its prepare() applies $srcdir/patches/*.patch)
+        url = a.series_url or f"{a.fork}/releases/download/series/{a.branch}/{a.branch}-{tip[:12]}.tar.gz"
+        name = url.rsplit("/", 1)[1]
+        s = re.sub(r'^_fork_series=.*$', f'_fork_series="{url}"', s, count=1, flags=re.M)
+        st, en, src = block(s, "source")
+        lines = [l for l in src.split("\n") if "$_fork_series" not in l and "/releases/download/series/" not in l
+                 and not re.search(r"\d{4}-.*\.patch\s*$", l)]
+        at = next(i for i, l in enumerate(lines) if l.strip()) + 1
+        lines[at:at] = [f"\t{name}::$_fork_series"]
+        s = s[:st] + "\n".join(lines) + s[en:]
+        patches = [name]
+    elif a.patches:
         for f in sorted(os.listdir(a.patches)):
             if re.match(r"^\d{4}-.*\.patch$", f):
                 shutil.copy(os.path.join(a.patches, f), a.recipe)
     else:
         git(a.tree, "format-patch", "--zero-commit", "--no-signature", "--no-numbered", "--quiet",
             "-o", os.path.abspath(a.recipe), f"{base}..{tip}")
+    if not re.search(r"^_fork_series=", s, re.M):
+        s = put_patches(s, a, tip)
+    else:
+        print(f"{apkbuild}: series asset {patches[0]}")
+    return finish(s, a, tip, apkbuild)
+
+
+def put_patches(s, a, tip):
     patches = sorted(f for f in os.listdir(a.recipe) if re.match(r"^\d{4}-.*\.patch$", f))
     if not patches:
         sys.exit(f"no patches for {a.branch} ({tip[:12]})")
@@ -135,8 +187,10 @@ def main():
     else:
         at = next(i for i, l in enumerate(keep) if l.strip()) + 1
     keep[at:at] = [f"\t{p}" for p in patches]
-    s = s[:st] + "\n".join(keep) + s[en:]
+    return s[:st] + "\n".join(keep) + s[en:]
 
+
+def finish(s, a, tip, apkbuild):
     for var, val in (("_fork_branch", a.branch), ("_fork_commit", tip)):
         if re.search(rf"^{var}=", s, re.M):
             s = re.sub(rf"^{var}=.*$", f"{var}={val}", s, count=1, flags=re.M)
@@ -152,16 +206,10 @@ def main():
             if l.strip():
                 h, n = l.split(None, 1)
                 known.setdefault(n.strip(), h)
-    pv = {"pkgver": pkgver, "pkgver%%.*": pkgver.split(".")[0]}
-    flavor = field(s, r"^pkgname=linux-(\S+)", "pkgname=linux-*")
-    arch = field(s, r'^arch="?(\w+)', "arch=")
+    expand = shell_vars(s)
     sums = []
-    for l in block(s, "source")[2].split("\n"):
-        l = l.strip()
-        if not l:
-            continue
-        l = re.sub(r"\$\{(pkgver%%\.\*|pkgver)\}|\$(pkgver)", lambda m: pv[m.group(1) or m.group(2)], l)
-        l = l.replace("$_config", f"config-{flavor}.{arch}").replace("$_flavor", flavor)
+    entries = [e for l in block(s, "source")[2].split("\n") for e in expand(l.strip()).split()]
+    for l in entries:
         name = l.split("::")[0] if "::" in l else os.path.basename(l)
         local = os.path.join(a.recipe, name)
         if "://" not in l:
@@ -179,8 +227,11 @@ def main():
     st, en, _ = block(s, "sha512sums")
     s = s[:st] + "\n" + "\n".join(sums) + "\n" + s[en:]
     open(apkbuild, "w").write(s)
+    ver = field(s, r"^pkgver=(\S+)", "pkgver=")
     rel = field(s, r"^pkgrel=(\d+)", "pkgrel=")
-    print(f"{apkbuild}: {pkgver}-r{rel}, {len(patches)} patches of {a.branch} ({tip[:12]})")
+    n = len([e for e in entries if re.search(r"\d{4}-.*\.patch$", e)])
+    what = f"{n} patches" if n else "the series asset"
+    print(f"{apkbuild}: {ver}-r{rel}, {what} of {a.branch} ({tip[:12]})")
 
 
 if __name__ == "__main__":

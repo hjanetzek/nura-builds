@@ -1,6 +1,9 @@
 #!/bin/sh
-# the AMOLED's burn-in protection (power key, screen timeout) and the audio output following
-# the jack, in the default runlevel
+# the AMOLED's burn-in protection (power key, screen timeout), the audio output following the
+# jack and MicroDexed-touch as the phone's session, in the default runlevel (the session needs the
+# package microdexed-touch; without it the service fails with "microdexed-touch isn't installed":
+# "rc-update del kminilte-mdt default")
 rc-update -q add kminilte-powerkey default
 rc-update -q add kminilte-audio default
+rc-update -q add kminilte-mdt default
 exit 0

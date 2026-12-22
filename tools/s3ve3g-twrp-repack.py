@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Repack TWRP for the Samsung Galaxy S III Neo with the downstream kernel of nura-builds
-(linux-samsung-s3ve3g, CI artifact apks-s3ve3g-recovery): TWRP's ramdisk and command line, the
+(linux-samsung-s3ve3g, CI artifact new-s3ve3g-armv7): TWRP's ramdisk and command line, the
 kernel and dt.img from the package. That kernel has the ram_console, so TWRP's /proc/last_kmsg shows
 the RAM log of the previous boot (the mainline kernel's ramoops at 0x1FB00000), and /dev/mem.
 See docs/samsung-s3ve3g.md.

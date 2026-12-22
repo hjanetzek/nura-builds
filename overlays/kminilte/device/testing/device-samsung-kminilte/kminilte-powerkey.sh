@@ -1,8 +1,8 @@
 #!/bin/sh
 # Samsung Galaxy S5 mini: burn-in protection for the AMOLED panel (device-samsung-kminilte,
 # mainline kernel). The power key switches the screen off and on; the screen goes off by itself
-# TIMEOUT seconds (default 300) after it was switched on (or the service started): a press
-# off and on again keeps it on for another TIMEOUT. Held for LONG_PRESS seconds (default 3) the
+# TIMEOUT seconds (default 300) after it went on, whoever switched it on (this service, the
+# session's start): a press off and on again keeps it on for another TIMEOUT. Held for LONG_PRESS seconds (default 3) the
 # key suspends the phone (s2idle: the screen off, processes frozen, devices suspended; USB
 # networking and audio stop), a press wakes it with the screen on; held for POWEROFF_PRESS
 # seconds (default 8) it powers the phone off (the screen switched on first as feedback). Key
@@ -32,7 +32,6 @@ timeout=${TIMEOUT:-300}
 long=${LONG_PRESS:-3}
 poweroff_press=${POWEROFF_PRESS:-8}
 resumed=0	# events from before this time (ms) were the wake press: ignored
-timer=
 
 screen() {	# on|off
 	# the touchscreen may come later (a probe retry): look it up each time
@@ -56,15 +55,29 @@ screen() {	# on|off
 	logger -t kminilte-powerkey "screen $1"
 }
 
-timer_stop() {
-	[ -n "$timer" ] && kill "$timer" 2>/dev/null
-	timer=
-}
 
-timer_start() {	# the screen off after $timeout seconds
-	timer_stop
-	( sleep "$timeout" && screen off && logger -t kminilte-powerkey "timeout ${timeout} s" ) &
-	timer=$!
+# The timeout: a watcher switches the screen off TIMEOUT seconds after it went on, whoever switched it
+# on (this service, the session's start, a script): the time it went on is in $stamp; a key press
+# on restarts it. Checked every 10 s.
+stamp=/run/kminilte-powerkey.on
+timer_start() { date +%s > "$stamp"; }
+timer_stop() { rm -f "$stamp"; }
+watch_screen() {
+	local now since
+	while :; do
+		sleep 10
+		if [ "$(cat "$bl/bl_power")" = 0 ]; then
+			now=$(date +%s)
+			[ -f "$stamp" ] || echo "$now" > "$stamp"
+			since=$(cat "$stamp" 2>/dev/null || echo "$now")
+			if [ $(( now - since )) -ge "$timeout" ]; then
+				screen off
+				logger -t kminilte-powerkey "timeout ${timeout} s"
+			fi
+		else
+			rm -f "$stamp"
+		fi
+	done
 }
 
 suspend() {	# s2idle until a wakeup source (the power key) fires, then the screen back on
@@ -79,7 +92,9 @@ suspend() {	# s2idle until a wakeup source (the power key) fires, then the scree
 	resumed=$(( $(date +%s) * 1000 + 999 ))	# busybox date: seconds only
 }
 
-trap 'timer_stop; exit 0' TERM INT
+watch_screen &
+watcher=$!
+trap 'kill $watcher 2>/dev/null; timer_stop; exit 0' TERM INT
 
 # the console's own blanking off (300 s here): this service does it, and a console
 # blank would keep the panel dark against bl_power (see screen())

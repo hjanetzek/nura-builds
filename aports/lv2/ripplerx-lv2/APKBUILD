@@ -4,10 +4,10 @@
 # only. The plugin has its JUCE GUI built in, so it needs X11 and freetype headers to build (JUCE
 # loads X11 only when the editor opens).
 pkgname=ripplerx-lv2
-pkgver=1.5.19
+pkgver=1.5.20
 pkgrel=0
-_commit=7da35e4cc97b90eeed64856fb3d7202142c54881
-_libs_juce=5179690ff7384503f5f1bf90a5e84278aa8472ea
+_commit=8f526807917ce4818aa789cc762cc8b3f22dc370
+_libs_juce=dabd5ad13cd869cba41046947fffc8e5ce5cd662
 _libs_mts_esp=2d7c013ebf4a076c35811e62293e8f819d053a91
 pkgdesc="RipplerX physically modelled percussion synthesizer (LV2)"
 url="https://github.com/tiagolr/ripplerx"
@@ -74,7 +74,7 @@ package() {
 	done
 }
 sha512sums="
-da5c04bf8d105919e08c89aae4555a18192944a3e1b76bc8c8899fb4dda5f7c119f0ce5d4f529c91512e8ada86d27a1d8ca41d5ab79c1c97d855465a98cceca3  ripplerx-lv2-7da35e4cc97b90eeed64856fb3d7202142c54881.tar.gz
-b928215e2b741eb2fe420bb3579ce7225bed07468e6bfea31d07ec258196a808a1de001b8954349f2572b5a06e2d067aec0dfc9616b78984c618ca1d55d79b46  libs_juce-5179690ff7384503f5f1bf90a5e84278aa8472ea.tar.gz
+322853250341069c67ae6dd5527d801e40ce33a15930c619fb67c5957a6526ce2c2676c6c4be8caf4bf5a3a4b7280981c414977e9701a16eedca79ad88877d86  ripplerx-lv2-8f526807917ce4818aa789cc762cc8b3f22dc370.tar.gz
+c5081735c8156a539a27dbb5302d02371455d91ee05e4d444d15f9858141b471f378c2b6e4f63b4b97decbacb565206200977a673b56458bed7ca2621851946f  libs_juce-dabd5ad13cd869cba41046947fffc8e5ce5cd662.tar.gz
 32e5f90783de62b240a094996105fabd6d6c387f8ce15076ab8f7c67098427132db4e5f19c5256d3506921153cecac4059b8f710b01d81f5e9da04351c3aed65  libs_mts_esp-2d7c013ebf4a076c35811e62293e8f819d053a91.tar.gz
 "

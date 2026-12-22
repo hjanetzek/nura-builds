@@ -1,0 +1,12 @@
+# Box modes: the CPUs at full clock (cpufreq governor performance) while a box mode runs, back to
+# schedutil when it ends. On the Lenovo Duet at 64 frames, schedutil left MDT "not finished"
+# about 130 times a minute, performance once (2026-12-15; docs/odroid-n2-netjack2.md).
+[Unit]
+Description=CPUs at full clock in box mode (nura box)
+Before=nura-jackd-net@mdt.service nura-jackd-net@zynthian.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=/bin/sh -c 'for g in /sys/devices/system/cpu/cpufreq/policy*/scaling_governor; do echo performance > "$g"; done'
+ExecStop=/bin/sh -c 'for g in /sys/devices/system/cpu/cpufreq/policy*/scaling_governor; do echo schedutil > "$g"; done'

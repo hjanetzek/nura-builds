@@ -1,0 +1,23 @@
+# Box modes: jack2 as the ODROID N2's NetJACK2 slave over the USB network (CDC-NCM; the N2 is
+# 172.16.42.2), with one MIDI channel from it (its keyboards). The instance is the mode (mdt,
+# zynthian): the slave is named <host>-<mode>, and the N2 picks its period from that suffix
+# (nura-netjack-autoconnect; 64 frames for mdt, 256 for zynthian). docs/odroid-n2-netjack2.md
+[Unit]
+Description=JACK as NetJACK2 slave of the ODROID N2, %i mode (nura box)
+After=network.target
+Before=tinydm.service
+
+[Service]
+User=jeff
+Group=jeff
+SupplementaryGroups=audio
+LimitRTPRIO=95
+LimitMEMLOCK=infinity
+Environment=HOME=/home/jeff JACK_NO_AUDIO_RESERVATION=1 NURA_BOX_MASTER=172.16.42.2 NURA_BOX_NET_LATENCY=1
+EnvironmentFile=-/etc/default/nura-box
+ExecStart=/usr/sbin/jackd -R -P 80 -t 2000 -d net --multicast-ip=${NURA_BOX_MASTER} --client-name=%H-%i --latency=${NURA_BOX_NET_LATENCY} --midi-in-ports=1 --midi-out-ports=0
+# started = the server is up: tinydm's zynthian (After this unit) finds it and doesn't start one of
+# its own; at most 20 s (the slave's ports come only with a master), never a failure
+ExecStartPost=-/usr/bin/nura-jack-wait-port ^system:playback_ 20
+Restart=always
+RestartSec=2

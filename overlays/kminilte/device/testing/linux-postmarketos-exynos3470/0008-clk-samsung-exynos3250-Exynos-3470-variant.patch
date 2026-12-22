@@ -1,7 +1,7 @@
-From 893deef54e6b09d0e5c4c4ad4ccca20c7b735ecb Mon Sep 17 00:00:00 2001
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Hannes Janetzek <hannes.janetzek@gmail.com>
 Date: Sun, 29 Nov 2026 20:43:40 +0100
-Subject: [PATCH 08/47] clk: samsung: exynos3250: Exynos 3470 variant
+Subject: [PATCH] clk: samsung: exynos3250: Exynos 3470 variant
 
 The Exynos 3470's CMU has the 3250's register layout (BUS_TOP at
 0x10030000, CPU block at 0x10044000; the downstream kernel's
@@ -25,7 +25,7 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
  1 file changed, 63 insertions(+)
 
 diff --git a/drivers/clk/samsung/clk-exynos3250.c b/drivers/clk/samsung/clk-exynos3250.c
-index 32d12658e1a9..d5e418ba2851 100644
+index 32d12658e..d5e418ba2 100644
 --- a/drivers/clk/samsung/clk-exynos3250.c
 +++ b/drivers/clk/samsung/clk-exynos3250.c
 @@ -826,6 +826,69 @@ static void __init exynos3250_cmu_init(struct device_node *np)
@@ -98,6 +98,3 @@ index 32d12658e1a9..d5e418ba2851 100644
  /*
   * CMU DMC
   */
--- 
-2.56.1
-

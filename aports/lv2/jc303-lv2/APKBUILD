@@ -6,7 +6,7 @@
 # FetchContent as FETCHCONTENT_SOURCE_DIR_* (no network during the build). LV2 only. The plugin
 # has its JUCE GUI built in, so it needs X11 and freetype headers to build.
 pkgname=jc303-lv2
-pkgver=0.14.0
+pkgver=0.14.1
 pkgrel=0
 _juce=8.0.15
 _clapjuce=55525c9858d4b25687be7759a5e0f70eccef218e
@@ -96,7 +96,7 @@ package() {
 	find build -type d -path '*/LV2/*.lv2' -prune -exec cp -r {} "$pkgdir"/usr/lib/lv2/ \;
 }
 sha512sums="
-e1b3d5fb932d23f90d30e60ea837508e52e0d751343f6a657b8f52687ff2701eddec0242028d7067e1eb4a0adab0a5ebd638e2cd43086bf2b7f61dccab3ebdd3  jc303-lv2-0.14.0.tar.gz
+cee680543f2e0c0a04b6989aa29fd2077a168a0ee169662fea3d63d872f0b4b4cbdf8784cd4f3d8e5efffae050207cc5e7601c9c2b45892c08688c28877d238b  jc303-lv2-0.14.1.tar.gz
 b5408de3ac09db83200783e6410ed771c1ac5794625b48fb4c213ea586bb42cb9a2dd37a5bb20aed4cf6341c35493e1c993416ab3485d4c349af483465c674a1  juce-8.0.15.tar.gz
 40ce3257436e9f4a53fd8fd116a61c9db5211f27d5aeeb2edfe35c3d97acea48a1d15759599ffe7d73d37ed58622727f5a388a23c990abec27cb84d53837c69a  clap-juce-extensions-55525c9858d4b25687be7759a5e0f70eccef218e.tar.gz
 003b726551d8db673e6cda71a5b4c90e6205db17f2a7fbd8e4c8d04ac85576cbbf53a657fe6cb4823ac130ea0408da17ab394e8337be5653baa04033ca7f29f2  clap-29ffcc273be7c7c651f6c9953b99e69700e2387a.tar.gz

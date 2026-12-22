@@ -1,0 +1,28 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Luca Weiss <luca@z3ntu.xyz>
+Date: Thu, 4 May 2023 00:09:43 +0200
+Subject: [PATCH] ARM: dts: qcom: apq8026-lg-lenok: Enable GPU
+
+Enable the Adreno GPU found on this smartwatch.
+
+Signed-off-by: Luca Weiss <luca@z3ntu.xyz>
+(cherry picked from commit bdd4a9c266e5fd2b2640dfb4abb091f1cff03424)
+---
+ arch/arm/boot/dts/qcom/qcom-apq8026-lg-lenok.dts | 4 ++++
+ 1 file changed, 4 insertions(+)
+
+diff --git a/arch/arm/boot/dts/qcom/qcom-apq8026-lg-lenok.dts b/arch/arm/boot/dts/qcom/qcom-apq8026-lg-lenok.dts
+index 601c851e8..29af34896 100644
+--- a/arch/arm/boot/dts/qcom/qcom-apq8026-lg-lenok.dts
++++ b/arch/arm/boot/dts/qcom/qcom-apq8026-lg-lenok.dts
+@@ -149,6 +149,10 @@ bluetooth {
+ 	};
+ };
+ 
++&gpu {
++	status = "okay";
++};
++
+ &mdss {
+ 	status = "okay";
+ };

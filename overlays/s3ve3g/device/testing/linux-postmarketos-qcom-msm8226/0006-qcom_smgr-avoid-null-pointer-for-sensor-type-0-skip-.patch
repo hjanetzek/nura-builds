@@ -1,0 +1,26 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Luca Weiss <luca@lucaweiss.eu>
+Date: Wed, 28 May 2025 00:10:52 +0200
+Subject: [PATCH] qcom_smgr: avoid null pointer for sensor->type=0, skip
+ registration
+
+(cherry picked from commit 3d63ef296de36fe85a442c3711ff5c225176b7f6)
+---
+ drivers/iio/common/qcom_smgr/qcom_smgr.c | 4 ++++
+ 1 file changed, 4 insertions(+)
+
+diff --git a/drivers/iio/common/qcom_smgr/qcom_smgr.c b/drivers/iio/common/qcom_smgr/qcom_smgr.c
+index b0a27f3bf..219243a51 100644
+--- a/drivers/iio/common/qcom_smgr/qcom_smgr.c
++++ b/drivers/iio/common/qcom_smgr/qcom_smgr.c
+@@ -56,6 +56,10 @@ static int qcom_smgr_register_sensor(struct qcom_smgr *smgr,
+ {
+ 	struct platform_device *pdev;
+ 	const char *name = qcom_smgr_sensor_type_platform_names[sensor->type];
++	if (!name) {
++		dev_err(smgr->dev, "Failed to get name for sensor type %d, ignoring.\n", sensor->type);
++		return -EINVAL;
++	}
+ 
+ 	pdev = platform_device_register_data(smgr->dev, name, sensor->id,
+ 					     &sensor, sizeof(sensor));

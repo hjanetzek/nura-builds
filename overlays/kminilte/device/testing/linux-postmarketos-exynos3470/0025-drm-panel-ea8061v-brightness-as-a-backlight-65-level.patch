@@ -1,8 +1,8 @@
-From e672866b2812ad8a0cacc02cbaae3bcff321201d Mon Sep 17 00:00:00 2001
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Hannes Janetzek <hannes.janetzek@gmail.com>
 Date: Mon, 30 Nov 2026 00:00:03 +0100
-Subject: [PATCH 25/47] drm/panel: ea8061v: brightness as a backlight (65
- levels); kminilte: panel supplies switchable
+Subject: [PATCH] drm/panel: ea8061v: brightness as a backlight (65 levels);
+ kminilte: panel supplies switchable
 
 The 65 levels of the downstream driver (2-350 cd/m2, no HBM) as fixed
 tables: the 0xCA gamma values downstream's dynamic AID computed for this
@@ -26,7 +26,7 @@ Claude-Session: https://claude.ai/code/session_01FXkgPtVwnAb7GhgWvGh7Jb
  2 files changed, 164 insertions(+), 18 deletions(-)
 
 diff --git a/arch/arm/boot/dts/samsung/exynos3470-kminilte.dts b/arch/arm/boot/dts/samsung/exynos3470-kminilte.dts
-index 80bc1e9b319c..76b9c5827c18 100644
+index 80bc1e9b3..76b9c5827 100644
 --- a/arch/arm/boot/dts/samsung/exynos3470-kminilte.dts
 +++ b/arch/arm/boot/dts/samsung/exynos3470-kminilte.dts
 @@ -425,14 +425,16 @@ ldo27_reg: LDO27 {
@@ -49,7 +49,7 @@ index 80bc1e9b319c..76b9c5827c18 100644
  
  			ldo40_reg: LDO40 {
 diff --git a/drivers/gpu/drm/panel/panel-samsung-ea8061v.c b/drivers/gpu/drm/panel/panel-samsung-ea8061v.c
-index 90d5ff29630c..ec621e320376 100644
+index 90d5ff296..ec621e320 100644
 --- a/drivers/gpu/drm/panel/panel-samsung-ea8061v.c
 +++ b/drivers/gpu/drm/panel/panel-samsung-ea8061v.c
 @@ -5,11 +5,13 @@
@@ -299,6 +299,3 @@ index 90d5ff29630c..ec621e320376 100644
  	drm_panel_add(&ea->panel);
  
  	ret = mipi_dsi_attach(dsi);
--- 
-2.56.1
-

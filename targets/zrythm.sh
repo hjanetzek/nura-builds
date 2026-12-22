@@ -1,5 +1,5 @@
 # Target: Zrythm (the DAW, Qt Quick UI) for Nura, booting into a labwc kiosk session (aarch64,
-# x86_64). Sourced by scripts/*.sh. The recipes are Zrythm's own (tools/nura/ on the nura
+# x86_64). Sourced by scripts/*.sh. The recipes are Zrythm's own (tools/nura/ on the ease
 # branch, see its README and CI.md). Qt 6.12 is Alpine's (aarch64, x86_64); Qt TaskTree and Canvas
 # Painter, which Alpine doesn't package, come from nura-builds' package set qt-tools via the package
 # repository. The target links Zrythm's recipe directories except its copy of Qt (two recipes of a
@@ -7,7 +7,7 @@
 
 # Source repositories: name, URL, branch (override with ZRYTHM_REF), recipe directories
 REPOS="
-zrythm https://github.com/hjanetzek/zrythm nura tools/nura/deps,tools/nura/zrythm,tools/nura/postmarketos-ui-zrythm,tools/nura/zrythm-quirks-google-kukui
+zrythm https://github.com/hjanetzek/zrythm ease tools/nura/deps,tools/nura/zrythm,tools/nura/postmarketos-ui-zrythm,tools/nura/zrythm-quirks-google-kukui
 "
 
 # Zrythm's libraries that aports doesn't package (tools/nura/deps, at the versions in conan.lock):

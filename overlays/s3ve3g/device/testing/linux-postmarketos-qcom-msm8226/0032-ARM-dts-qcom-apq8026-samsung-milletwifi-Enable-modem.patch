@@ -1,0 +1,32 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Bryant Mairs <bryant@mai.rs>
+Date: Tue, 31 Oct 2023 15:41:02 +0100
+Subject: [PATCH] ARM: dts: qcom: apq8026-samsung-milletwifi: Enable modem
+
+Enable the modem hardware for milletwifi, which is actually only the GPS
+functionality.
+
+Signed-off-by: Bryant Mairs <bryant@mai.rs>
+(cherry picked from commit 638c49093edbca7b41e686afab7d100713d0d805)
+---
+ arch/arm/boot/dts/qcom/qcom-apq8026-samsung-milletwifi.dts | 7 +++++++
+ 1 file changed, 7 insertions(+)
+
+diff --git a/arch/arm/boot/dts/qcom/qcom-apq8026-samsung-milletwifi.dts b/arch/arm/boot/dts/qcom/qcom-apq8026-samsung-milletwifi.dts
+index 46a7be9b9..969b4ccb6 100644
+--- a/arch/arm/boot/dts/qcom/qcom-apq8026-samsung-milletwifi.dts
++++ b/arch/arm/boot/dts/qcom/qcom-apq8026-samsung-milletwifi.dts
+@@ -316,6 +316,13 @@ touchscreen@48 {
+ 	};
+ };
+ 
++&modem {
++	mx-supply = <&pm8226_l3>;
++	pll-supply = <&pm8226_l8>;
++
++	status = "okay";
++};
++
+ &pronto {
+ 	vddmx-supply = <&pm8226_l3>;
+ 	vddpx-supply = <&pm8226_l6>;

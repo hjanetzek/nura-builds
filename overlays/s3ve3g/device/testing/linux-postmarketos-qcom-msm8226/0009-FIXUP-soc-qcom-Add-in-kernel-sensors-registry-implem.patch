@@ -1,0 +1,32 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Luca Weiss <luca@lucaweiss.eu>
+Date: Wed, 28 May 2025 00:10:18 +0200
+Subject: [PATCH] FIXUP soc: qcom: Add in-kernel sensors registry
+ implementation.
+
+(cherry picked from commit 0a6d26acd06fc0a2fea339dcebc13d6421201e03)
+---
+ drivers/soc/qcom/qcom_sns_reg.c | 5 +++--
+ 1 file changed, 3 insertions(+), 2 deletions(-)
+
+diff --git a/drivers/soc/qcom/qcom_sns_reg.c b/drivers/soc/qcom/qcom_sns_reg.c
+index d23f42a2b..13cddd8ca 100644
+--- a/drivers/soc/qcom/qcom_sns_reg.c
++++ b/drivers/soc/qcom/qcom_sns_reg.c
+@@ -204,13 +204,14 @@ static const struct sns_reg_of_match_data sns_reg_target_slpi = { .target_rproc
+ 
+ static const struct of_device_id sns_reg_supported_socs[] __maybe_unused = {
+ 	{ .compatible = "qcom,apq8096", .data = &sns_reg_target_slpi, },
+-	{ .compatible = "qcom,msm8226", .data = &sns_reg_target_adsp, }, /* untested */
++	{ .compatible = "qcom,apq8026", .data = &sns_reg_target_adsp, },
++	{ .compatible = "qcom,msm8226", .data = &sns_reg_target_adsp, },
+ 	{ .compatible = "qcom,msm8917", .data = &sns_reg_target_adsp, },
+ 	{ .compatible = "qcom,msm8920", .data = &sns_reg_target_adsp, },
+ 	{ .compatible = "qcom,msm8937", .data = &sns_reg_target_adsp, },
+ 	{ .compatible = "qcom,msm8940", .data = &sns_reg_target_adsp, },
+ 	{ .compatible = "qcom,msm8953", .data = &sns_reg_target_adsp, },
+-	{ .compatible = "qcom,msm8974", .data = &sns_reg_target_adsp, }, /* untested */
++	{ .compatible = "qcom,msm8974", .data = &sns_reg_target_adsp, },
+ 	{ .compatible = "qcom,msm8996", .data = &sns_reg_target_slpi, },
+ 	{ .compatible = "qcom,msm8998", .data = &sns_reg_target_slpi, }, /* untested */
+ 	{ .compatible = "qcom,sda660", .data = &sns_reg_target_adsp, },

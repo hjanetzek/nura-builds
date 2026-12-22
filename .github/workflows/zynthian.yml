@@ -2,21 +2,36 @@
 # (targets/zynthian.sh), on top of the published package repository (Qt, PySide, plugins: workflow
 # sets.yml), and images for the target's devices. docs/ci-plan.md. Run by hand (Actions > zynthian
 # > Run workflow, any architecture), on pushes to main that change the target, and weekly (aarch64,
-# x86_64, armv7): the zynthian repositories' changes aren't pushes here.
+# x86_64, armv7): the zynthian repositories' changes aren't pushes here. The QEMU image (x86_64:
+# zynthian-qemu-amd64.img.zst and .qcow2 in zynthian-latest) automatically with the weekly x86_64
+# run and the release runs' x86_64 run (images=true), from the packages the same run publishes
+# (docs/zynthian-qemu.md). Release runs: zynthian-release.yml (zynthian-ui main pushes) and
+# ease-release.yml (zynthian-ease releases, with reason=<release key>; dry-run: built, not
+# published).
 name: zynthian
-# by hand / zynthian-release.yml: the architecture and zynthian-ui ref in the title (zynthian-release
-# finds its three runs by them); pushes and the weekly runs keep the default title
-run-name: ${{ github.event_name == 'workflow_dispatch' && format('zynthian {0} {1}', inputs.arch, inputs.zynthian-ui-ref) || github.workflow }}
+# by hand / zynthian-release.yml / ease-release.yml: the architecture, zynthian-ui ref and reason
+# in the title (they find their runs by it); pushes and the weekly runs keep the default title
+run-name: ${{ github.event_name == 'workflow_dispatch' && format('zynthian {0} {1}{2}', inputs.arch, inputs.zynthian-ui-ref, inputs.reason && format(' ({0})', inputs.reason) || '') || github.workflow }}
 
 on:
   workflow_dispatch:
     inputs:
       arch: { description: "architecture", type: choice, options: [aarch64, x86_64, armv7], default: aarch64 }
       zynthian-ui-ref: { description: "zynthian-ui branch", default: main }
-      zyncoder-ref: { description: "zyncoder branch", default: nura }
+      zyncoder-ref: { description: "zyncoder branch", default: ease }
+      # zynthian-release.yml: the other checkouts at the release's commits (targets/zynthian.sh REPOS)
+      refs: { description: "more refs, NAME_REF=<branch or SHA> words (e.g. ZYNTHIAN_WEBCONF_REF=...)", default: "" }
       images: { description: "build the device images", type: boolean, default: false }
       devices: { description: "image devices as JSON (empty: IMAGE_DEVICES of the target, the Pi with V4 and V5)", default: "" }
       release: { description: "also as a dated release (zynthian-<date>-<run>)", type: boolean, default: false }
+      # ease-release.yml: the release key in the title and the concurrency group (a release's runs
+      # aren't cancelled by pushes or the weekly runs), and its dry runs: build (packages, images as
+      # artifacts), don't publish
+      reason: { description: "shown in the run's title, own concurrency group (ease-release: the release key)", default: "" }
+      dry-run: { description: "build only, publish nothing (zynthian-ease dry runs)", type: boolean, default: false }
+      # scripts/src-skip.sh: uniwidgets isn't rebuilt when the published package is from the same
+      # commit or only documentation changed since (scripts/docs-only.conf)
+      rebuild-checkouts: { description: "build every checkout's packages, also those published from the same source", type: boolean, default: false }
   schedule:
     - cron: "0 1 * * 0"   # Sunday 01:00 UTC: aarch64
     - cron: "0 5 * * 0"   # Sunday 05:00 UTC: x86_64 (the QEMU VMs' packages)
@@ -26,7 +41,7 @@ on:
     paths: ["targets/zynthian.sh", "aports/zynthian/**", "aports/zynthian-upstream/**", ".github/workflows/zynthian.yml", ".github/workflows/build-target.yml"]
 
 concurrency:
-  group: zynthian-${{ github.ref }}-${{ inputs.arch || (github.event.schedule == '0 5 * * 0' && 'x86_64') || (github.event.schedule == '0 9 * * 0' && 'armv7') || 'aarch64' }}
+  group: zynthian-${{ github.ref }}-${{ inputs.arch || (github.event.schedule == '0 5 * * 0' && 'x86_64') || (github.event.schedule == '0 9 * * 0' && 'armv7') || 'aarch64' }}${{ inputs.reason && format('-{0}', inputs.reason) || '' }}
   cancel-in-progress: true
 
 # Read-only by default; jobs that publish ask for more
@@ -38,15 +53,25 @@ jobs:
     outputs:
       arch: ${{ steps.a.outputs.arch }}
       refs: ${{ steps.a.outputs.refs }}
+      images: ${{ steps.a.outputs.images }}
     steps:
       - id: a
         env:
           ARCH: ${{ inputs.arch || (github.event.schedule == '0 5 * * 0' && 'x86_64') || (github.event.schedule == '0 9 * * 0' && 'armv7') || 'aarch64' }}
           UI_REF: ${{ inputs.zynthian-ui-ref || 'main' }}
-          ZC_REF: ${{ inputs.zyncoder-ref || 'nura' }}
+          ZC_REF: ${{ inputs.zyncoder-ref || 'ease' }}
+          MORE_REFS: ${{ inputs.refs || '' }}
+          # images: asked for, or the weekly x86_64 run (the QEMU image with the week's packages)
+          IMAGES: ${{ inputs.images || github.event.schedule == '0 5 * * 0' }}
         run: |
-          echo "arch=$ARCH" >> "$GITHUB_OUTPUT"
-          echo "refs=ZYNTHIAN_UI_REF=$UI_REF ZYNCODER_REF=$ZC_REF" >> "$GITHUB_OUTPUT"
+          for w in $MORE_REFS; do
+            [[ $w =~ ^[A-Z0-9_]+_REF=[A-Za-z0-9._/-]+$ ]] || { echo "refs: '$w' isn't NAME_REF=value"; exit 1; }
+          done
+          {
+            echo "arch=$ARCH"
+            echo "refs=ZYNTHIAN_UI_REF=$UI_REF ZYNCODER_REF=$ZC_REF${MORE_REFS:+ $MORE_REFS}"
+            echo "images=$IMAGES"
+          } >> "$GITHUB_OUTPUT"
 
   build:
     needs: arch
@@ -55,27 +80,35 @@ jobs:
       target: zynthian
       arch: ${{ needs.arch.outputs.arch }}
       refs: ${{ needs.arch.outputs.refs }}
-      images: ${{ inputs.images || false }}
+      images: ${{ needs.arch.outputs.images == 'true' }}
       devices: ${{ inputs.devices || '' }}
+      # x86_64 (the QEMU image): a failed image doesn't hold back the packages (zynthian-release.yml
+      # checks that zynthian-ui got published; ease-release.yml fails without the images); the
+      # publish job warns instead
+      images-optional: ${{ needs.arch.outputs.arch == 'x86_64' }}
+      # ease-release (reason): every checkout built at the release's commits (its sources.txt check)
+      src-skip: ${{ !inputs.reason && !inputs.rebuild-checkouts }}
     secrets:
       NURA_ABUILD_KEY: ${{ secrets.NURA_ABUILD_KEY }}
       NURA_ABUILD_KEY_NAME: ${{ secrets.NURA_ABUILD_KEY_NAME }}
       NURA_IMAGE_PASSWORD: ${{ secrets.NURA_IMAGE_PASSWORD }}
 
-  # main only: the packages merged into the release "<arch>", the images into "zynthian-latest"
-  # (armv7: "zynthian-armv7-latest"), see scripts/publish.sh. Serialized per architecture with
-  # every other publishing workflow.
+  # main only, not in dry runs: the packages merged into the release "<arch>", the images into
+  # "zynthian-latest" (armv7: "zynthian-armv7-latest"), see scripts/publish.sh. Serialized per
+  # architecture with every other publishing workflow.
   publish:
     needs: [arch, build]
-    if: ${{ !cancelled() && needs.build.result == 'success' && github.ref == 'refs/heads/main' }}
+    if: ${{ !cancelled() && needs.build.result == 'success' && github.ref == 'refs/heads/main' && !inputs.dry-run }}
     concurrency: { group: "publish-${{ needs.arch.outputs.arch }}", cancel-in-progress: false }
     runs-on: ubuntu-latest
     permissions: { contents: write }
     env:
       NURA_ARCH: ${{ needs.arch.outputs.arch }}
       NURA_IMAGE_TAG: ${{ needs.arch.outputs.arch == 'armv7' && 'zynthian-armv7-latest' || 'zynthian-latest' }}
-      # the Pi images' guide for testers as the release's notes (aarch64)
+      # the Pi images' guide for testers as the release's notes (aarch64); the QEMU image's
+      # publication (x86_64) leaves them
       NURA_IMAGE_NOTES: ${{ needs.arch.outputs.arch == 'aarch64' && 'docs/zynthian-rpi-testing.md' || '' }}
+      NURA_IMAGE_KEEP_NOTES: ${{ needs.arch.outputs.arch == 'x86_64' && '1' || '' }}
       GH_TOKEN: ${{ github.token }}
       NURA_ABUILD_KEY: ${{ secrets.NURA_ABUILD_KEY }}
       NURA_ABUILD_KEY_NAME: ${{ secrets.NURA_ABUILD_KEY_NAME }}
@@ -85,12 +118,50 @@ jobs:
       - uses: actions/download-artifact@v8
         with: { name: "new-zynthian-${{ needs.arch.outputs.arch }}", path: new }
       - uses: actions/download-artifact@v8
-        if: inputs.images
+        if: needs.arch.outputs.images == 'true'
         with: { pattern: "zynthian-*", path: images, merge-multiple: true }
       - name: Publish
+        env:
+          IMAGES: ${{ needs.arch.outputs.images }}
         run: |
+          if [ "$IMAGES" = true ] && ! ls images/*.img.zst >/dev/null 2>&1; then
+            echo "::warning::images were asked for, none was built (the image job failed?): the release keeps the previous ones"
+          fi
           # shellcheck disable=SC2046 # the image files, if any
-          scripts/publish.sh zynthian new -- $(ls images/*.img.zst 2>/dev/null)
+          scripts/publish.sh zynthian new -- $(ls images/*.img.zst images/*.qcow2 2>/dev/null)
+      # The images' manifest (docs/release-manifest.md): build-manifest-<arch>.json in the image
+      # release (the components from this checkout's recipes and the build's checkouts, the
+      # packages as published now, the images with their package lists); the images' part also as
+      # the artifact image-manifest-<arch> (ease-release.yml's release manifest). Uploaded
+      # beside the images: the release's notes stay.
+      - name: Image manifest
+        id: manifest
+        if: needs.arch.outputs.images == 'true'
+        # the packages and images are published already: a failed manifest only warns (and
+        # ease-release.yml fails for want of the images)
+        continue-on-error: true
+        env:
+          RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          ls images/*.img.zst >/dev/null 2>&1 || { echo "no images, no manifest"; exit 0; }
+          # shellcheck disable=SC2046 # the image files
+          python3 scripts/release-manifest.py images --arch "$NURA_ARCH" \
+            $(ls images/*.img.zst images/*.qcow2 2>/dev/null) > "images-$NURA_ARCH.json"
+          gh release download "$NURA_ARCH" -p APKINDEX.tar.gz -D idx
+          sources=
+          [ ! -f new/sources.txt ] || sources="--sources new/sources.txt"
+          # shellcheck disable=SC2086 # an option or nothing
+          python3 scripts/release-manifest.py generate --target zynthian $sources \
+            --index "$NURA_ARCH=idx/APKINDEX.tar.gz" --images "images-$NURA_ARCH.json" \
+            --run "$RUN" -o "build-manifest-$NURA_ARCH.json"
+          gh release upload "$NURA_IMAGE_TAG" "build-manifest-$NURA_ARCH.json" --clobber
+          echo "file=build-manifest-$NURA_ARCH.json" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v7
+        if: steps.manifest.outputs.file != ''
+        with:
+          name: image-manifest-${{ needs.arch.outputs.arch }}
+          path: images-${{ needs.arch.outputs.arch }}.json
+          retention-days: 7
       - name: Dated release
         if: inputs.release && inputs.images
         env:
@@ -102,3 +173,4 @@ jobs:
             || gh release create "$tag" --prerelease --title "zynthian $(date +%Y-%m-%d)" \
                  --notes "zynthian (Qt UI) for Nura ($NURA_ARCH), built from zynthian-ui $UI_REF, zyncoder $ZC_REF"
           gh release upload "$tag" images/*.img.zst --clobber
+          [ ! -f "build-manifest-$NURA_ARCH.json" ] || gh release upload "$tag" "build-manifest-$NURA_ARCH.json" --clobber

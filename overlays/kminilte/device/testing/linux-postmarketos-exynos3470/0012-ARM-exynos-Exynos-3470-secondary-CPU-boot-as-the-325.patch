@@ -1,8 +1,8 @@
-From 7d5951703c3931725de935f7e0dcfcb600e72d40 Mon Sep 17 00:00:00 2001
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Hannes Janetzek <hannes.janetzek@gmail.com>
 Date: Sun, 29 Nov 2026 21:21:20 +0100
-Subject: [PATCH 12/47] ARM: exynos: Exynos 3470 secondary CPU boot (as the
- 3250); kminilte: all 4 cores
+Subject: [PATCH] ARM: exynos: Exynos 3470 secondary CPU boot (as the 3250);
+ kminilte: all 4 cores
 
 The 3470 boots its secondary cores as the 3250 (downstream platsmp.c):
 core local power with auto wakeup, wait for PMU SPARE2 (the core in
@@ -27,7 +27,7 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
  5 files changed, 21 insertions(+), 8 deletions(-)
 
 diff --git a/arch/arm/boot/dts/samsung/exynos3470-kminilte.dts b/arch/arm/boot/dts/samsung/exynos3470-kminilte.dts
-index 3aeb75ab6372..abfcbe99f1bb 100644
+index 3aeb75ab6..abfcbe99f 100644
 --- a/arch/arm/boot/dts/samsung/exynos3470-kminilte.dts
 +++ b/arch/arm/boot/dts/samsung/exynos3470-kminilte.dts
 @@ -28,7 +28,7 @@ chosen {
@@ -53,7 +53,7 @@ index 3aeb75ab6372..abfcbe99f1bb 100644
  		#address-cells = <1>;
  		#size-cells = <1>;
 diff --git a/arch/arm/boot/dts/samsung/exynos3470.dtsi b/arch/arm/boot/dts/samsung/exynos3470.dtsi
-index 4278635e5830..f6762165f430 100644
+index 4278635e5..f6762165f 100644
 --- a/arch/arm/boot/dts/samsung/exynos3470.dtsi
 +++ b/arch/arm/boot/dts/samsung/exynos3470.dtsi
 @@ -94,21 +94,22 @@ cmu_dmc: clock-controller@105c0000 {
@@ -84,7 +84,7 @@ index 4278635e5830..f6762165f430 100644
  		};
  
 diff --git a/arch/arm/mach-exynos/common.h b/arch/arm/mach-exynos/common.h
-index f4c0d33a29e2..4c92325d885e 100644
+index f4c0d33a2..4c92325d8 100644
 --- a/arch/arm/mach-exynos/common.h
 +++ b/arch/arm/mach-exynos/common.h
 @@ -12,6 +12,7 @@
@@ -116,7 +116,7 @@ index f4c0d33a29e2..4c92325d885e 100644
  
  #if defined(CONFIG_CPU_EXYNOS4210)
 diff --git a/arch/arm/mach-exynos/exynos.c b/arch/arm/mach-exynos/exynos.c
-index 18695076c34e..e40dceaf62c7 100644
+index 18695076c..e40dceaf6 100644
 --- a/arch/arm/mach-exynos/exynos.c
 +++ b/arch/arm/mach-exynos/exynos.c
 @@ -135,6 +135,7 @@ void exynos_set_delayed_reset_assertion(bool enable)
@@ -128,7 +128,7 @@ index 18695076c34e..e40dceaf62c7 100644
  	{ .compatible = "samsung,exynos5410-pmu" },
  	{ /*sentinel*/ },
 diff --git a/arch/arm/mach-exynos/platsmp.c b/arch/arm/mach-exynos/platsmp.c
-index fb4a394ece3a..a8de21ec02ec 100644
+index fb4a394ec..a8de21ec0 100644
 --- a/arch/arm/mach-exynos/platsmp.c
 +++ b/arch/arm/mach-exynos/platsmp.c
 @@ -115,7 +115,7 @@ void exynos_cpu_power_up(int cpu)
@@ -158,6 +158,3 @@ index fb4a394ece3a..a8de21ec02ec 100644
  			dsb_sev();
  		else
  			arch_send_wakeup_ipi_mask(cpumask_of(cpu));
--- 
-2.56.1
-

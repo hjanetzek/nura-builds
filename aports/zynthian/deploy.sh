@@ -16,7 +16,7 @@
 #   -m DBM       drivenbymoss-rust checkout for the drivenbymoss and dbm-nihost packages
 #                (default: ../drivenbymoss-rust next to this nura-builds checkout; its recipe
 #                directory nura/ must be linked into pmaports, see README.md)
-#   -W WEBCONF   zynthian-webconf checkout (nura branch) for the zynthian-webconf package
+#   -W WEBCONF   zynthian-webconf checkout (ease branch) for the zynthian-webconf package
 #                (default: ../zynthian-webconf-nura, else ../zynthian-webconf; its nura/ linked
 #                into pmaports as for -m)
 #   -k           install this work dir's package signing key on the device if needed (a device

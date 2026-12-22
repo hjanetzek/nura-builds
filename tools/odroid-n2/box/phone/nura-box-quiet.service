@@ -1,0 +1,12 @@
+# Box mode: zynthian's user services off. zynthian-webconf (started by the user manager, which
+# runs from boot with linger) is a JACK client ("audioplayer"); without RT in the slave's
+# 64-frame graph it held the cycle up, the N2 lost the slave over and over.
+[Unit]
+Description=zynthian's user services off in box mode (nura box)
+After=user@10000.service
+Before=nura-jackd-net@mdt.service nura-jackd-net@zynthian.service
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+ExecStart=-/usr/bin/systemctl --user -M jeff@ stop zynthian-webconf.service

@@ -1,0 +1,77 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Luca Weiss <luca@z3ntu.xyz>
+Date: Wed, 11 Oct 2023 19:33:53 +0200
+Subject: [PATCH] WIP ARM: dts: qcom: msm8926-htc-memul: Add notification led
+ test
+
+Signed-off-by: Luca Weiss <luca@z3ntu.xyz>
+(cherry picked from commit f677c44d6d1f627999043c6f92071354e9c2777a)
+---
+ .../boot/dts/qcom/qcom-msm8926-htc-memul.dts  | 47 +++++++++++++++++++
+ 1 file changed, 47 insertions(+)
+
+diff --git a/arch/arm/boot/dts/qcom/qcom-msm8926-htc-memul.dts b/arch/arm/boot/dts/qcom/qcom-msm8926-htc-memul.dts
+index 1a8a40847..bb8ecb058 100644
+--- a/arch/arm/boot/dts/qcom/qcom-msm8926-htc-memul.dts
++++ b/arch/arm/boot/dts/qcom/qcom-msm8926-htc-memul.dts
+@@ -7,6 +7,7 @@
+ 
+ #include "msm8926.dtsi"
+ #include "pm8226.dtsi"
++#include <dt-bindings/leds/common.h>
+ 
+ /delete-node/ &adsp_region;
+ /delete-node/ &mba_region;
+@@ -245,6 +246,52 @@ &mdss_dsi0_phy {
+ 	vddio-supply = <&pm8226_l8>;
+ };
+ 
++&pm8226_lpg {
++	// FIXME not even sure if this fits here, or used downstream at all?!
++	//qcom,dtest = <1 2>, // FIXME validate '2' "flags denoting how the value should be outputted"
++	//	     <0 0>,
++	//	     <0 0>,
++	//	     <0 0>,
++	//	     <0 0>,
++	//	     <2 2>;
++
++	pinctrl-0 = <&test>, <&test2>;
++	pinctrl-names = "default";
++
++	status = "okay";
++
++	// mpp4 - routing to dtest1 - pwm0 (+1=@1)
++	// or I think it's rather: pwm0 - routing to dtest1 - routing to mpp4 - which is connected to LED
++	led@1 {
++		reg = <1>;
++		color = <LED_COLOR_ID_GREEN>;
++		function = LED_FUNCTION_INDICATOR;
++	};
++
++	// mpp6 - routing to dtest2 - pwm5 (+1=@6)
++	led@6 {
++		reg = <6>;
++		color = <LED_COLOR_ID_AMBER>;
++		function = LED_FUNCTION_INDICATOR;
++	};
++};
++
++&pm8226_mpps {
++	test: test-state {
++		pins = "mpp4";
++		function = "sink"; // confirmed qcom,mode-ctrl = <0x60>;
++		output-low;
++		qcom,dtest = <1>; // confirmed qcom,source-sel = <0x08>;
++	};
++
++	test2: test2-state {
++		pins = "mpp6";
++		function = "sink"; // confirmed qcom,mode-ctrl = <0x60>;
++		output-low;
++		qcom,dtest = <2>; // confirmed qcom,source-sel = <0x0a>;
++	};
++};
++
+ &rpm_requests {
+ 	regulators {
+ 		compatible = "qcom,rpm-pm8226-regulators";

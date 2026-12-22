@@ -7,9 +7,17 @@
 # JUCE and the other git submodules are extra sources (nura/tools/gh-submodule-sources.py). LV2
 # only. The plugin has its JUCE GUI built in, so it needs X11 and freetype headers to build (JUCE
 # loads X11 only when the editor opens).
+# Presets: the plugin's programs are the .vvp files it finds (Init, the factory presets, the user's);
+# JUCE's LV2 helper writes one preset per program into manifest.ttl when the plugin is built.
+# vaporizer2-lv2-preset-order.patch makes their order independent of the file system (factory
+# first, files before subfolders, sorted); the large presets go to Presets/Extra (-data-extra), after
+# -data's. The helper finds them in its user folder ($srcdir/home) at build time;
+# vaporizer2-lv2-presets.py sorts them into banks by category (as zynthian-sys'
+# generate_lv2_presets_vaporizer2.py) and puts -data-extra's into a bundle of their own, checking
+# that -data's programs are the same with or without them.
 pkgname=vaporizer2-lv2
 pkgver=3.5.0_git20240914
-pkgrel=1
+pkgrel=2
 subpackages="$pkgname-data:_data:noarch $pkgname-data-extra:_data_extra:noarch"
 _commit=1c56c4be304255f1c397dad725ea784f15a55ef5
 _juce=d054f0d14dcac387aebda44ce5d792b5e7a625b3
@@ -36,6 +44,7 @@ makedepends="
 	libxinerama-dev
 	libxrandr-dev
 	mesa-dev
+	python3
 	samurai
 	"
 source="$pkgname-$_commit.tar.gz::https://github.com/VASTDynamics/Vaporizer2/archive/$_commit.tar.gz
@@ -45,6 +54,8 @@ source="$pkgname-$_commit.tar.gz::https://github.com/VASTDynamics/Vaporizer2/arc
 	clap_juce_extensions-${_clap_juce_extensions}.tar.gz::https://github.com/free-audio/clap-juce-extensions/archive/${_clap_juce_extensions}.tar.gz
 	clap_juce_extensions_clap_libs_clap-${_clap_juce_extensions_clap_libs_clap}.tar.gz::https://github.com/free-audio/clap/archive/${_clap_juce_extensions_clap_libs_clap}.tar.gz
 	clap_juce_extensions_clap_libs_clap_helpers-${_clap_juce_extensions_clap_libs_clap_helpers}.tar.gz::https://github.com/free-audio/clap-helpers/archive/${_clap_juce_extensions_clap_libs_clap_helpers}.tar.gz
+	vaporizer2-lv2-preset-order.patch
+	vaporizer2-lv2-presets.py
 	"
 builddir="$srcdir/Vaporizer2-$_commit"
 options="!check" # no tests
@@ -89,8 +100,50 @@ build() {
 	# and --as-needed drops it)
 	export CXXFLAGS="$CXXFLAGS -include bsd/stdlib.h"
 	cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -DBUILD_AVX=OFF -DCMAKE_CXX_STANDARD_LIBRARIES=-lbsd
-	# at most 3 jobs: the JUCE translation units need ~1 GB each
-	cmake --build build --parallel 3 --target VASTvaporizer2_LV2
+	# the LV2 helper instantiates the plugin: the presets in its user folder, all in $srcdir
+	# (LC_ALL=C: JUCE switches to the user's locale). In a subshell: abuild runs build(), package()
+	# and the signing in one shell, and abuild-sign looks for its key under $HOME
+	(
+		export HOME="$srcdir/home" XDG_CONFIG_HOME="$srcdir/home/.config" LC_ALL=C
+		rm -rf "$HOME" && mkdir -p "$HOME"
+		_presets_split "$HOME/Documents/Vaporizer2/Presets" ln
+		# at most 3 jobs: the JUCE translation units need ~1 GB each
+		cmake --build build --parallel 3 --target VASTvaporizer2_LV2
+		_presets_manifests
+	)
+}
+
+# The presets as installed: those under 256 KB in DEST (-data), the large ones in DEST/Extra
+# (-data-extra; after -data's in the plugin's order); ln: as symbolic links
+_presets_split() {
+	local dest="$1" how="${2:-cp}" f
+	mkdir -p "$dest/Extra"
+	for f in "$builddir"/VASTvaporizer/Presets/*.vvp; do
+		if [ -n "$(find "$f" -size +255k)" ]; then
+			if [ "$how" = ln ]; then ln -s "$f" "$dest/Extra/"; else cp "$f" "$dest/Extra/"; fi
+		else
+			if [ "$how" = ln ]; then ln -s "$f" "$dest/"; else cp "$f" "$dest/"; fi
+		fi
+	done
+}
+
+# The helper's manifest with all presets, and one with -data's only (the helper run again on a copy
+# of the plugin, with a user folder without Extra), for vaporizer2-lv2-presets.py
+_presets_manifests() {
+	local lv2 helper so
+	lv2=$(find build -type d -name 'VASTvaporizer2.lv2' -path '*LV2*' | head -n1)
+	helper=$(find build -type f -name juce_lv2_helper -perm -u+x | head -n1)
+	[ -n "$lv2" ] && [ -n "$helper" ] || { echo "no LV2 bundle or helper in build/" >&2; return 1; }
+	cp "$lv2/manifest.ttl" "$srcdir/manifest-full.ttl"
+	so=$(basename "$lv2"/*.so)
+	rm -rf "$srcdir/data-check" "$srcdir/home-data"
+	mkdir -p "$srcdir/data-check/VASTvaporizer2.lv2" "$srcdir/home-data/Documents/Vaporizer2/Presets"
+	find "$HOME/Documents/Vaporizer2/Presets" -maxdepth 1 -name '*.vvp' \
+		-exec cp -P {} "$srcdir/home-data/Documents/Vaporizer2/Presets/" \;
+	cp "$lv2/$so" "$srcdir/data-check/VASTvaporizer2.lv2/"
+	HOME="$srcdir/home-data" XDG_CONFIG_HOME="$srcdir/home-data/.config" \
+		"$helper" "$srcdir/data-check/VASTvaporizer2.lv2/$so"
+	cp "$srcdir/data-check/VASTvaporizer2.lv2/manifest.ttl" "$srcdir/manifest-data.ttl"
 }
 
 package() {
@@ -98,7 +151,12 @@ package() {
 	# bundle names can contain spaces
 	find build -type d -path '*/LV2/*.lv2' -prune -exec cp -r {} "$pkgdir"/usr/lib/lv2/ \;
 	# the plugin looks for its data in /usr/share/Vaporizer2 (VASTAudioProcessor::getVSTPath)
-	cp -r VASTvaporizer/Noises VASTvaporizer/Tables VASTvaporizer/Presets "$pkgdir"/usr/share/Vaporizer2/
+	cp -r VASTvaporizer/Noises VASTvaporizer/Tables "$pkgdir"/usr/share/Vaporizer2/
+	_presets_split "$pkgdir"/usr/share/Vaporizer2/Presets
+	# the presets in banks, -data-extra's in their own bundle
+	python3 "$srcdir/vaporizer2-lv2-presets.py" "$srcdir/manifest-full.ttl" "$srcdir/manifest-data.ttl" \
+		"$srcdir/home/Documents/Vaporizer2/Presets" /usr/share/Vaporizer2/Presets \
+		"$pkgdir/usr/lib/lv2/VASTvaporizer2.lv2" "$pkgdir/usr/lib/lv2/vaporizer2-extra-presets.lv2"
 }
 
 _data() {
@@ -110,14 +168,16 @@ _data() {
 	local d="$subpkgdir"/usr/share/Vaporizer2 x="$srcdir"/data-extra
 	mkdir -p "$x"/Tables "$x"/Presets
 	mv "$d"/Tables/Analog "$d"/Tables/Digital "$x"/Tables/
-	find "$d"/Presets -type f -size +255k -exec mv {} "$x"/Presets/ \;
+	mv "$d"/Presets/Extra "$x"/Presets/
+	mv "$pkgdir"/usr/lib/lv2/vaporizer2-extra-presets.lv2 "$srcdir"/
 }
 
 _data_extra() {
 	pkgdesc="$pkgdesc (Analog and Digital wavetable sets, large presets)"
 	depends="$pkgname-data=$pkgver-r$pkgrel"
-	mkdir -p "$subpkgdir"/usr/share/Vaporizer2
+	mkdir -p "$subpkgdir"/usr/share/Vaporizer2 "$subpkgdir"/usr/lib/lv2
 	cp -r "$srcdir"/data-extra/* "$subpkgdir"/usr/share/Vaporizer2/
+	cp -r "$srcdir"/vaporizer2-extra-presets.lv2 "$subpkgdir"/usr/lib/lv2/
 }
 sha512sums="
 d154f5f33285aac9170ad3a88e6297794750a738f54fae54ead7d8c15076cfa3bf216a6a066b02fd47f4e3e4b331cfbefe55455691890911797138d526cf9312  vaporizer2-lv2-1c56c4be304255f1c397dad725ea784f15a55ef5.tar.gz
@@ -127,4 +187,6 @@ b03337de70c9a0b513051ba744da917d8efbeb0705fa9bb17a397d90380832ae6babcd823ef6b604
 5597b67897046d3c10d8b89bc90ff30dc0e925981f0fc7e4028441df1fb738c608fe3801c607feb568ba2e4f5c45ede79ca503d30a4cd1b1d8272aca60d89b26  clap_juce_extensions-54d83e121545490fdbb2d3dec3ba0c1da6005dde.tar.gz
 13d72e478cd96eec931d0126281d44a673e5053715367a5fa34a99f4c05682324513b2e4b148c767495fdd4f07782c5193f98e8ea0a332668be8b649bf0e7826  clap_juce_extensions_clap_libs_clap-41964fa3f44fdbf6feb20df528a9cdf2cc3b05ba.tar.gz
 c57f77536e73d447e5f4996acfa3d7c3647a418fc8c6661356688b68710acddc98e53d05e1d88d8da97f65cae8717d04bec4b1cd4d2da5ee30760ab2f3374980  clap_juce_extensions_clap_libs_clap_helpers-41e1086488f5cd27da871d07edb8eccea99e556d.tar.gz
+149f523e19480db45017466f16ddf9daba9cb010985bb789a83a1d1b473f398e8ae31f9d7e86a7129afc102d7c403d568716c2174d5cd0565c89155fdc87c8bf  vaporizer2-lv2-preset-order.patch
+441b360887040f8027dd3b1252db2e4b171a86d7042b28c548851a6e9ae524e897f0379b00ca9478565a5b1cde1c38a5ca9aa93092dd667a35ab0e83a2487588  vaporizer2-lv2-presets.py
 "

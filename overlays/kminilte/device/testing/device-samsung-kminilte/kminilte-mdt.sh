@@ -4,8 +4,12 @@
 # /usr/bin/kminilte-mdt by device-samsung-kminilte (kernel-mainline subpackage), started by its
 # service kminilte-mdt (OpenRC); adapted from the S III Neo's s3ve3g-mdt.
 #
-# - on the display: SDL's kmsdrm driver straight on the DRM device (no compositor), the landscape
-#   UI rotated onto the portrait panel (MDT_ROTATE, default 90), MDT's on-screen controls (touch).
+# - on the display: MDT's own DRM backend (--display drm, MicroDexed-touch from 2026-12-08 on):
+#   the dirty rectangles rotated and integer-scaled straight into a DRM dumb buffer on
+#   /dev/dri/card0, no SDL video, no GPU, no compositor; the landscape UI rotated onto the
+#   portrait panel (MDT_ROTATE, default 90; 576x324 at scale 2, centred), MDT's on-screen
+#   controls, touch from the cyttsp5. Main thread 4 % playing against 7-9 % with SDL kmsdrm +
+#   GLES2 (lima). An older MDT without --display gets SDL's kmsdrm driver as before.
 #   MDT_ARGS replaces the options ("--headless --audio": no display). The screen goes off after
 #   kminilte-powerkey's timeout as always (burn-in): the power key brings it back.
 # - audio: PipeWire + WirePlumber (the card's Pro Audio profile, device package), a fixed quantum
@@ -65,8 +69,13 @@ s.sendto(("audiothreads " + sys.argv[1]).encode(), ("127.0.0.1", 5000))
 PY
 ) </dev/null >/dev/null 2>&1 &
 
-args=${MDT_ARGS:---audio --rotate ${MDT_ROTATE:-90}}
+if [ -z "${MDT_ARGS:-}" ] && microdexed-touch --help 2>&1 | grep -q -- '--display'; then
+	args="--audio --display drm --rotate ${MDT_ROTATE:-90}"
+else
+	args=${MDT_ARGS:---audio --rotate ${MDT_ROTATE:-90}}
+fi
 case " $args " in
+*" --display drm"*) ;;
 *" --headless "*) ;;
 *) export SDL_VIDEODRIVER=${SDL_VIDEODRIVER:-kmsdrm} ;;
 esac

@@ -1,0 +1,20 @@
+# Keeps the NetJACK2 slave's audio and the MIDI keyboards connected (nura box).
+[Unit]
+Description=NetJACK2 and keyboard auto-connect (nura box)
+After=nura-jackd.service
+BindsTo=nura-jackd.service
+PartOf=nura-jackd.service
+
+[Service]
+User=jeff
+Group=jeff
+Environment=HOME=/home/jeff JACK_NO_START_SERVER=1
+ExecStartPre=/bin/sleep 2
+# All keyboard ports but Midi Through (the default --exclude): the M32's DAW port too, MDT handles
+# Komplete Kontrol's DAW mode (2026-12-15)
+ExecStart=/usr/bin/nura-netjack-autoconnect
+Restart=always
+RestartSec=2
+
+[Install]
+WantedBy=nura-jackd.service

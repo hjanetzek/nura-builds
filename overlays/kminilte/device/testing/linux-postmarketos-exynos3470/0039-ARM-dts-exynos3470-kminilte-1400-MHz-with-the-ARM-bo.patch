@@ -1,8 +1,8 @@
-From 113dc06249930b0dd4e6c6a4cddbf3107e4b4c01 Mon Sep 17 00:00:00 2001
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Hannes Janetzek <hannes.janetzek@gmail.com>
 Date: Mon, 30 Nov 2026 03:18:10 +0100
-Subject: [PATCH 39/47] ARM: dts: exynos3470-kminilte: 1400 MHz with the ARM
- body bias
+Subject: [PATCH] ARM: dts: exynos3470-kminilte: 1400 MHz with the ARM body
+ bias
 
 The 1400 MHz OPP at 1.25 V (downstream's rev2 ASV table, group 5) and
 the exynos3470-abb node: X060 (code 0) from 1400 MHz on, bypass below.
@@ -14,7 +14,7 @@ Claude-Session: https://claude.ai/code/session_01FXkgPtVwnAb7GhgWvGh7Jb
  1 file changed, 17 insertions(+)
 
 diff --git a/arch/arm/boot/dts/samsung/exynos3470-kminilte.dts b/arch/arm/boot/dts/samsung/exynos3470-kminilte.dts
-index 286cdbd06fc9..7849ad19c889 100644
+index 286cdbd06..7849ad19c 100644
 --- a/arch/arm/boot/dts/samsung/exynos3470-kminilte.dts
 +++ b/arch/arm/boot/dts/samsung/exynos3470-kminilte.dts
 @@ -99,6 +99,13 @@ opp-1300000000 {
@@ -48,6 +48,3 @@ index 286cdbd06fc9..7849ad19c889 100644
  	wlan_pwrseq: wlan-pwrseq {
  		compatible = "mmc-pwrseq-simple";
  		reset-gpios = <&gpf2 4 GPIO_ACTIVE_LOW>;
--- 
-2.56.1
-

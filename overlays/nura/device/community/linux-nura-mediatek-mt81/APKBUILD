@@ -1,0 +1,109 @@
+# nura-builds: Nura's linux-nura-mediatek-mt81 7.3.7-r0 (Nura pmaports device/community, e7a7b04e:
+# its seven patches and config) for the MediaTek Chromebooks with MT8183 and beyond (the Lenovo
+# Duet, google-kukui/krane), with the series on the kernel fork
+# (https://github.com/hjanetzek/linux, branch $_fork_branch at $_fork_commit, docs/kernel-fork.md),
+# put in as numbered patches by nura-builds' kernel-fork.yml; the config is the series'
+# arch/arm64/configs/nura_mt81_defconfig (Nura's config as a savedefconfig). Same name, flavor
+# and paths as Nura's package (an overlay: it replaces Nura's recipe in the build's pmaports,
+# targets/zynthian.sh), pkgrel from 100, above Nura's. Nura's updates go onto that branch.
+# Co-Maintainer: Alicja Michalska <ellyqw@mainlining.org>
+# Co-Maintainer: Ingo Reitz <9l@9lo.re>
+maintainer="WeirdTreeThing <bradyn127@protonmail.com>"
+pkgname=linux-nura-mediatek-mt81
+pkgver=7.3.7
+pkgrel=100
+_fork_commit=4b45ba0d67eee5f11e2f25febdc24be744831b32
+_fork_branch=linux-google-kukui-7.3.7
+pkgdesc="Mainline kernel for MediaTek Chromebooks with MT8183 and beyond"
+arch="aarch64"
+_flavor="${pkgname#linux-}"
+url="https://github.com/hjanetzek/linux/tree/$_fork_branch"
+license="GPL-2.0-only"
+# (no pmb:kconfigcheck-community: pmbootstrap's kconfig check reads a config file in the recipe,
+# the config is the series' defconfig here)
+options="!strip !check !tracedeps
+	pmb:cross-native
+	"
+makedepends="
+	bison
+	clang
+	clang-libclang
+	devicepkg-dev
+	elfutils-dev
+	findutils
+	flex
+	linux-headers
+	gzip
+	lld
+	llvm
+	lz4
+	openssl-dev
+	pahole
+	perl
+	postmarketos-installkernel
+	python3
+	rsync
+	rust
+	rust-bindgen
+	rust-src
+	rustfmt
+	xz
+	zstd
+"
+replaces="linux-postmarketos-mtk-mt8183 linux-postmarketos-mediatek-mt8183 linux-postmarketos-mediatek-mt81xx linux-postmarketos-mediatek-mt81"
+
+_carch="arm64"
+_defconfig="nura_mt81_defconfig"
+source="
+	linux-$pkgver.tar.xz::https://cdn.kernel.org/pub/linux/kernel/v${pkgver%%.*}.x/linux-$pkgver.tar.xz
+	0001-mt8183-fix-bluetooth-Nura.patch
+	0002-mt8186-enable-dpi-Nura.patch
+	0003-ASoC-hdmi-codec-Add-event-handler-for-hdmi-TX.patch
+	0004-SoC-mediatek-mt8186-correct-the-HDMI-widgets.patch
+	0005-drm-bridge-it6505-Add-audio-support.patch
+	0006-mt8186-ASoC-mediatek-mt8186-make-FE-nonatomic-and-no.patch
+	0007-pmdomain-mediatek-set-GENPD_FLAG_NO_STAY_ON-flag.patch
+	0008-arm64-configs-add-nura_mt81_defconfig-MediaTek-Chrom.patch
+"
+builddir="$srcdir/linux-$pkgver"
+
+prepare() {
+	default_prepare
+	# the config from the series (arch/arm64/configs/nura_mt81_defconfig: Nura's config)
+	make ARCH="$_carch" LLVM=1 "$_defconfig"
+	grep -qx "CONFIG_RUST=y" .config || die "Config: RUST not set (needs rust-bindgen)"
+}
+
+build() {
+	unset LDFLAGS
+	make ARCH="$_carch" LLVM=1 \
+		KBUILD_BUILD_VERSION="$((pkgrel + 1 ))-$_flavor"
+}
+
+package() {
+	mkdir -p "$pkgdir"/boot
+
+	make zinstall modules_install dtbs_install \
+		ARCH="$_carch" \
+		LLVM=1 \
+		INSTALL_PATH="$pkgdir"/boot \
+		INSTALL_MOD_PATH="$pkgdir"/usr \
+		INSTALL_MOD_STRIP=1 \
+		INSTALL_DTBS_PATH="$pkgdir"/boot/dtbs
+	rm "$pkgdir"/usr/lib/modules/*/build
+
+	install -D "$builddir"/include/config/kernel.release \
+		"$pkgdir"/usr/share/kernel/$_flavor/kernel.release
+}
+
+sha512sums="
+059559fee90cab22a85530deb5c336633be7f710691bf242e05082d48820b8e56c9335cf2e0c87dbadf5fd562fd0c0a2aa2f539931129dc4437e53bf56ace0d6  linux-7.3.7.tar.xz
+f7e6f4738eefaf068a318fa99e5413ac3cbd5b341a54673bdabf8158dfc291357e6acf321731201dfa8ec7508388c754ed3cd7d0adb923f5d5b5b53091b6c11e  0001-mt8183-fix-bluetooth-Nura.patch
+5f5f56d4c1403078f41a61171eee6c6a80620dfe4094931d860d8aadefaa0a4b9a613cbec4eba81b3e5f7e40c854f67b1dccf8b0cab1fbf7976f421f4309150e  0002-mt8186-enable-dpi-Nura.patch
+1fd7791682254ef501b7890650a79eeb6c9f8d4a59d6ef650dc340fc267b44058d1b6e29852e0d7cfff4139e10eb48b0e7275b061c8c21777e9ccabeb7dff8ff  0003-ASoC-hdmi-codec-Add-event-handler-for-hdmi-TX.patch
+2fa4d999ccc1d78d4ac4741639ff38e4d05f1fa598fddb17f4271d96e0e5ea44dac45ce21ccfdc2b310e2484e952d347c97550a3ddc6c10520a18dcd26193823  0004-SoC-mediatek-mt8186-correct-the-HDMI-widgets.patch
+dd630a24cdf274355c1e0d99a93969235d52758f2872a2e064ab0ce5d23e676a7af963befaecae752536d9a2750cbd7ad9f4c78b8d36bde458c1bf4a4cd9ba91  0005-drm-bridge-it6505-Add-audio-support.patch
+4104a55d4c9cf758c6a3d2208890bd74ad254ff1c514378ccf40f6641d6da670c069ccf0524fe5c3435a9177c1d6ae0b6039b2f80f27c9c7de1d912ddf2ba2a3  0006-mt8186-ASoC-mediatek-mt8186-make-FE-nonatomic-and-no.patch
+25364ae58795005b5c852fc56c9c476d25ef162a0cdd20fce1bb86f4638e1b5bb94f19265c220bb2bd094d7bf63c2e29f65164b03c7ca9d7a4b0c296301cf0a9  0007-pmdomain-mediatek-set-GENPD_FLAG_NO_STAY_ON-flag.patch
+4b5db12fa74e4773165fb43af2182f4b1631042e6be51388afed629fcca10d754896ed46bfeefdcf9983a62b79c0c84ce472457a8a3aeb8a9ba1ff6fb93d4693  0008-arm64-configs-add-nura_mt81_defconfig-MediaTek-Chrom.patch
+"

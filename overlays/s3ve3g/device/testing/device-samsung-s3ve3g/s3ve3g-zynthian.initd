@@ -14,7 +14,9 @@ respawn_max=5
 command_user="$ZYNTHIAN_USER"
 
 depend() {
-	need seatd
+	# 127.0.0.1 for zynthian's OSC and MDT-control ports: the session starts before NetworkManager,
+	# which otherwise brings up lo (as s3ve3g-mdt)
+	need seatd loopback
 	after s3ve3g-screen-off s3ve3g-audio s3ve3g-powerkey udev-settle
 	# OpenRC starts the runlevel one service at a time: zynthian first, the services it doesn't
 	# need (network, time, ssh, ...) after it, while zynthian loads (it started 14 s after the

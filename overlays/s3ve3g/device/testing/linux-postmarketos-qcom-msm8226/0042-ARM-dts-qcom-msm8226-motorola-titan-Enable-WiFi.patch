@@ -1,0 +1,74 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: David Wales <daviewales@disroot.org>
+Date: Wed, 22 Jul 2026 00:00:20 +1000
+Subject: [PATCH] ARM: dts: qcom: msm8226-motorola-titan: Enable WiFi
+
+Enable WiFi for motorola-titan, supported by existing driver for
+WCN3620.
+
+regulator-always-on for l8 prevents bootloops.
+Downstream, l8 is the vdd_pronto_pll-supply property of the
+qcom,pil-pronto node, but it's not clear how this fits into the mainline
+qcom,pronto-v2-pil schema, so using regulator-always-on for now.
+
+Signed-off-by: David Wales <daviewales@disroot.org>
+(cherry picked from commit f010028b7cad2307d1283d7066611ee50c7f18e3)
+---
+ .../boot/dts/qcom/msm8226-motorola-titan.dts  | 32 +++++++++++++++++++
+ 1 file changed, 32 insertions(+)
+
+diff --git a/arch/arm/boot/dts/qcom/msm8226-motorola-titan.dts b/arch/arm/boot/dts/qcom/msm8226-motorola-titan.dts
+index 79cc5704a..e59e6c73c 100644
+--- a/arch/arm/boot/dts/qcom/msm8226-motorola-titan.dts
++++ b/arch/arm/boot/dts/qcom/msm8226-motorola-titan.dts
+@@ -209,6 +209,7 @@ pm8226_l7: l7 {
+ 		pm8226_l8: l8 {
+ 			regulator-min-microvolt = <1800000>;
+ 			regulator-max-microvolt = <1800000>;
++			regulator-always-on;
+ 		};
+ 
+ 		pm8226_l9: l9 {
+@@ -354,6 +355,30 @@ &usb_hs_phy {
+ 	v3p3-supply = <&pm8226_l20>;
+ };
+ 
++&pronto {
++	vddmx-supply = <&pm8226_l3>;
++	vddpx-supply = <&pm8226_l6>;
++
++	pinctrl-names = "default";
++	pinctrl-0 = <&wcnss_pin_a>;
++
++	status = "okay";
++
++	iris {
++		compatible = "qcom,wcn3620";
++		vddxo-supply = <&pm8226_l10>;
++		vddrfa-supply = <&pm8226_l24>;
++		vddpa-supply = <&pm8226_l16>;
++		vdddig-supply = <&pm8226_l24>;
++	};
++
++	smd-edge {
++		wcnss {
++			status = "okay";
++		};
++	};
++};
++
+ &tlmm {
+ 	reg_lcd_default: reg-lcd-default-state {
+ 		pins = "gpio12", "gpio13";
+@@ -369,4 +394,11 @@ sdhc2_cd_default: sdhc2-cd-default-state {
+ 		drive-strength = <2>;
+ 		bias-pull-up;
+ 	};
++
++	wcnss_pin_a: wcnss-pin-active-state {
++		pins =  "gpio40", "gpio41", "gpio42", "gpio43", "gpio44";
++		function = "wlan";
++		drive-strength = <2>;
++		bias-pull-up;
++	};
+ };

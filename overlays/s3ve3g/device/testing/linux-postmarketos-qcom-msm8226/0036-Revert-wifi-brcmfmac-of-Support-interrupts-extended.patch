@@ -1,0 +1,50 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Luca Weiss <luca@lucaweiss.eu>
+Date: Sun, 5 Jan 2025 16:29:42 +0100
+Subject: [PATCH] Revert "wifi: brcmfmac: of: Support interrupts-extended"
+
+Breaks WiFi on qcom-apq8026-asus-sparrow
+
+[   33.699503] brcmfmac: brcmf_fw_alloc_request: using brcm/brcmfmac43430-sdio for chip BCM43430/1
+[   33.811445] brcmfmac mmc1:0001:1: Direct firmware load for brcm/brcmfmac43430-sdio.clm_blob failed with error -2
+[   36.565674] brcmfmac: brcmf_sdio_bus_rxctl: resumed on timeout
+[   36.565725] ieee80211 phy0: brcmf_bus_started: failed: -110
+[   36.565777] ieee80211 phy0: brcmf_attach: dongle is not responding: err=-110
+[   36.575930] brcmfmac: brcmf_sdio_firmware_callback: brcmf_attach failed
+
+See also https://lore.kernel.org/all/4660783.LvFx2qVVIh@g550jk/
+
+Needs to be replaced by proper dt fixes.
+
+This reverts commit f3f942d6e5889ea9d46cecf8fc0b7893b5ba9792.
+
+(cherry picked from commit 0447b5f99af2e3cae72f2cd4e6e85324a9d812e9)
+---
+ drivers/net/wireless/broadcom/brcm80211/brcmfmac/of.c | 5 ++---
+ 1 file changed, 2 insertions(+), 3 deletions(-)
+
+diff --git a/drivers/net/wireless/broadcom/brcm80211/brcmfmac/of.c b/drivers/net/wireless/broadcom/brcm80211/brcmfmac/of.c
+index 03efae36a..4b52dd3ad 100644
+--- a/drivers/net/wireless/broadcom/brcm80211/brcmfmac/of.c
++++ b/drivers/net/wireless/broadcom/brcm80211/brcmfmac/of.c
+@@ -71,7 +71,6 @@ int brcmf_of_probe(struct device *dev, enum brcmf_bus_type bus_type,
+ {
+ 	struct brcmfmac_sdio_pd *sdio = &settings->bus.sdio;
+ 	struct device_node *root, *np = dev->of_node;
+-	struct of_phandle_args oirq;
+ 	struct clk *clk;
+ 	const char *prop;
+ 	int irq;
+@@ -139,10 +138,10 @@ int brcmf_of_probe(struct device *dev, enum brcmf_bus_type bus_type,
+ 		sdio->drive_strength = val;
+ 
+ 	/* make sure there are interrupts defined in the node */
+-	if (of_irq_parse_one(np, 0, &oirq))
++	if (!of_property_present(np, "interrupts"))
+ 		return 0;
+ 
+-	irq = irq_create_of_mapping(&oirq);
++	irq = irq_of_parse_and_map(np, 0);
+ 	if (!irq) {
+ 		brcmf_err("interrupt could not be mapped\n");
+ 		return 0;

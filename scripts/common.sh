@@ -46,6 +46,24 @@ stage_builds() {
 	eval "printf '%s\n' \"\${STAGE_$1_$ARCH:-\${STAGE_$1:-}}\""
 }
 
+# The --src builds of all of the target's stages (STAGES) for the architecture: "checkout package"
+# per package (--src=@<checkout>[/path] <package>...; options left out)
+src_builds() {
+	for s in $STAGES; do stage_builds "$s" | tr ';' '\n'; done |
+		awk '{ c = ""; for (i = 1; i <= NF; i++) if ($i ~ /^--src=@/) { c = substr($i, 8); sub(/\/.*/, "", c) }
+		       if (c != "") for (i = 1; i <= NF; i++) if ($i !~ /^-/) print c, $i }'
+}
+
+# A package's recipe directory in nura-builds (aports/, devices/, overlays/; nothing when it is
+# elsewhere, e.g. in a checkout) and the hash of its files (scripts/src-skip.sh, collect-new.sh)
+recipe_dir() {
+	f=$(find "$here/aports" "$here/devices" "$here/overlays" -path "*/$1/APKBUILD" 2>/dev/null | head -n 1)
+	[ -z "$f" ] || dirname "$f"
+}
+recipe_hash() {
+	(cd "$1" && find . -type f | LC_ALL=C sort | xargs sha256sum) | sha256sum | cut -c1-16
+}
+
 # Hash of a stage's inputs, for the package cache key: what it builds (STAGE_<stage>, so adding a
 # package to the list invalidates the cache) and its recipe directories (INPUTS_<stage>)
 # The CPU baseline's hash when scripts/abuild-cpu.conf has flags for $ARCH (a "<arch>)" branch),

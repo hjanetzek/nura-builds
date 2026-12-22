@@ -1,8 +1,8 @@
-From b9a71a3b2c7b4c2c1fe4c3c8cae93507d9740a5d Mon Sep 17 00:00:00 2001
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Hannes Janetzek <hannes.janetzek@gmail.com>
 Date: Sun, 29 Nov 2026 17:13:23 +0100
-Subject: [PATCH 04/47] ARM: kminilte bring-up: S-Boot's MMU off at zImage
- entry; watchdog and phase stripes (debug)
+Subject: [PATCH] ARM: kminilte bring-up: S-Boot's MMU off at zImage entry;
+ watchdog and phase stripes (debug)
 
 Samsung's S-Boot on the Galaxy S5 mini (Exynos 3470) jumps to the kernel
 with the MMU, the D-cache and the alignment check on (SCTLR 0x00c5187f,
@@ -36,7 +36,7 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
  create mode 100644 include/linux/kminilte-bringup.h
 
 diff --git a/arch/arm/Kconfig.debug b/arch/arm/Kconfig.debug
-index 366f162e147d..5ad7b269189d 100644
+index 366f162e1..5ad7b2691 100644
 --- a/arch/arm/Kconfig.debug
 +++ b/arch/arm/Kconfig.debug
 @@ -1804,6 +1804,21 @@ config DEBUG_UART_8250_PALMCHIP
@@ -62,7 +62,7 @@ index 366f162e147d..5ad7b269189d 100644
  	bool "Enable decompressor debugging via DEBUG_LL output"
  	depends on !ARCH_MULTIPLATFORM
 diff --git a/arch/arm/boot/compressed/head.S b/arch/arm/boot/compressed/head.S
-index 9f406e9c0ea6..60e354dfe779 100644
+index 9f406e9c0..60e354dfe 100644
 --- a/arch/arm/boot/compressed/head.S
 +++ b/arch/arm/boot/compressed/head.S
 @@ -27,6 +27,36 @@
@@ -383,7 +383,7 @@ index 9f406e9c0ea6..60e354dfe779 100644
  
  #ifdef CONFIG_EFI_STUB
 diff --git a/arch/arm/boot/compressed/misc.c b/arch/arm/boot/compressed/misc.c
-index 6c41b270560e..1dce962db292 100644
+index 6c41b2705..1dce962db 100644
 --- a/arch/arm/boot/compressed/misc.c
 +++ b/arch/arm/boot/compressed/misc.c
 @@ -112,8 +112,45 @@ unsigned long free_mem_end_ptr;
@@ -455,7 +455,7 @@ index 6c41b270560e..1dce962db292 100644
  
  void __fortify_panic(const u8 reason, size_t avail, size_t size)
 diff --git a/arch/arm/kernel/setup.c b/arch/arm/kernel/setup.c
-index 0bfd66c7ada0..c9fbe5ad0cf7 100644
+index 0bfd66c7a..c9fbe5ad0 100644
 --- a/arch/arm/kernel/setup.c
 +++ b/arch/arm/kernel/setup.c
 @@ -28,6 +28,7 @@
@@ -486,7 +486,7 @@ index 0bfd66c7ada0..c9fbe5ad0cf7 100644
  
  	paging_init(mdesc);
 diff --git a/arch/arm/mach-exynos/Makefile b/arch/arm/mach-exynos/Makefile
-index 53fa363c8e44..0f6e7539cb9e 100644
+index 53fa363c8..0f6e7539c 100644
 --- a/arch/arm/mach-exynos/Makefile
 +++ b/arch/arm/mach-exynos/Makefile
 @@ -12,3 +12,6 @@ obj-$(CONFIG_SMP)		+= platsmp.o headsmp.o
@@ -498,7 +498,7 @@ index 53fa363c8e44..0f6e7539cb9e 100644
 +obj-$(CONFIG_DEBUG_KMINILTE_BRINGUP)	+= kminilte-bringup.o
 diff --git a/arch/arm/mach-exynos/kminilte-bringup.c b/arch/arm/mach-exynos/kminilte-bringup.c
 new file mode 100644
-index 000000000000..96cbbb268baa
+index 000000000..96cbbb268
 --- /dev/null
 +++ b/arch/arm/mach-exynos/kminilte-bringup.c
 @@ -0,0 +1,35 @@
@@ -539,7 +539,7 @@ index 000000000000..96cbbb268baa
 +}
 diff --git a/include/linux/kminilte-bringup.h b/include/linux/kminilte-bringup.h
 new file mode 100644
-index 000000000000..f4377c3c763e
+index 000000000..f4377c3c7
 --- /dev/null
 +++ b/include/linux/kminilte-bringup.h
 @@ -0,0 +1,14 @@
@@ -558,7 +558,7 @@ index 000000000000..f4377c3c763e
 +
 +#endif
 diff --git a/init/main.c b/init/main.c
-index 46c1fb7c04df..c59de086f0b4 100644
+index 46c1fb7c0..c59de086f 100644
 --- a/init/main.c
 +++ b/init/main.c
 @@ -26,6 +26,7 @@
@@ -586,6 +586,3 @@ index 46c1fb7c04df..c59de086f0b4 100644
  	init_userspace_fs();
  
  	/*
--- 
-2.56.1
-

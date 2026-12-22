@@ -1,7 +1,7 @@
-From 6a3388a3cc35fc327097acf16d024c492fed4de0 Mon Sep 17 00:00:00 2001
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Hannes Janetzek <hannes.janetzek@gmail.com>
 Date: Tue, 1 Dec 2026 21:11:16 +0100
-Subject: [PATCH 44/47] ARM: dts: exynos3470-kminilte: vibrator and touch keys
+Subject: [PATCH] ARM: dts: exynos3470-kminilte: vibrator and touch keys
 
 After downstream's board files (board-kmini-input.c, gpio-shannon222ap.h,
 board-kmini-power.c, dc_motor.c):
@@ -26,7 +26,7 @@ Claude-Session: https://claude.ai/code/session_01FXkgPtVwnAb7GhgWvGh7Jb
  1 file changed, 69 insertions(+)
 
 diff --git a/arch/arm/boot/dts/samsung/exynos3470-kminilte.dts b/arch/arm/boot/dts/samsung/exynos3470-kminilte.dts
-index 3ce3c4f0ba53..bf2699410681 100644
+index 3ce3c4f0b..bf2699410 100644
 --- a/arch/arm/boot/dts/samsung/exynos3470-kminilte.dts
 +++ b/arch/arm/boot/dts/samsung/exynos3470-kminilte.dts
 @@ -364,6 +364,51 @@ abb-arm {
@@ -119,6 +119,3 @@ index 3ce3c4f0ba53..bf2699410681 100644
  	if_pmic_int: if-pmic-int-pins {
  		samsung,pins = "gpx0-3";
  		samsung,pin-function = <EXYNOS_PIN_FUNC_EINT>;
--- 
-2.56.1
-

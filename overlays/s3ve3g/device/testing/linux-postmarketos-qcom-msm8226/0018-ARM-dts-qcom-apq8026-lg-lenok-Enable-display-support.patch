@@ -1,0 +1,54 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Luca Weiss <luca@z3ntu.xyz>
+Date: Sun, 14 Nov 2021 13:03:34 +0100
+Subject: [PATCH] ARM: dts: qcom: apq8026-lg-lenok: Enable display support
+
+Signed-off-by: Luca Weiss <luca@z3ntu.xyz>
+(cherry picked from commit 048943d91fb8ad69c1b306691f533251b8dc2ae7)
+---
+ .../boot/dts/qcom/qcom-apq8026-lg-lenok.dts   | 32 +++++++++++++++++++
+ 1 file changed, 32 insertions(+)
+
+diff --git a/arch/arm/boot/dts/qcom/qcom-apq8026-lg-lenok.dts b/arch/arm/boot/dts/qcom/qcom-apq8026-lg-lenok.dts
+index a70de21bf..601c851e8 100644
+--- a/arch/arm/boot/dts/qcom/qcom-apq8026-lg-lenok.dts
++++ b/arch/arm/boot/dts/qcom/qcom-apq8026-lg-lenok.dts
+@@ -149,6 +149,38 @@ bluetooth {
+ 	};
+ };
+ 
++&mdss {
++	status = "okay";
++};
++
++&mdss_dsi0 {
++	vdda-supply = <&pm8226_l4>;
++	vdd-supply = <&pm8226_l18>;
++	vddio-supply = <&pm8226_l8>;
++
++	panel@0 {
++		compatible = "lg,lenok-panel-lg4237";
++		reg = <0>;
++
++		reset-gpios = <&tlmm 108 GPIO_ACTIVE_LOW>;
++
++		port {
++			panel_in: endpoint {
++				remote-endpoint = <&mdss_dsi0_out>;
++			};
++		};
++	};
++};
++
++&mdss_dsi0_out {
++	remote-endpoint = <&panel_in>;
++	data-lanes = <0>;
++};
++
++&mdss_dsi0_phy {
++	vddio-supply = <&pm8226_l8>;
++};
++
+ &rpm_requests {
+ 	regulators {
+ 		compatible = "qcom,rpm-pm8226-regulators";

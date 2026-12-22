@@ -3,16 +3,24 @@
 # "<arch>": Qt, PySide, plugins, libraries come from there, docs/ci-plan.md); the new packages as
 # the artifact new-<target>-<arch>, for images and publishing. Optionally the device images
 # (IMAGE_DEVICES_<arch>, else DEVICES[_<arch>] of the target file, or the input), as artifacts
-# <target>-<device> (one image, or one per kit: IMAGE_KITS_<device>).
+# <target>-<device> (one image, or one per kit: IMAGE_KITS_<device>; with IMAGE_QCOW2_<device> also
+# a qcow2).
 name: build-target
 on:
   workflow_call:
     inputs:
       target: { type: string, required: true }
       arch: { type: string, required: true }
-      refs: { type: string, default: "" }      # e.g. "ZYNTHIAN_UI_REF=main ZYNCODER_REF=nura"
+      refs: { type: string, default: "" }      # e.g. "ZYNTHIAN_UI_REF=main ZYNCODER_REF=ease"
       images: { type: boolean, default: false }
       devices: { type: string, default: "" }   # JSON list; empty: the target file's for the arch
+      # a failed image doesn't fail the build: the packages are published anyway (the weekly and
+      # release runs' QEMU image, zynthian.yml); the publish job warns about the missing image
+      images-optional: { type: boolean, default: false }
+      # scripts/src-skip.sh: leave out the --src builds of checkouts (scripts/docs-only.conf:
+      # uniwidgets) whose published packages are from the same source (the same commit, or only
+      # documentation changed since); false: build every one (ease-release's exact commits)
+      src-skip: { type: boolean, default: true }
     outputs:
       devices:
         description: the devices images were built for (JSON list)
@@ -25,8 +33,9 @@ on:
 env:
   TARGET: ${{ inputs.target }}
   NURA_ARCH: ${{ inputs.arch }}
-  # e.g. "ZYNTHIAN_UI_REF=main ZYNCODER_REF=nura": exported as words (no quotes)
+  # e.g. "ZYNTHIAN_UI_REF=main ZYNCODER_REF=ease": exported as words (no quotes)
   REFS: ${{ inputs.refs }}
+  NURA_SRC_SKIP: ${{ inputs.src-skip && '1' || '0' }}
   NURA_WORK: /home/runner/nura-work
   NURA_SRC: /home/runner/nura-src
   NURA_OUT: /home/runner/nura-out
@@ -64,6 +73,7 @@ jobs:
         run: |
           # shellcheck disable=SC2086,SC2163 # NAME=value words
           export PATH="$HOME/.local/bin:$PATH" $REFS
+          scripts/src-skip.sh
           for stage in $(scripts/target-var.sh STAGES); do scripts/build.sh "$stage"; done
       - name: New packages
         if: success() || failure()
@@ -82,10 +92,11 @@ jobs:
           if [ "$IMAGES" != true ]; then echo 'devices=[]' >> "$GITHUB_OUTPUT"; exit 0; fi
           d=$DEVICES_INPUT
           if [ -z "$d" ]; then
-            # shellcheck disable=SC2046 # a list
             list=$(scripts/target-var.sh "IMAGE_DEVICES_$NURA_ARCH")
             [ -n "$list" ] || list=$(scripts/target-var.sh DEVICES)
-            d=$(printf '%s\n' $list | jq -R . | jq -sc 'map(select(. != ""))')
+            # shellcheck disable=SC2086 # a list
+            # "none" (IMAGE_DEVICES_<arch>="none"): no images for this architecture
+            d=$(printf '%s\n' $list | jq -R . | jq -sc 'map(select(. != "" and . != "none"))')
           fi
           echo "devices=$d" >> "$GITHUB_OUTPUT"
       - name: Build log
@@ -97,6 +108,7 @@ jobs:
     if: ${{ needs.build.outputs.devices != '[]' && needs.build.outputs.devices != '' }}
     runs-on: ${{ inputs.arch == 'x86_64' && 'ubuntu-24.04' || 'ubuntu-24.04-arm' }}
     timeout-minutes: 120
+    continue-on-error: ${{ inputs.images-optional }}
     strategy:
       fail-fast: false
       matrix:
@@ -129,6 +141,12 @@ jobs:
           pmbootstrap -c "$HOME/.config/pmbootstrap-nura-$TARGET.cfg" -y index
       - name: mtools (kit presets in images, scripts/image.sh)
         run: sudo apt-get install -y -qq mtools >/dev/null
+      - name: qemu-img (the QEMU VM's qcow2, IMAGE_QCOW2 in scripts/image.sh)
+        if: startsWith(matrix.device, 'qemu-')
+        run: |
+          # the runner's package lists are stale: without an update the install fails (run 49130843065)
+          { sudo apt-get update -qq && sudo apt-get install -y -qq qemu-utils >/dev/null; } ||
+            echo "::warning::no qemu-utils, no qcow2"
       - name: Image for ${{ matrix.device }}
         env:
           DEVICE: ${{ matrix.device }}
@@ -138,7 +156,10 @@ jobs:
       - uses: actions/upload-artifact@v7
         with:
           name: ${{ inputs.target }}-${{ matrix.device }}
-          path: /home/runner/nura-out/${{ inputs.target }}-${{ matrix.device }}*.img.zst
+          path: |
+            /home/runner/nura-out/${{ inputs.target }}-${{ matrix.device }}*.img.zst
+            /home/runner/nura-out/${{ inputs.target }}-${{ matrix.device }}*.qcow2
+            /home/runner/nura-out/${{ inputs.target }}-${{ matrix.device }}.packages.txt
           retention-days: 7
           compression-level: 0
       - name: Build log

@@ -1,0 +1,26 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Luca Weiss <luca@z3ntu.xyz>
+Date: Sun, 14 Jan 2024 12:32:12 +0100
+Subject: [PATCH] ARM: dts: qcom: msm8926-htc-memul: Enable GPU
+
+Signed-off-by: Luca Weiss <luca@z3ntu.xyz>
+(cherry picked from commit 81883cedae3135124abc7189fb83763bf3284421)
+---
+ arch/arm/boot/dts/qcom/qcom-msm8926-htc-memul.dts | 4 ++++
+ 1 file changed, 4 insertions(+)
+
+diff --git a/arch/arm/boot/dts/qcom/qcom-msm8926-htc-memul.dts b/arch/arm/boot/dts/qcom/qcom-msm8926-htc-memul.dts
+index bb8ecb058..292165fbe 100644
+--- a/arch/arm/boot/dts/qcom/qcom-msm8926-htc-memul.dts
++++ b/arch/arm/boot/dts/qcom/qcom-msm8926-htc-memul.dts
+@@ -197,6 +197,10 @@ &blsp1_i2c6 {
+ 	/* TPS61310 Flash/Torch @ 33 */
+ };
+ 
++&gpu {
++	status = "okay";
++};
++
+ &modem {
+ 	mx-supply = <&pm8226_l3>;
+ 	pll-supply = <&pm8226_l8>;

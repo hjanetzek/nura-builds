@@ -6,14 +6,16 @@
 #
 # Built from a fixed commit of https://github.com/hjanetzek/drivenbymoss-rust (the recipe there,
 # nura/drivenbymoss, adapted to the tarball), in nura-builds' plugins set: rebuilt only when this
-# recipe changes, not in every zynthian run. New versions: _commit and pkgver (a _p<date-time>
-# above the last one: the zynthian runs published timestamp versions 26.1.0_p2026111...).
+# recipe changes, not in every zynthian run. New versions: automatic via drivenbymoss-release
+# (.github/workflows/drivenbymoss-release.yml, dispatched by drivenbymoss-rust's CI after its tests
+# pass on main; scripts/recipe-move.py): _commit, pkgver 26.1.0_p<the commit's time, UTC> (the
+# base from drivenbymoss-rust's Cargo.toml; the zynthian runs published such versions), checksum.
 # A local checkout: pmbootstrap build --src=/path/to/drivenbymoss-rust drivenbymoss.
 # prepare() fetches the crates of Cargo.lock (network).
 pkgname=drivenbymoss
-pkgver=26.1.0_p20261126114152
+pkgver=26.1.0_p20261219164309
 pkgrel=0
-_commit=a696beb44b2190a2b13486f4c231e8882a7282b1
+_commit=591317a8bcaec2aeebd6e4d1652e09e0bd00aa58
 pkgdesc="DrivenByMoss controller support (Rust port): core library, Python binding"
 url="https://github.com/hjanetzek/drivenbymoss-rust"
 arch="aarch64 armv7 x86_64"
@@ -81,7 +83,7 @@ package() {
 }
 
 sha512sums="
-f56fc4760b252e81f3828a655b82e1214006307dd7d316279dba61862c54c67922361d7aaa8579bdb95df4522e36496487c214e83fafa642548699af0636d0d7  drivenbymoss-rust-a696beb44b2190a2b13486f4c231e8882a7282b1.tar.gz
+f37d6b179e675742bdaa9fe4ce37b12ebc1351cde7e6b6db8ada183f373f3ec437a8cb447f93c525543a9dbcd104f087d59a92a07de88c55fc53af4f15408cc7  drivenbymoss-rust-591317a8bcaec2aeebd6e4d1652e09e0bd00aa58.tar.gz
 35710f756f26d796cf18f388b268827579dfcdefd0deee0eabe2c283b3f45b8d125d310441acf9e3c9c01dbd9406bffa152c3b197bc7634eac13c3bdf5e0a4e0  drivenbymoss.post-install
 35710f756f26d796cf18f388b268827579dfcdefd0deee0eabe2c283b3f45b8d125d310441acf9e3c9c01dbd9406bffa152c3b197bc7634eac13c3bdf5e0a4e0  drivenbymoss.post-upgrade
 "

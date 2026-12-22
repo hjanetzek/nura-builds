@@ -1,0 +1,41 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Hannes Janetzek <hannes.janetzek@gmail.com>
+Date: Sat, 12 Dec 2026 11:13:29 +0100
+Subject: [PATCH] ASoC: meson: axg-tdm-interface: no rate symmetry before a
+ rate is set
+
+With one direction of a TDM interface open but not configured yet, opening
+the other one applied rate symmetry with iface->rate, which is 0 until the
+first hw_params since boot: snd_pcm_hw_constraint_single(rate, 0) fails and
+the open returns -EINVAL. jackd's ALSA driver opens playback and capture
+before configuring either, so its first full-duplex start after boot lost
+the capture ('Cannot open PCM device for capture', openat() of the capture
+PCM -EINVAL in strace); later starts worked because the rate of the
+previous stream was still there (which also pinned a new duplex stream to a
+stale rate). Apply the symmetry only once a rate is known; until then the
+same slot-based limit as for the first open.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ sound/soc/meson/axg-tdm-interface.c | 8 +++++++-
+ 1 file changed, 7 insertions(+), 1 deletion(-)
+
+diff --git a/sound/soc/meson/axg-tdm-interface.c b/sound/soc/meson/axg-tdm-interface.c
+index d5287d78f..15a626377 100644
+--- a/sound/soc/meson/axg-tdm-interface.c
++++ b/sound/soc/meson/axg-tdm-interface.c
+@@ -156,7 +156,13 @@ static int axg_tdm_iface_startup(struct snd_pcm_substream *substream,
+ 		return -EINVAL;
+ 	}
+ 
+-	if (snd_soc_component_active(dai->component)) {
++	/*
++	 * iface->rate is set by hw_params: before the first one (the other
++	 * direction opened but not configured yet, e.g. a full-duplex client
++	 * opening both before configuring either) there is no rate to follow,
++	 * and constraining to 0 would fail the open with -EINVAL
++	 */
++	if (snd_soc_component_active(dai->component) && iface->rate) {
+ 		/* Apply component wide rate symmetry */
+ 		ret = snd_pcm_hw_constraint_single(substream->runtime,
+ 						   SNDRV_PCM_HW_PARAM_RATE,

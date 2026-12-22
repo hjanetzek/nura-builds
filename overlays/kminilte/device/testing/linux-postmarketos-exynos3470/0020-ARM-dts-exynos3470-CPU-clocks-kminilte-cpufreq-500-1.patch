@@ -1,8 +1,8 @@
-From b9d95feff00bfa808033351906e2ed432a9ba121 Mon Sep 17 00:00:00 2001
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Hannes Janetzek <hannes.janetzek@gmail.com>
 Date: Sun, 29 Nov 2026 22:56:23 +0100
-Subject: [PATCH 20/47] ARM: dts: exynos3470: CPU clocks; kminilte: cpufreq
- 500-1300 MHz, thermal cooling
+Subject: [PATCH] ARM: dts: exynos3470: CPU clocks; kminilte: cpufreq 500-1300
+ MHz, thermal cooling
 
 CPU nodes with the CMU's armclk and cooling cells. kminilte: an OPP
 table with downstream's ASV voltages for this chip's fused group 5
@@ -22,7 +22,7 @@ Claude-Session: https://claude.ai/code/session_01FXkgPtVwnAb7GhgWvGh7Jb
  2 files changed, 97 insertions(+), 2 deletions(-)
 
 diff --git a/arch/arm/boot/dts/samsung/exynos3470-kminilte.dts b/arch/arm/boot/dts/samsung/exynos3470-kminilte.dts
-index 4fd4f1e0ebe1..ac0f88c7b422 100644
+index 4fd4f1e0e..ac0f88c7b 100644
 --- a/arch/arm/boot/dts/samsung/exynos3470-kminilte.dts
 +++ b/arch/arm/boot/dts/samsung/exynos3470-kminilte.dts
 @@ -43,11 +43,67 @@ framebuffer0: framebuffer@9ec00000 {
@@ -143,7 +143,7 @@ index 4fd4f1e0ebe1..ac0f88c7b422 100644
 +	operating-points-v2 = <&cpu0_opp_table>;
 +};
 diff --git a/arch/arm/boot/dts/samsung/exynos3470.dtsi b/arch/arm/boot/dts/samsung/exynos3470.dtsi
-index c32f24701e00..c064ea1e6eaf 100644
+index c32f24701..c064ea1e6 100644
 --- a/arch/arm/boot/dts/samsung/exynos3470.dtsi
 +++ b/arch/arm/boot/dts/samsung/exynos3470.dtsi
 @@ -31,24 +31,36 @@ cpu0: cpu@0 {
@@ -183,6 +183,3 @@ index c32f24701e00..c064ea1e6eaf 100644
  		};
  	};
  
--- 
-2.56.1
-

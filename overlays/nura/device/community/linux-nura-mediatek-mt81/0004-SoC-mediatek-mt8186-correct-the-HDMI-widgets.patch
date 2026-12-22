@@ -1,0 +1,24 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Michal Bogdziewicz <michal@bogdziewicz.xyz>
+Date: Sun, 27 Jul 2025 15:37:23 +0200
+Subject: [PATCH] SoC: mediatek: mt8186: correct the HDMI widgets
+
+Use SND_SOC_DAPM_LINE instead of SND_SOC_DAPM_OUTPUT to trigger
+DAPM events to hdmi-codec when userspace control the DPAM pin.
+---
+ sound/soc/mediatek/mt8186/mt8186-mt6366.c | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/sound/soc/mediatek/mt8186/mt8186-mt6366.c b/sound/soc/mediatek/mt8186/mt8186-mt6366.c
+index b68f474b63f4..320568a78673 100644
+--- a/sound/soc/mediatek/mt8186/mt8186-mt6366.c
++++ b/sound/soc/mediatek/mt8186/mt8186-mt6366.c
+@@ -1032,7 +1032,7 @@ mt8186_mt6366_rt1019_rt5682s_widgets[] = {
+ 	SND_SOC_DAPM_SPK("Speakers", NULL),
+ 	SND_SOC_DAPM_HP("Headphone", NULL),
+ 	SND_SOC_DAPM_MIC("Headset Mic", NULL),
+-	SND_SOC_DAPM_OUTPUT("HDMI1"),
++	SND_SOC_DAPM_LINE("HDMI1", NULL),
+ 	SND_SOC_DAPM_MIXER(SOF_DMA_DL1, SND_SOC_NOPM, 0, 0, NULL, 0),
+ 	SND_SOC_DAPM_MIXER(SOF_DMA_DL2, SND_SOC_NOPM, 0, 0, NULL, 0),
+ 	SND_SOC_DAPM_MIXER(SOF_DMA_UL1, SND_SOC_NOPM, 0, 0, NULL, 0),

@@ -1,0 +1,30 @@
+#!/bin/sh
+# zynthian's first run for the user: the configuration and data directories, as zynthian-ui's
+# launcher (desktop/zynthian_desktop.sh) creates them when ~/.config/zynthian/zynthian_envars.sh is
+# missing (desktop/setup_desktop.sh dirs: zynthian_envars.sh, wiring-profiles, the MIDI profile,
+# jalv/, ...). Run before everything that reads them: by the kiosk sessions (zynthian-session.sh,
+# before the engine rescan, which writes jalv/plugin_info_cache.json) and by the user service
+# zynthian-firstrun.service, which zynthian-webconf.service waits for (its drop-in): at boot webconf
+# would otherwise start before the session's launcher made them and fail once
+# (~/.config/zynthian/wiring-profiles/v5). Idempotent; one at a time (a lock), the other waits.
+set -u
+
+cfg=${ZYNTHIAN_CONFIG_DIR:-${XDG_CONFIG_HOME:-$HOME/.config}/zynthian}
+ui_dir=${ZYNTHIAN_UI_DIR:-/usr/share/zynthian/zynthian-ui}
+
+# zynthian-ui with its own first-run entry point (desktop/zynthian_firstrun.sh, behind
+# `zynthian --setup-dirs`: lock, setup_desktop.sh dirs, jalv/ and plugins/lv2-widgets): use it;
+# the code below is for zynthian-ui packages without it
+if [ -x "$ui_dir/desktop/zynthian_firstrun.sh" ]; then
+	exec "$ui_dir/desktop/zynthian_firstrun.sh"
+fi
+
+mkdir -p "$cfg" || exit 1
+if command -v flock >/dev/null 2>&1 && exec 9>>"$cfg/.nura-firstrun.lock"; then
+	flock -w 120 9 || echo "zynthian-firstrun: lock not free after 120 s, going on" >&2
+fi
+if [ ! -f "$cfg/zynthian_envars.sh" ] || [ ! -d "$cfg/wiring-profiles" ]; then
+	"$ui_dir/desktop/setup_desktop.sh" dirs || exit 1
+fi
+# Older zynthian-ui setups had no jalv/ (the plugin info and presets caches)
+mkdir -p "$cfg/jalv"

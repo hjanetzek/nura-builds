@@ -1,8 +1,8 @@
-From 731d867b78f8effccaf904e659fdcbe09c5412b8 Mon Sep 17 00:00:00 2001
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Hannes Janetzek <hannes.janetzek@gmail.com>
 Date: Sun, 29 Nov 2026 22:56:23 +0100
-Subject: [PATCH 18/47] clk: samsung: exynos3250: Exynos 3470 CPU clock (APLL
- and divider tables)
+Subject: [PATCH] clk: samsung: exynos3250: Exynos 3470 CPU clock (APLL and
+ divider tables)
 
 The 3470 variant gets downstream's rev 2.x tables (exynos3470-cpufreq.c):
 APLL settings for 400-1400 MHz (the 3250's table lacks 1300/1400 MHz)
@@ -17,7 +17,7 @@ Claude-Session: https://claude.ai/code/session_01FXkgPtVwnAb7GhgWvGh7Jb
  1 file changed, 43 insertions(+), 1 deletion(-)
 
 diff --git a/drivers/clk/samsung/clk-exynos3250.c b/drivers/clk/samsung/clk-exynos3250.c
-index d5e418ba2851..c6fc39f3f67d 100644
+index d5e418ba2..c6fc39f3f 100644
 --- a/drivers/clk/samsung/clk-exynos3250.c
 +++ b/drivers/clk/samsung/clk-exynos3250.c
 @@ -770,6 +770,30 @@ static const struct exynos_cpuclk_cfg_data e3250_armclk_d[] __initconst = {
@@ -87,6 +87,3 @@ index d5e418ba2851..c6fc39f3f67d 100644
  	samsung_cmu_register_one(np, &info);
  }
  CLK_OF_DECLARE(exynos3470_cmu, "samsung,exynos3470-cmu", exynos3470_cmu_init);
--- 
-2.56.1
-

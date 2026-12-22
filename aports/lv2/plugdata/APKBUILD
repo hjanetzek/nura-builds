@@ -11,7 +11,7 @@
 # libxi-dev, libxcomposite-dev: its JUCE fork includes XInput2.h and Xcomposite.h.
 pkgname=plugdata
 pkgver=0.9.4_git20261103
-pkgrel=0
+pkgrel=1
 _commit=9ec3ae04669246879c487a9472962c48314a8138
 _libraries_juce=650c8d9470161f80e22b59c6faebea21e153545d
 _libraries_pure_data=3d433567e787a0b78b91684462ba37c8ead76fcd
@@ -152,8 +152,17 @@ build() {
 
 package() {
 	# outputs in Plugins/ (Standalone/plugdata, LV2/*.lv2). The standalone program unpacks its
-	# resources (abstractions, help, fonts) into the user's ~/Documents/plugdata on the first start.
-	install -Dm755 Plugins/Standalone/plugdata "$pkgdir"/usr/bin/plugdata
+	# resources (abstractions, help, fonts) into the user's ~/Documents/plugdata on the first start,
+	# from plugdata-resources.bin, which it looks for next to its executable (package_resources.py's
+	# getResourceFile(); without it: JUCE assertions in BinaryData.h, then SIGSEGV at once). So the
+	# program and its resources live in /usr/lib/plugdata, and /usr/bin/plugdata starts it (a script,
+	# not a symlink: JUCE's executable path could be the link's).
+	install -Dm755 Plugins/Standalone/plugdata "$pkgdir"/usr/lib/plugdata/plugdata
+	install -Dm644 Plugins/LV2/plugdata.lv2/plugdata-resources.bin \
+		"$pkgdir"/usr/lib/plugdata/plugdata-resources.bin
+	install -d "$pkgdir"/usr/bin
+	printf '#!/bin/sh\nexec /usr/lib/plugdata/plugdata "$@"\n' > "$pkgdir"/usr/bin/plugdata
+	chmod 755 "$pkgdir"/usr/bin/plugdata
 	mkdir -p "$pkgdir"/usr/lib/lv2
 	cp -r Plugins/LV2/plugdata.lv2 Plugins/LV2/plugdata-fx.lv2 "$pkgdir"/usr/lib/lv2/
 	[ -f "$pkgdir"/usr/lib/lv2/plugdata.lv2/manifest.ttl ] || die "plugdata.lv2: no manifest.ttl"

@@ -1,0 +1,9 @@
+#!/usr/sbin/nft -f
+# A NetJACK2 slave on a direct Ethernet cable to the N2 (e.g. the Lenovo Duet, USB Ethernet adapter,
+# interface enu*): UDP from the master (172.16.46.1, or its link-local IPv4 address). Wired only (docs/odroid-n2-netjack2.md).
+# Undo: remove this file from /etc/nftables.d and reload nftables.
+table inet filter {
+	chain input {
+		iifname "enu*" ip saddr { 169.254.0.0/16, 172.16.46.0/24 } meta l4proto udp accept comment "NetJACK2 from the N2 on the wired link (nura box)"
+	}
+}

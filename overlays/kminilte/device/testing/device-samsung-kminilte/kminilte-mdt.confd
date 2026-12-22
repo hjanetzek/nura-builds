@@ -5,8 +5,9 @@
 # limits (/etc/security/limits.d/95-kminilte-audio-rt.conf) give a login
 rc_ulimit="-r 95 -l unlimited"
 # settings read by the launcher (see /usr/bin/kminilte-mdt)
-# the options (default "--audio --rotate $MDT_ROTATE"; "--headless --audio": no display)
-#export MDT_ARGS="--audio --rotate 90"
+# the options (default "--audio --display drm --rotate $MDT_ROTATE": MDT's DRM backend; an MDT
+# without --display: "--audio --rotate $MDT_ROTATE" on SDL kmsdrm; "--headless --audio": no display)
+#export MDT_ARGS="--audio --display drm --rotate 90"
 # the panel rotation of MDT's landscape UI (90: as tested; 270, 0, 180)
 #export MDT_ROTATE=90
 # the period/quantum in frames (default 128 = 2.7 ms, MDT's audio block; multiples of 128 fit it

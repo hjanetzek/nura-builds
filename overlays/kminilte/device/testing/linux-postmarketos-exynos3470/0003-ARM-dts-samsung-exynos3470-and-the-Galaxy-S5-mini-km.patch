@@ -1,7 +1,7 @@
-From 1f2515d10c932f5d6a9fd34ae3f77ef6eedc5274 Mon Sep 17 00:00:00 2001
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Hannes Janetzek <hannes.janetzek@gmail.com>
 Date: Sun, 29 Nov 2026 15:38:49 +0100
-Subject: [PATCH 03/47] ARM: dts: samsung: exynos3470 and the Galaxy S5 mini
+Subject: [PATCH] ARM: dts: samsung: exynos3470 and the Galaxy S5 mini
  (kminilte), minimal for bring-up
 
 Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
@@ -14,7 +14,7 @@ Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
  create mode 100644 arch/arm/boot/dts/samsung/exynos3470.dtsi
 
 diff --git a/arch/arm/boot/dts/samsung/Makefile b/arch/arm/boot/dts/samsung/Makefile
-index e0143ee8c82d..da0d73fd6eff 100644
+index e0143ee8c..da0d73fd6 100644
 --- a/arch/arm/boot/dts/samsung/Makefile
 +++ b/arch/arm/boot/dts/samsung/Makefile
 @@ -2,7 +2,8 @@
@@ -29,7 +29,7 @@ index e0143ee8c82d..da0d73fd6eff 100644
  	exynos4210-origen.dtb \
 diff --git a/arch/arm/boot/dts/samsung/exynos3470-kminilte.dts b/arch/arm/boot/dts/samsung/exynos3470-kminilte.dts
 new file mode 100644
-index 000000000000..b7c5df048409
+index 000000000..b7c5df048
 --- /dev/null
 +++ b/arch/arm/boot/dts/samsung/exynos3470-kminilte.dts
 @@ -0,0 +1,58 @@
@@ -93,7 +93,7 @@ index 000000000000..b7c5df048409
 +};
 diff --git a/arch/arm/boot/dts/samsung/exynos3470.dtsi b/arch/arm/boot/dts/samsung/exynos3470.dtsi
 new file mode 100644
-index 000000000000..641404046b58
+index 000000000..641404046
 --- /dev/null
 +++ b/arch/arm/boot/dts/samsung/exynos3470.dtsi
 @@ -0,0 +1,111 @@
@@ -208,6 +208,3 @@ index 000000000000..641404046b58
 +		};
 +	};
 +};
--- 
-2.56.1
-

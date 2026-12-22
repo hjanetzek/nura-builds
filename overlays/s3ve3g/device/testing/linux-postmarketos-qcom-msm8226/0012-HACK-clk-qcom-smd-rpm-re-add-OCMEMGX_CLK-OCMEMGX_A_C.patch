@@ -1,0 +1,29 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Luca Weiss <luca@z3ntu.xyz>
+Date: Sun, 26 Nov 2023 21:55:07 +0100
+Subject: [PATCH] HACK clk: qcom: smd-rpm: re-add OCMEMGX_CLK & OCMEMGX_A_CLK
+
+OCMEM needs the RPM_SMD_OCMEMGX_CLK clock, so this is wrong - for now at
+least. Konrad says a solution is on the way...
+
+Partially reverting commit d6edc31f3a68d8d0636e0cfcd9eced7460ad32f4.
+
+Signed-off-by: Luca Weiss <luca@z3ntu.xyz>
+(cherry picked from commit 988dd33eb76810adf8cd4b7b39deae8c1ec92142)
+---
+ drivers/clk/qcom/clk-smd-rpm.c | 2 ++
+ 1 file changed, 2 insertions(+)
+
+diff --git a/drivers/clk/qcom/clk-smd-rpm.c b/drivers/clk/qcom/clk-smd-rpm.c
+index 487d715ed..bb38ce4a2 100644
+--- a/drivers/clk/qcom/clk-smd-rpm.c
++++ b/drivers/clk/qcom/clk-smd-rpm.c
+@@ -747,6 +747,8 @@ static struct clk_smd_rpm *msm8974_clks[] = {
+ 	[RPM_SMD_MMSSNOC_AHB_A_CLK]	= &clk_smd_rpm_bus_3_mmssnoc_ahb_a_clk,
+ 	[RPM_SMD_GFX3D_CLK_SRC]		= &clk_smd_rpm_gfx3d_clk_src,
+ 	[RPM_SMD_GFX3D_A_CLK_SRC]	= &clk_smd_rpm_gfx3d_a_clk_src,
++	[RPM_SMD_OCMEMGX_CLK]		= &clk_smd_rpm_ocmemgx_clk,
++	[RPM_SMD_OCMEMGX_A_CLK]		= &clk_smd_rpm_ocmemgx_a_clk,
+ 	[RPM_SMD_QDSS_CLK]		= &clk_smd_rpm_qdss_clk,
+ 	[RPM_SMD_QDSS_A_CLK]		= &clk_smd_rpm_qdss_a_clk,
+ 	[RPM_SMD_CXO_D0]		= &clk_smd_rpm_cxo_d0,

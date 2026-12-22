@@ -5,7 +5,18 @@ DSI), MMS144 touch, SM5502 USB switch (MUIC). Branch `galaxy-s3-neo`: target `ta
 workflow `galaxy-s3-neo.yml` (pushes to `galaxy-s3-neo*`), the kernel and the device package only;
 images are built locally. zynthian's armv7 packages: branch `zynthian-arm7` (see the README).
 
+I/O beyond the stock features (microSD/SDIO, the second SIM's pads, audio outputs, test points): [samsung-s3ve3g-io.md](samsung-s3ve3g-io.md).
+
 ## Kernel and device package
+
+Since 7.3.6-r102 (2026-12-09) the kernel's series lives on the kernel fork: branch
+`linux-samsung-s3ve3g-7.3.6` of <https://github.com/hjanetzek/linux> (draft PR #3 as the reading
+view; local worktree `~/bastel/github/linux-s3ve3g`, branch `s3ve3g-7.3.6`), config
+`arch/arm/configs/s3ve3g_defconfig` in it. Changes: commit there, `tools/kernel-fork-push.sh
+linux-samsung-s3ve3g-7.3.6 s3ve3g-7.3.6`; the fork's CI builds the kernel (zImage, QCDT dt.img) and
+has nura-builds put the series into the recipe on main and build the packages (galaxy-s3-neo.yml,
+artifact new-s3ve3g-armv7). See docs/kernel-fork.md. The history below describes how the series
+came about (its patch numbers are those of the recipe before r102).
 
 pmaports' `device-samsung-s3ve3g` is archived: the downstream kernel 3.4 (LineageOS), which can't run
 systemd and has framebuffer graphics only, and no binary packages. The mainline kernel
@@ -39,8 +50,8 @@ but with the serial port only. Both are overlays here (`overlays/s3ve3g`, copied
   small"), so `deviceinfo_create_initfs_extra` (filesystem tools, udev, the FDE unlocker in
   initramfs-extra on the rootfs' boot partition) and `lzma` compression.
 
-Each run uploads the `.apk` files (artifact `apks-s3ve3g-kernel`) and the package repository for a
-local image (`packages-s3ve3g-kernel`, `packages.tar`).
+Each run (`.github/workflows/galaxy-s3-neo.yml`, build-target.yml on top of the published armv7
+repository) uploads the new `.apk` files with their index (artifact `new-s3ve3g-armv7`, kept 3 days).
 
 Status 2026-11-12: flashing works (heimdall, BOOT and USERDATA). With an appended device tree the
 bootloader went back to download mode; with QCDT it starts the kernel ("KERNEL IS NOT SEANDROID
@@ -257,20 +268,19 @@ pmbootstrap -c $C install --sdcard=/dev/sdX     # the rootfs on an SD card
 pmbootstrap -c $C flasher flash_kernel          # boot image to BOOT, phone in download mode
 ```
 
-Instead of the kernel build: the CI's packages (artifact `apks-s3ve3g-kernel`, signed with the CI
+Instead of the kernel build: the CI's packages (artifact `new-s3ve3g-armv7`, signed with the CI
 key) into pmbootstrap's local repository:
 
 ```sh
-gh run download <run id> -n apks-s3ve3g-kernel -D /tmp/s3ve3g
+gh run download <run id> -n new-s3ve3g-armv7 -D /tmp/s3ve3g
 W=$(pmbootstrap -c $C config work)
 sudo cp keys/nura-builds-ci.rsa.pub "$W/config_apk_keys/"
-sudo cp /tmp/s3ve3g/packages/edge/armv7/*.apk "$W/packages/edge/armv7/"
+sudo cp /tmp/s3ve3g/*.apk "$W/packages/edge/armv7/"
 pmbootstrap -c $C index
 ```
 
 With this repository's scripts (CI's way, its own work dir, UI `none`): `TARGET=s3ve3g
-NURA_ARCH=armv7 scripts/setup.sh` (with `packages-s3ve3g-kernel` in `$NURA_OUT`, or
-`scripts/build.sh kernel`), then `scripts/image.sh samsung-s3ve3g`: `$NURA_OUT/s3ve3g-samsung-s3ve3g.img.zst`
+NURA_ARCH=armv7 scripts/setup.sh`, `scripts/build.sh kernel`, then `scripts/image.sh samsung-s3ve3g`: `$NURA_OUT/s3ve3g-samsung-s3ve3g.img.zst`
 and `-boot.img.zst`. setup.sh copies the overlays into the pmaports checkout it uses (CI's way).
 
 ## The command line limit
@@ -541,25 +551,30 @@ compare its mtime with the boot time.
 
 ## Network over USB (2026-11-12)
 
+Since device r20 (2026-12-09) the S III Neo has its own USB /24: the phone 172.16.43.1, the host
+172.16.43.2 (`/etc/unudhcpd.conf` for the initramfs, `/etc/conf.d/unudhcpd.usb0` after it; one /24
+per phone so several can be on one host), and a fixed MAC on the host's side
+(`deviceinfo_usb_network_host_addr`: the host's altname `enx0253334e4501`).
+
 > **The way to go for installing packages on the phone: the NAT route through the host over USB.**
 > The phone's Wi-Fi is too slow for big packages (105-550 KiB/s; zynthian-data is ~330 MB), USB
 > carries ~7 MB/s. The host side is set up once (below) and stays; per session only:
-> 1. Check the phone's USB interface name on the host (`ip -br addr | grep 172.16.42`): it changes
+> 1. Check the phone's USB interface name on the host (`ip -br addr | grep 172.16.43`): it changes
 >    with the USB port. If it differs from the one in the ufw route rule, add it (the only step
 >    that needs root; takes effect at once):
 >    `sudo ufw route allow in on <usb interface> out on enp67s0`
 >    (2026-11-17: `enp34s0f3u1u1u3`; before: `enp34s0f3u1u3u2`).
-> 2. On the phone: `sudo ip route replace default via 172.16.42.2 dev usb0 metric 100 mtu 1480 advmss 1440`
+> 2. On the phone: `sudo ip route replace default via 172.16.43.2 dev usb0 metric 100 mtu 1480 advmss 1440`
 >    and `sudo sysctl -q net.ipv6.conf.wlan0.disable_ipv6=1`.
 > 3. Test TCP, not ping: `nc -zv -w 5 185.199.108.133 443` (GitHub's download host) must say "open".
 > 4. `sudo apk add -u ...` / `apk upgrade` as usual. Afterwards (or after a reboot it's gone anyway):
->    `sudo ip route del default via 172.16.42.2 dev usb0`, IPv6 on wlan0 back with `=0`.
+>    `sudo ip route del default via 172.16.43.2 dev usb0`, IPv6 on wlan0 back with `=0`.
 >
 > Symptom of a stale interface name: the route is set, but every TCP connection times out (ufw
 > silently drops the forwarded packets). The HTTP proxy further down is only a fallback without
 > root on the host.
 
-The phone's Wi-Fi gives about 550 KiB/s; the USB network (172.16.42.1 phone, 172.16.42.2 host)
+The phone's Wi-Fi gives about 550 KiB/s; the USB network (172.16.43.1 phone, 172.16.43.2 host)
 carries about 7 MB/s (an ssh transfer, and a mirror download through the host). For installing
 packages the phone can use the host's internet connection:
 
@@ -568,14 +583,16 @@ packages the phone can use the host's internet connection:
   stalls (ping still works) - apk then hangs with "Socket not connected". Wi-Fi is the fallback.
 - **Host (needs root), with ufw:** `net/ipv4/ip_forward=1` in `/etc/ufw/sysctl.conf`; at the top of
   `/etc/ufw/before.rules` a NAT table
-  `*nat` / `:POSTROUTING ACCEPT [0:0]` / `-A POSTROUTING -s 172.16.42.0/24 -o <uplink> -j MASQUERADE` / `COMMIT`;
+  `*nat` / `:POSTROUTING ACCEPT [0:0]` / `-A POSTROUTING -s 172.16.40.0/21 -o <uplink> -j MASQUERADE` / `COMMIT`
+  (172.16.40.0/21 covers every phone's own /24: .42 pmOS' default, .43 S III Neo, .44 S5 mini, .45
+  Redmi Note 2; before 2026-12-09 the rule had 172.16.42.0/24);
   `sudo ufw route allow in on <usb interface> out on <uplink>`; `sudo ufw reload`.
   - Use the interface's real name (here `enp34s0f3u1u3u2`), not its altname (`enx…`, from the
     phone's fixed USB MAC): iptables matches real names only, a rule with the altname silently never
     matches. The real name depends on the USB port.
   - ufw forwards ICMP by itself (before.rules): a working ping proves nothing about the route rule;
     test TCP (`nc -zv <ip> 443`).
-- **Phone (runtime, lost on reboot):** `ip route replace default via 172.16.42.2 dev usb0 metric 100`
+- **Phone (runtime, lost on reboot):** `ip route replace default via 172.16.43.2 dev usb0 metric 100`
   (below Wi-Fi's 600, which stays as fallback). Here the path behind the host takes at most 1480-byte
   packets (`ping -s 1452` passes, 1472 doesn't) and no "fragmentation needed" comes back through the
   NAT, so also `mtu 1480 advmss 1440` on that route.
@@ -588,7 +605,7 @@ packages the phone can use the host's internet connection:
   nanoseconds, use `/proc/uptime`; throughput of an interface from `/proc/net/dev` over a few
   seconds (no iftop needed).
 - **Fallback only, without root on the host:** `tools/s3ve3g-debug/http-proxy.py` (as committed it binds
-  127.0.0.1 from the abandoned tunnel attempt; change the bind address to 172.16.42.2) and
+  127.0.0.1 from the abandoned tunnel attempt; change the bind address to 172.16.43.2) and
   `http_proxy=` for apk (passed through `sudo env`, `sudo -E` drops it); `ssh -R` doesn't work, the
   phone's sshd has `AllowTcpForwarding no`. The host's firewall must allow the port from the USB
   interface.
@@ -669,7 +686,7 @@ with heimdall (or Odin).
   The official TWRP (3.3.1-1-s3ve3g, https://twrp.me/samsung/samsunggalaxys3neo.html) has neither:
   its prebuilt 3.4 kernel lacks the ram_console and /dev/mem. Hence a repacked TWRP: CI's
   `recovery` stage builds pmaports' archived downstream kernel (`linux-samsung-s3ve3g`, overlay
-  with `CONFIG_DEVMEM=y`; artifact `apks-s3ve3g-recovery`), and
+  with `CONFIG_DEVMEM=y`; in the artifact `new-s3ve3g-armv7`), and
   `tools/s3ve3g-twrp-repack.py twrp-3.3.1-1-s3ve3g.img linux-samsung-s3ve3g-*.apk twrp-ramconsole.img`
   puts its kernel and dt.img into TWRP (ramdisk and command line kept); `heimdall flash
   --RECOVERY twrp-ramconsole.img`. After a reset (no battery pull): Volume Up + Home + Power,
@@ -681,7 +698,7 @@ with heimdall (or Odin).
   kernel gets it (`/proc/iomem`): 0-0x083fffff, 0x0c400000-0x0cafffff, 0x0f600000-0x0f9fffff,
   0x0ff00000-0x0fffffff, 0x10600000-0x5f2fffff.
 
-- USB networking (the initramfs and the system): 172.16.42.1, `ssh user@172.16.42.1`, if the
+- USB networking (the initramfs and the system): 172.16.43.1 (172.16.42.1 before device r20), `ssh user@172.16.43.1`, if the
   SM5502 detects the PC (else the USB controller stays without a role).
 - Serial console: `blsp1_uart3` at 115200 (`console=ttyMSM0`). Samsung routes it to the micro-USB
   port through the MUIC with a 619 kΩ resistor between ID and ground (a "JIG UART" cable: D+/D- as

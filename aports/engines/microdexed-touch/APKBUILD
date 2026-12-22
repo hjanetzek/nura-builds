@@ -18,23 +18,21 @@
 # then the checksums (abuild checksum, or sha512sum of the downloaded archives).
 pkgname=microdexed-touch
 pkgver=2.0.13_git20261127
-pkgrel=120
-_mdt=44e7e918affed4d9860fd5e9c7292d8c289c5838
+pkgrel=122
+_mdt=ec1b3321367a1545ab59f184d616af4476b1a020
 _teensy=91a56c232cdf56f5b16163d31de7dd69655d95e5
 _amidi=2d64cc3c2ff85bbee654a7054e36c59694d8d8e4
-_circle=f08797061c4b094a164218a5875a0539b06a0983
 pkgdesc="MicroDexed-touch: FM, sample, drum and analog synthesizer with sequencer (Linux build)"
 url="https://codeberg.org/hjanetzek/MicroDexed-touch"
 arch="all"
 license="GPL-3.0-or-later"
-depends="dosfstools mtools"
-makedepends="cmake samurai python3 ctags sdl2-dev alsa-lib-dev jack-dev zlib-dev linux-headers sox"
+depends="mtools"
+makedepends="cmake samurai python3 ctags sdl2-dev alsa-lib-dev jack-dev libdrm-dev zlib-dev linux-headers sox"
 install="$pkgname.post-install"
 subpackages="$pkgname-dbg"	# debug info for backtraces (abuild splits it off)
 source="mdt-$_mdt.tar.gz::https://github.com/hjanetzek/mdt/archive/$_mdt.tar.gz
 	teensy-audio-$_teensy.tar.gz::https://github.com/hjanetzek/teensy-audio/archive/$_teensy.tar.gz
 	arduino_midi_library-$_amidi.tar.gz::https://github.com/FortySevenEffects/arduino_midi_library/archive/$_amidi.tar.gz
-	circle-$_circle.tar.gz::https://github.com/hjanetzek/circle/archive/$_circle.tar.gz
 	"
 # GitHub's archives unpack to <repo>-<commit>
 builddir="$srcdir/mdt-$_mdt"
@@ -44,13 +42,11 @@ prepare() {
 	default_prepare
 	# the submodules where mdt has them (its archive has them as empty directories)
 	local d
-	for d in teensy-audio arduino_midi_library circle-stdlib; do
+	for d in teensy-audio arduino_midi_library; do
 		rm -rf "$builddir/$d"
 	done
 	mv "$srcdir"/teensy-audio-$_teensy "$builddir"/teensy-audio
 	mv "$srcdir"/arduino_midi_library-$_amidi "$builddir"/arduino_midi_library
-	mkdir -p "$builddir"/circle-stdlib/libs
-	mv "$srcdir"/circle-$_circle "$builddir"/circle-stdlib/libs/circle
 }
 
 build() {
@@ -60,8 +56,13 @@ build() {
 	export CFLAGS="$CFLAGS -O3 -g" CXXFLAGS="$CXXFLAGS -O3 -g"
 	# the sample rate: the port's (port/sample-rate.mk, 48 kHz)
 	cmake -S port/host -B build -G Ninja \
-		-DCMAKE_BUILD_TYPE=None
+		-DCMAKE_BUILD_TYPE=None -DMDT_BAZZ_DIR=
 	cmake --build build
+	# never with Bazz (non-commercial code, private builds only: port/PLUGIN_PLAN_BAZZ.md)
+	if grep -q -a 'LicenseRef-LXR02''-Open' build/mdt; then
+		echo "build/mdt contains Bazz: not for packaging" >&2
+		return 1
+	fi
 	# the SD card content at the build's rate (MDT plays any WAV file at
 	# its rate): resampled with sox (port/tools/sdcontent.py)
 	local rate=$(sed -n 's/^MDT_SAMPLE_RATE:STRING=//p' build/CMakeCache.txt)
@@ -82,8 +83,7 @@ package() {
 	find "$pkgdir"/usr/share/$pkgname/SD -type f -exec chmod 644 {} +
 }
 sha512sums="
-2539312c478d8eea40b642e85543726fe38f0b034e401af8e064a76611e9606a89179c87b8447d9bdbc09e036bfa84cc5af5c32c48c5adecacfbab6c7cfa74c5  mdt-44e7e918affed4d9860fd5e9c7292d8c289c5838.tar.gz
+cc60d280c93b4238622c5496c9ce35f96982b416dbf9ecf930a0e2cc93a772050018741d7000f8a6105827a8648e6cda80c7e6dec3d1cf553bfed2c012ae1d42  mdt-ec1b3321367a1545ab59f184d616af4476b1a020.tar.gz
 4e2d196fdd9b821866347966b58d87331a98506e45b8a67a8ef8b294afb27049f12ac4112c16e831df1522105f957fbdcf600d9a9fa3a60b033bce041d053306  teensy-audio-91a56c232cdf56f5b16163d31de7dd69655d95e5.tar.gz
 b5efcbd98d2684478336989764d192c1adb27b2e4f156f228bfd9ecc06afed7045323999396fb4a813193f0020bbaaddf6f44915d208459e07bf50585970af1b  arduino_midi_library-2d64cc3c2ff85bbee654a7054e36c59694d8d8e4.tar.gz
-a0a1e808e8373e3aff6abd476505b255d7d9b2e5c8726545e154cd2afb28559359d79f4581dc0f01f22e88341988a4fe1e4c21afea4535f30dba53209ed27a17  circle-f08797061c4b094a164218a5875a0539b06a0983.tar.gz
 "

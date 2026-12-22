@@ -1,7 +1,7 @@
-From 8f5afa2a8beb7e26f7263163403a5619a570eead Mon Sep 17 00:00:00 2001
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
 From: Hannes Janetzek <hannes.janetzek@gmail.com>
 Date: Mon, 30 Nov 2026 00:46:54 +0100
-Subject: [PATCH 29/47] pinctrl: samsung: exynos3470: the audio block's gpz
+Subject: [PATCH] pinctrl: samsung: exynos3470: the audio block's gpz
  (pin-controller 2)
 
 The 3470 has the 4x12's audio pin block (downstream: EXYNOS4_PA_GPIO3,
@@ -15,7 +15,7 @@ Claude-Session: https://claude.ai/code/session_01FXkgPtVwnAb7GhgWvGh7Jb
  1 file changed, 9 insertions(+)
 
 diff --git a/drivers/pinctrl/samsung/pinctrl-exynos-arm.c b/drivers/pinctrl/samsung/pinctrl-exynos-arm.c
-index 478b49317835..6843f3f7ce3d 100644
+index 478b49317..6843f3f7c 100644
 --- a/drivers/pinctrl/samsung/pinctrl-exynos-arm.c
 +++ b/drivers/pinctrl/samsung/pinctrl-exynos-arm.c
 @@ -293,6 +293,11 @@ static const struct samsung_pin_bank_data exynos3470_pin_banks1[] __initconst =
@@ -41,6 +41,3 @@ index 478b49317835..6843f3f7ce3d 100644
  	},
  };
  
--- 
-2.56.1
-

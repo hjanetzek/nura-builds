@@ -8,14 +8,34 @@
 # packages from different runs then don't trust each other, and the package cache is useless.
 . "$(dirname "$0")/common.sh"
 
-# pmbootstrap (the version the local builds use)
+# pmbootstrap (the version the local builds use): from postmarketOS' GitLab; when that fails (it was
+# down for hours on 2026-12-18: every build failed here), the same version's wheel from this
+# repository's release "pmbootstrap", checked against its SHA-256 (tools/pmbootstrap-wheel.sh makes
+# and uploads it for a new version and prints these lines)
+PMB_VERSION=3.12.1
+PMB_WHEEL_SHA256=b1aa249ac2f2d88c78e5c0584e50708af0566e56d26e77819d218f78f4509c56
 if ! command -v pmbootstrap >/dev/null; then
-	pip install --user --break-system-packages "git+https://gitlab.postmarketos.org/postmarketOS/pmbootstrap.git@3.12.1"
+	if ! pip install --user --break-system-packages \
+		"git+https://gitlab.postmarketos.org/postmarketOS/pmbootstrap.git@$PMB_VERSION"; then
+		echo "setup.sh: pmbootstrap from GitLab failed, using the wheel from the release pmbootstrap" >&2
+		wheel_dir=$(mktemp -d)
+		wheel="$wheel_dir/pmbootstrap-$PMB_VERSION-py3-none-any.whl"
+		curl -fsSL --retry 3 -o "$wheel" \
+			"https://github.com/hjanetzek/nura-builds/releases/download/pmbootstrap/${wheel##*/}"
+		echo "$PMB_WHEEL_SHA256  $wheel" | sha256sum -c -
+		pip install --user --break-system-packages "$wheel"
+		rm -rf "$wheel_dir"
+	fi
 	export PATH="$HOME/.local/bin:$PATH"
 fi
 
-# Source repositories
-mkdir -p "$NURA_SRC"
+# Source repositories; what was checked out in $NURA_OUT/sources.txt ("name url ref commit", for the
+# release manifest: collect-new.sh puts it into the build's artifact, docs/release-manifest.md)
+mkdir -p "$NURA_SRC" "$NURA_OUT"
+: > "$NURA_OUT/sources.txt"
+# scripts/src-skip.sh decides anew after fetch-released.sh (an earlier run's list would leave out
+# builds of these checkouts)
+rm -f "$NURA_OUT/src-skip.txt"
 echo "$REPOS" | while read -r name url branch recipes; do
 	[ -n "$name" ] || continue
 	var=$(echo "$name" | tr 'a-z-' 'A-Z_')_REF
@@ -39,6 +59,7 @@ echo "$REPOS" | while read -r name url branch recipes; do
 		git clone -q --depth 1 --branch "$ref" "$url" "$NURA_SRC/$name"
 	fi
 	echo "$name: $(git -C "$NURA_SRC/$name" log -1 --format='%h %s')"
+	echo "$name $url $ref $(git -C "$NURA_SRC/$name" rev-parse HEAD)" >> "$NURA_OUT/sources.txt"
 done
 
 # Recipes of other repositories that don't list the architecture yet (ADD_ARCH_<arch> in the
@@ -117,10 +138,15 @@ fi
 
 # CI: pmaports from the Actions cache, brought up to date with origin and without the changes of
 # the run that saved it (pinned recipes, overlays, recipe links); pmbootstrap init clones it
-# otherwise. Not locally: there it is the user's own checkout.
+# otherwise. Not locally: there it is the user's own checkout. GitLab down (2026-12-18): the cached
+# checkout as it is (its main, a warning in the run), so builds go on with a slightly older pmaports.
 if [ -n "${GITHUB_ACTIONS:-}" ] && [ -d "$PMAPORTS/.git" ]; then
-	git -C "$PMAPORTS" fetch -q origin main
-	git -C "$PMAPORTS" checkout -q -B main FETCH_HEAD
+	if git -C "$PMAPORTS" fetch -q origin main; then
+		git -C "$PMAPORTS" checkout -q -B main FETCH_HEAD
+	else
+		echo "::warning::pmaports: fetching from GitLab failed, building with the cached checkout"
+		git -C "$PMAPORTS" checkout -q -f main 2>/dev/null || git -C "$PMAPORTS" checkout -q -f -B main
+	fi
 	git -C "$PMAPORTS" reset -q --hard
 	git -C "$PMAPORTS" clean -qfd
 	echo "pmaports: $(git -C "$PMAPORTS" log -1 --format='%h %cs %s')"
