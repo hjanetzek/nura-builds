@@ -26,6 +26,10 @@ license="GPL-3.0-or-later"
 # linux-headers: linux/input.h (evdev). qt6-qtdeclarative: the QML (QtQuick, QtQuick.Controls); alsa-lib: loaded through ctypes
 depends="python3 py3-pyside6 qt6-qtdeclarative alsa-lib"
 makedepends="meson jack-dev linux-headers py3-gpep517 py3-setuptools py3-wheel py3-installer"
+# check(): the GUI tests need PySide6 and the QML (abuild installs only makedepends and
+# checkdepends, not depends: without them 22 GUI tests skipped themselves and
+# test_sigusr1_without_dump failed with "No module named 'PySide6'", 0.5.0's first builds)
+checkdepends="py3-pyside6 qt6-qtdeclarative"
 subpackages="$pkgname-dev $pkgname-pyc"
 
 build() {
