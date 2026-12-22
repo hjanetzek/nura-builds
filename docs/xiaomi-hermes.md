@@ -80,22 +80,20 @@ and `userdata` only; TWRP stays in `recovery` as the way back. Unbrick: mtkclien
   driver without O_DIRECT (from overlays/kminilte: postmarketOS' `losetup --direct-io=on` on a
   pre-4.4 loop driver) and leeco-x3's ARM64 section-flag patch (its YYLOC patch is in this tree
   already). Builds Image.gz-dtb (DTB "hermes"), which downstreamkernel_package installs as vmlinuz.
-- **linux-postmarketos-mediatek-mt6795** (mainline 7.3.6): kernel.org's tarball plus the bring-up
-  series of the kernel fork, <https://github.com/hjanetzek/linux> branch `linux-xiaomi-hermes-7.3.6`
-  (developed in `~/bastel/github/linux-mt6795`, branch `mt6795-hermes-smp`), as numbered patches;
-  `_fork_branch`/`_fork_commit` in the APKBUILD name the tree. Config: `xiaomi_hermes_defconfig`, in the series
-  (clang, LLVM=1; command line built in with CMDLINE_FORCE). The kernel in the boot image is
-  `hermes-bootshim.sh`'s stub + Image, gzipped, with the DTB appended (/boot/vmlinuz): LK loads
-  it at 0x40080000, the stub moves the Image to a 2 MB aligned address (`bootshim.S`).
-  Kernel update: push the branch to the fork, then
-
-      tools/kernel-fork-patches.py overlays/hermes/device/testing/linux-postmarketos-mediatek-mt6795 \
-          linux-xiaomi-hermes-7.3.6 --ref mt6795-hermes-smp --tree ~/bastel/github/linux-mt6795
-
-  (rewrites the patches, source=, sha512sums, `_fork_commit`; it refuses a tip that isn't on the
-  fork, `--local` for a test build), raise pkgrel and commit. Fork branches carry the kernel
-  release they're based on (`linux-<device>-<version>`): a rebase onto a newer release is a new
-  branch (old ones stay, so older recipes still resolve); set pkgver, run the tool with it.
+- **linux-postmarketos-mediatek-mt6795** (mainline 7.4): kernel.org's tarball plus the bring-up
+  series of the kernel fork, <https://github.com/hjanetzek/linux> branch `linux-xiaomi-hermes-7.4`
+  (developed in `~/bastel/github/linux-mt6795`, branch `mt6795-hermes-7.4`; draft PR #7). Series
+  mode (docs/kernel-fork.md): the patches come from the fork's release asset (`_fork_series`, with
+  its sha512), applied in `prepare()`, not as files here; `_fork_branch`/`_fork_commit` name the
+  tree. Config: `xiaomi_hermes_defconfig`, in the series (clang, LLVM=1; command line built in
+  with CMDLINE_FORCE). The kernel in the boot image is `hermes-bootshim.sh`'s stub + Image,
+  gzipped, with the DTB appended (/boot/vmlinuz): LK loads it at 0x40080000, the stub moves the
+  Image to a 2 MB aligned address (`bootshim.S`).
+  Kernel update: `tools/kernel-fork-push.sh linux-xiaomi-hermes-7.4 mt6795-hermes-7.4`; the fork's
+  CI builds it and commits the recipe update here (kernel-fork.yml). By hand, from the series of
+  an unpushed branch: `tools/kernel-fork-patches.py RECIPE BRANCH --ref ... --tree ... --local`.
+  A rebase onto a newer release is a new fork branch (`linux-<device>-<version>`; old ones stay,
+  so older recipes still resolve).
 - **device-xiaomi-hermes**: the offsets above (base 0x40000000), fastboot, rootfs to `userdata`,
   gzip initramfs (the 3.10 kernel has no zstd), `kernel-cmdline.conf` with bootopt, DHCP on rndis0
   (unudhcpd, as the S5 mini's: the Android gadget's interface is rndis0). Two kernel subpackages,
