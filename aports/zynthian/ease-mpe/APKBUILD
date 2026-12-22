@@ -17,7 +17,7 @@
 # ease-mpe's version (ease_mpe.__version__ = native/meson.build's version). No $source: there is
 # no build without --src.
 pkgname=ease-mpe
-pkgver=0.4.0
+pkgver=0.5.0
 pkgrel=0
 pkgdesc="A touchscreen MPE instrument (isomorphic keygrid), also a library and a QML module for hosts"
 url="https://github.com/hjanetzek/ease-mpe"
