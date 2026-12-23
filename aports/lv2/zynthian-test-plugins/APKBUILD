@@ -7,15 +7,19 @@
 # Add a plugin here when a test performance needs it.
 pkgname=zynthian-test-plugins
 pkgver=1
-pkgrel=1
+pkgrel=2
 pkgdesc="Plugins for zynthian's test and demo performances (test VMs)"
 url="https://github.com/hjanetzek/nura-builds"
-arch="noarch"
+# all (not noarch): clapjack exists only on aarch64 and x86_64 (its CLAP bindings are 64-bit)
+arch="all"
 license="GPL-3.0-or-later"
 depends="
 	amyx-dsp-lv2
 	ams-lv2
 	"
+# scenarios 090/091 (CLAP note ends) need a CLAP host; Surge XT as CLAP has no Alpine package
+# (Arch's zynthian-test-plugins has surge-xt-clap): those scenarios report "didn't run" here
+case "$CARCH" in aarch64 | x86_64) depends="$depends clapjack" ;; esac
 install="$pkgname.post-install"
 options="!check"
 
