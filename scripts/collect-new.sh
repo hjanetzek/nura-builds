@@ -20,6 +20,11 @@ for f in "$dir"/*.apk; do
 	[ -f "$f" ] || continue
 	sum=$(sudo sha256sum "$f" | cut -d' ' -f1)
 	grep -qx "$sum  $(basename "$f")" "$fetched" && continue
+	# dependencies a --src build needed built first, not this target's to publish (build.sh)
+	if grep -qxF "$(basename "$f")" "$NURA_OUT/unpublished.txt" 2>/dev/null; then
+		echo "left out (a dependency built for a --src build, build.sh): $(basename "$f")"
+		continue
+	fi
 	sudo cp "$f" "$dest/"
 	n=$((n + 1))
 done

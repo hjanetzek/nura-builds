@@ -31,7 +31,10 @@ STAGES="testing"
 STAGES_armv7="testing"
 # zyncoder-testing, uniwidgets (from their checkouts) and py3-pillow first: zynthian-ui-testing depends
 # on them (py3-pillow up to date once the pillow set published it; --src doesn't build missing
-# dependencies); aarch64: zyncoder-hw-testing after zyncoder-testing (it depends on it)
+# dependencies itself); aarch64: zyncoder-hw-testing after zyncoder-testing (it depends on it).
+# Other dependencies whose recipe is newer than the published package (a set's recipe pushed, the
+# sets run not published yet, e.g. zynthian-jalv): scripts/build.sh builds them for the --src build
+# and retries it, without publishing them (the sets run does)
 STAGE_testing="--src=@zyncoder zyncoder-testing; --src=@uniwidgets uniwidgets; py3-pillow; --src=@zynthian-ui zynthian-ui-testing"
 STAGE_testing_aarch64="$STAGE_testing; --src=@zyncoder zyncoder-hw-testing"
 SEED_testing="scripts/zynthian-ui-testing.sh"
