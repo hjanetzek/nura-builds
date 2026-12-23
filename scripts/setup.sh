@@ -28,6 +28,35 @@ if ! command -v pmbootstrap >/dev/null; then
 	fi
 	export PATH="$HOME/.local/bin:$PATH"
 fi
+# CI: pmbootstrap 3.12.1's APKINDEX parser rejects a key that appears twice in a block, but apk
+# splits a very long provides list over several p: lines: Alpine edge's armv7 community index has
+# ocaml-compiler-libs with two (2026-12-23: "Key provides specified twice in block", zynthian-testing
+# run 51278131568 on armv7). The list keys (provides, depends) are joined instead, as apk reads
+# them; idempotent. Only in CI: a local pmbootstrap is the user's own install.
+if [ -n "${GITHUB_ACTIONS:-}" ]; then
+	pmb_py=$(head -n 1 "$(command -v pmbootstrap)" | sed 's/^#!//')
+	"$pmb_py" - <<'EOP'
+import pmb.core.apk_package as m
+path = m.__file__
+s = open(path).read()
+old = """            if key in ret:
+                raise RuntimeError(f"Key {key} specified twice in block: {ret}")
+"""
+new = """            if key in ret and key in ("provides", "depends"):
+                ret[key] += " " + line[2:]  # nura-builds: a list split over several lines
+                continue
+            if key in ret:
+                raise RuntimeError(f"Key {key} specified twice in block: {ret}")
+"""
+if new in s:
+    print("pmbootstrap: APKINDEX list keys over several lines: already patched")
+elif old in s:
+    open(path, "w").write(s.replace(old, new))
+    print("pmbootstrap: APKINDEX list keys over several lines: patched", path)
+else:
+    print("pmbootstrap: APKINDEX parser changed, not patched (check whether still needed)")
+EOP
+fi
 
 # Source repositories; what was checked out in $NURA_OUT/sources.txt ("name url ref commit", for the
 # release manifest: collect-new.sh puts it into the build's artifact, docs/release-manifest.md)
