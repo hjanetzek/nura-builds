@@ -38,6 +38,7 @@ options="!check"
 makedepends="
 	gtk+3.0-dev
 	jack-dev
+	libx11-dev
 	lilv-dev
 	lv2-dev
 	meson
@@ -58,6 +59,7 @@ build() {
 		-Dgtk3=enabled \
 		-Dqt5=disabled \
 		-Dqt6=disabled \
+		-Dx11_ui=enabled \
 		-Dman=disabled \
 		-Dman_html=disabled \
 		-Dportaudio=disabled \
