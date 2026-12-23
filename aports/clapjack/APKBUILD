@@ -29,6 +29,9 @@ url="https://github.com/hjanetzek/clapjack"
 arch="aarch64 x86_64"
 license="AGPL-3.0-or-later AND ISC"
 options="!check"
+# libx11: plugin windows (ui show, --gui x11, the default) load libX11 at run time (05e6ff7);
+# clap_gtk disabled: no GTK 3 (meson links libgtk-3 when it finds it)
+depends="libx11"
 makedepends="
 	cargo
 	gcc
@@ -55,6 +58,7 @@ build() {
 	abuild-meson \
 		--wrap-mode=nodownload \
 		-Dclap=enabled \
+		-Dclap_gtk=disabled \
 		-Djack=enabled \
 		-Dgtk3=disabled \
 		-Dqt5=disabled \
