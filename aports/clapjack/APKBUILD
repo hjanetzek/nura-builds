@@ -17,9 +17,9 @@
 # From a local checkout:
 #   pmbootstrap build --src=/path/to/clapjack clapjack
 pkgname=clapjack
-_commit=e9803b1b4142cb50e44498b58a7f0d1362a27f29
+_commit=05e6ff77b2328f63686ef226fd0e08d65d88b8b7
 pkgver=0.1.0_git20261223
-pkgrel=4
+pkgrel=5
 pkgdesc="jalv with CLAP plugins: zynthian's jalv command line hosting CLAP plugins on JACK"
 url="https://github.com/hjanetzek/clapjack"
 # Not armv7: oscairn-clap-sys' bindgen bindings (third_party/oscairn/.../vendor/oscairn-clap-sys/
@@ -79,5 +79,5 @@ package() {
 }
 
 sha512sums="
-8f9ecc180d38a19867ec656fcb57a4a491c650986f8a44214ee2591e7b514ee01acf108b5dc77f129ea09b421c1b59dc4b13fa8a70e5cfc9e4cca8737677d7b8  clapjack-e9803b1b4142cb50e44498b58a7f0d1362a27f29.tar.gz
+cb692b7aab392f5c65304e805d91bf0482a0210ea744d905989c7aeab3216e14e9a388e2a877babd2c74f84d6d6fac1fd6a715db2db093fcb17f9bd4443d017f  clapjack-05e6ff77b2328f63686ef226fd0e08d65d88b8b7.tar.gz
 "
