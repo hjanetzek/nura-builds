@@ -29,7 +29,8 @@ url="https://github.com/hjanetzek/clapjack"
 arch="aarch64 x86_64"
 license="AGPL-3.0-or-later AND ISC"
 options="!check"
-# libx11: plugin windows (ui show, --gui x11, the default) load libX11 at run time (05e6ff7);
+# libx11: linked since jalv d827c4e (x11_ui enabled: LV2 X11 UIs with --x11-ui); also CLAP's
+# plugin windows (--gui x11, loaded at run time).
 # clap_gtk disabled: no GTK 3 (meson links libgtk-3 when it finds it)
 depends="libx11"
 makedepends="
@@ -45,6 +46,7 @@ makedepends="
 	sratom-dev
 	suil-dev
 	zix-dev
+	libx11-dev
 	"
 source="$pkgname-$_commit.tar.gz::https://github.com/hjanetzek/clapjack/archive/$_commit.tar.gz"
 builddir="$srcdir/clapjack-$_commit"
@@ -59,6 +61,7 @@ build() {
 		--wrap-mode=nodownload \
 		-Dclap=enabled \
 		-Dclap_gtk=disabled \
+		-Dx11_ui=enabled \
 		-Djack=enabled \
 		-Dgtk3=disabled \
 		-Dqt5=disabled \
