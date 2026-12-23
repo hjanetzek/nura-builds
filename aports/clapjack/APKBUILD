@@ -19,10 +19,14 @@
 pkgname=clapjack
 _commit=d8fc77b237f42cb60890c8b50075d8b1fef877e0
 pkgver=0.1.0_git20261223
-pkgrel=0
+pkgrel=1
 pkgdesc="jalv with CLAP plugins: zynthian's jalv command line hosting CLAP plugins on JACK"
 url="https://github.com/hjanetzek/clapjack"
-arch="aarch64 armv7 x86_64"
+# Not armv7: oscairn-clap-sys' bindgen bindings (third_party/oscairn/.../vendor/oscairn-clap-sys/
+# src/bindings.rs) are generated for 64-bit targets; their layout checks fail on 32-bit ARM
+# ("attempt to compute `8_usize - 16_usize`", sets run 51205652355), and the layouts would be wrong
+# there anyway. Needs bindings for 32-bit targets in clapjack first.
+arch="aarch64 x86_64"
 license="AGPL-3.0-or-later AND ISC"
 options="!check"
 makedepends="
