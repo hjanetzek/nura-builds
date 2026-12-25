@@ -69,8 +69,13 @@ variant() {
 # together); zynthian-ui's own dependency on it is the bare name, on a line of its own
 grep -qx '	zyncoder' "$here/zynthian-ui/APKBUILD" ||
 	die "zynthian-ui's recipe has no dependency line \"<tab>zyncoder\": adapt zynthian-ui-testing.sh"
-variant zynthian-ui 's/^\tzyncoder$/\tzyncoder-testing/'
+# and its Anton wrapper needs libanton API 26 (anton-ctrl 33738df): an older anton-ctrl must not sit
+# next to it (qt6-port, 2026-12-25); a versioned conflict ("!pkg<ver"), not a dependency: Anton stays
+# optional
+anton_min=0.1.0_git20261224225051
+variant zynthian-ui "s/^\\tzyncoder\$/\\tzyncoder-testing\\n\\t!anton-ctrl<$anton_min/"
 grep -qx '	zyncoder-testing' "$here/zynthian-ui-testing/APKBUILD" || die "zynthian-ui-testing: no zyncoder-testing"
+grep -qx "	!anton-ctrl<$anton_min" "$here/zynthian-ui-testing/APKBUILD" || die "zynthian-ui-testing: no anton-ctrl conflict"
 variant zyncoder
 grep -q '^depends="zyncoder"$' "$here/zyncoder-hw/APKBUILD" ||
 	die "zyncoder-hw's recipe hasn't depends=\"zyncoder\": adapt zynthian-ui-testing.sh"
