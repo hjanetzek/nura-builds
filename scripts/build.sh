@@ -77,6 +77,26 @@ src_deps_retry() {
 	pmb_build "$@"
 }
 
+# A foreign architecture (armv7 on the aarch64 runner): the cross toolchain first, in a pmbootstrap
+# run of its own. When postmarketOS' binary repository lags behind pmaports' recipe (2026-12-25:
+# gcc-armv7 15.2.0-r9 published, the recipe 16.2.0 for Alpine's gcc 16.2.0), pmbootstrap builds
+# gcc-armv7 in the middle of the first armv7 build, zaps the buildroots after it and then fails to
+# set up crossdirect in the deleted armv7 buildroot ("ln -s /native/lib/ld-musl-aarch64.so.1 ...:
+# No such file or directory", zynthian-testing run 51777500513). Built here (a no-op when the
+# published one is current), the toolchain is in the local repository before any buildroot is set
+# up. Not published: collect-new.sh takes only edge/$ARCH.
+native=$(uname -m)
+cross_done="$NURA_WORK/.cross-toolchain-$ARCH"
+if [ "$ARCH" = armv7 ] && [ "$native" != armv7 ] && [ ! -e "$cross_done" ]; then
+	echo "::group::pmbootstrap build --arch $native gcc-armv7 (the cross toolchain first)"
+	if pmb build --arch "$native" gcc-armv7; then
+		touch "$cross_done"
+	else
+		echo "::warning::the cross toolchain gcc-armv7 didn't build first; the stage's builds try it themselves"
+	fi
+	echo "::endgroup::"
+fi
+
 status=0
 eval "keepgoing=\${KEEPGOING_${stage}_$ARCH:-\${KEEPGOING_$stage:-}}"
 failed=$(mktemp)
