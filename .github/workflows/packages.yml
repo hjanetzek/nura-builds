@@ -1,31 +1,56 @@
 # Build single packages by name, e.g. new or changed recipes on a branch (of this repository, or of
 # zynthian-ui for its recipes), without running the whole target: starts from the published package repository of the
 # architecture (release "<arch>": Qt, PySide, the plugins), builds the named packages (forced; missing or outdated
-# dependencies too) and uploads the built .apk files and the build log as an artifact.
+# dependencies too) and uploads the built .apk files and the build log as one artifact. Publishes nothing.
 #
 #   gh workflow run packages.yml --ref my-branch -f packages="dexed-lv2 eq10q-lv2"
 #   gh workflow run packages.yml --ref my-branch -f packages="zyncoder-hw=@zyncoder zynthian-hw" -f image=zynthian-rpi4
-# (PKG=@REPO: from the checkout of a source repository of the target, as the stages build it)
+#
+# Inputs (docs/packages-workflow.md: the whole recipe, with finding the run and installing):
+# - packages: pkgnames, space separated, built in this order; PKG=@REPO from the checkout of a
+#   source repository of the target (pmbootstrap --src, as the stages build it: version
+#   <pkgver base>_p<build time>). A --src build doesn't build its missing dependencies: list them
+#   first (zyncoder-testing=@zyncoder before zynthian-ui-testing=@zynthian-ui).
+# - target: targets/<target>.sh, its REPOS (checkouts and their branches) and stage seeds (the seed
+#   of a stage that builds a listed package runs first: zynthian-testing's writes the
+#   zynthian-ui-testing, zyncoder-testing and zyncoder-hw-testing recipes)
+# - zynthian-ui-ref, zyncoder-ref: branch, tag or commit (also abbreviated) of those checkouts;
+#   empty: the target's branch (zynthian: main / ease, zynthian-testing: testing / testing)
+# - recipe-refs: NAME=REF or NAME=OWNER/REPO@REF words: recipes moved to that branch, tag or commit
+#   in this run's checkout only (scripts/recipe-refs.py, scripts/recipe-move.py without --commit:
+#   their recipe-move version; a commit older than the recipe's fails, versions only go up) and
+#   built first, ahead of packages (no need to list them there too)
+# - reason: free text in the run's title, to find the run (scripts/dispatch-run.sh --marker reason)
+# - arch, image: as before (image: then an image for that device from the release and these packages)
+# Artifact: packages-<run id> (the .apk files, signed with the repository's key, and log.txt);
+# image-<run id>-<image>. Called by plugin.yml: its own artifact name per package (input artifact).
 name: packages
+run-name: "packages ${{ inputs.arch }} ${{ inputs.target }}: ${{ inputs.packages }} ${{ inputs.recipe-refs }} ${{ inputs.reason }}"
 
 on:
   workflow_dispatch:
     inputs:
-      packages: { description: "packages to build (pkgnames, space separated)", required: true }
+      packages: { description: "packages to build (pkgnames, space separated; PKG=@REPO: from the target's checkout)", default: "" }
       target: { description: "target (targets/<target>.sh)", default: zynthian }
-      zynthian-ui-ref: { description: "zynthian-ui branch", default: main }
-      zyncoder-ref: { description: "zyncoder branch", default: ease }
+      zynthian-ui-ref: { description: "zynthian-ui branch, tag or commit (empty: the target's)", default: "" }
+      zyncoder-ref: { description: "zyncoder branch, tag or commit (empty: the target's)", default: "" }
+      recipe-refs: { description: "recipes moved for this build: NAME=REF or NAME=OWNER/REPO@REF, space separated (built first)", default: "" }
+      reason: { description: "shown in the run's title (to find the run)", default: "" }
       arch: { description: "architecture", type: choice, options: [aarch64, x86_64, armv7], default: aarch64 }
       image: { description: "then an image for this device (e.g. zynthian-rpi4) from the release and these packages", default: "" }
   # Also called per package by plugin.yml (pushes to plugin-* branches)
   workflow_call:
     inputs:
-      packages: { type: string, required: true }
+      packages: { type: string, default: "" }
       target: { type: string, default: zynthian }
-      zynthian-ui-ref: { type: string, default: main }
-      zyncoder-ref: { type: string, default: ease }
+      zynthian-ui-ref: { type: string, default: "" }
+      zyncoder-ref: { type: string, default: "" }
+      recipe-refs: { type: string, default: "" }
+      reason: { type: string, default: "" }
       arch: { type: string, default: aarch64 }
       image: { type: string, default: "" }
+      # the artifact's name (default packages-<run id>): plugin.yml calls this once per package in one run
+      artifact: { type: string, default: "" }
     secrets:
       NURA_ABUILD_KEY: { required: false }
       NURA_ABUILD_KEY_NAME: { required: false }
@@ -52,6 +77,19 @@ jobs:
       - uses: actions/checkout@v7
         with: { persist-credentials: false }
 
+      # Before anything slow: a ref that doesn't resolve or is older than the recipe fails here.
+      # The moved recipes are only in this checkout (no commit, nothing pushed)
+      - name: Recipes moved (recipe-refs)
+        id: moved
+        if: inputs.recipe-refs != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RECIPE_REFS: ${{ inputs.recipe-refs }}
+        run: |
+          # shellcheck disable=SC2086 # a list
+          scripts/recipe-refs.py --target "$TARGET" --github-output "$GITHUB_OUTPUT" $RECIPE_REFS
+          git diff --stat
+
       - name: Free disk space
         run: |
           sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache /usr/local/share/boost || true
@@ -60,6 +98,8 @@ jobs:
       - uses: ./.github/actions/pmaports
 
       - name: Set up pmbootstrap
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: scripts/setup.sh
 
       # The published package repository (dependencies already built: Qt, PySide, plugins)
@@ -70,14 +110,22 @@ jobs:
           export PATH="$HOME/.local/bin:$PATH"
           scripts/fetch-released.sh
 
-      - name: Build ${{ inputs.packages }}
+      - name: Build ${{ steps.moved.outputs.names }} ${{ inputs.packages }}
         env:
+          MOVED: ${{ steps.moved.outputs.names }}
           PACKAGES: ${{ inputs.packages }}
         run: |
           export PATH="$HOME/.local/bin:$PATH"
+          # the moved recipes first, unless packages lists them (then in that place)
+          list=
+          for m in $MOVED; do
+            case " $PACKAGES " in *" $m "*|*" $m=@"*) ;; *) list="$list $m" ;; esac
+          done
+          list="$list $PACKAGES"
+          [ -n "${list# }" ] || { echo "::error::nothing to build: give packages or recipe-refs"; exit 1; }
           mkdir -p "$NURA_OUT" && touch "$NURA_OUT/start"
           # shellcheck disable=SC2086 # a list
-          scripts/build-packages.sh $PACKAGES
+          scripts/build-packages.sh $list
 
       - name: Built packages
         if: always()
@@ -93,8 +141,8 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v7
         with:
-          # run id and package names: unique also when plugin.yml calls this once per package
-          name: packages-${{ github.run_id }}-${{ inputs.packages }}
+          # one artifact per run (plugin.yml's calls: one per package, by the artifact input)
+          name: ${{ inputs.artifact || format('packages-{0}', github.run_id) }}
           path: /home/runner/nura-out/built
           retention-days: 7
 

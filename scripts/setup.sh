@@ -69,7 +69,16 @@ echo "$REPOS" | while read -r name url branch recipes; do
 	[ -n "$name" ] || continue
 	var=$(echo "$name" | tr 'a-z-' 'A-Z_')_REF
 	eval "ref=\${$var:-$branch}"
+	# an abbreviated commit (7 to 39 hex digits, no branch or tag of that name; e.g. packages.yml
+	# dispatched with zynthian-ui-ref=686cc2deb): the full SHA from GitHub's API (gh), fetched
+	# exactly below; git can't fetch an abbreviated commit from a remote
 	# shellcheck disable=SC2154 # set by eval
+	if echo "$ref" | grep -qxE '[0-9a-f]{7,39}' && ! git ls-remote --exit-code -q "$url" "$ref" >/dev/null 2>&1; then
+		full=$(gh api "repos/${url#https://github.com/}/commits/$ref" --jq .sha) ||
+			{ echo "setup.sh: $name: no commit $ref in $url" >&2; exit 1; }
+		echo "$name: $ref is commit $full"
+		ref=$full
+	fi
 	if [ -d "$NURA_SRC/$name/.git" ]; then
 		# undo the arch additions of an earlier run (below), or the checkout could refuse
 		for p in $ADD_ARCH; do

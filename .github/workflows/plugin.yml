@@ -47,7 +47,8 @@ jobs:
       matrix:
         package: ${{ fromJSON(needs.changed.outputs.packages) }}
     uses: ./.github/workflows/packages.yml
-    with: { packages: "${{ matrix.package }}" }
+    # one artifact per package (the matrix' jobs share the run id)
+    with: { packages: "${{ matrix.package }}", artifact: "packages-${{ github.run_id }}-${{ matrix.package }}" }
     secrets:
       NURA_ABUILD_KEY: ${{ secrets.NURA_ABUILD_KEY }}
       NURA_ABUILD_KEY_NAME: ${{ secrets.NURA_ABUILD_KEY_NAME }}
