@@ -92,7 +92,8 @@ for try in 1 2 3; do
 		log "dry run: would run: gh workflow run $workflow -R $repo --ref $ref ${args[*]}"
 		[ -n "$dry_run_id" ] || exit 0
 	else
-		gh workflow run "$workflow" -R "$repo" --ref "$ref" "${args[@]}"
+		# (newer gh prints the run's URL on stdout: stdout is only the id, --no-watch)
+		gh workflow run "$workflow" -R "$repo" --ref "$ref" "${args[@]}" >&2
 	fi
 
 	# 3. the new run (runs are listed newest first: [-1] is the oldest match)

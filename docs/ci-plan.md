@@ -85,6 +85,7 @@ the target file:
 |---|---|---|---|
 | `packages.yml` (generic) | the changed recipes of a set, for its architectures (matrix) | pushes to main that change the set's recipe directories (path filters per set); by hand (`set`, `arch`, `packages`, `force`) | yes, merged |
 | `plugin.yml` (exists) | single recipes on `plugin-*` / `pkg-*` branches, built on the release instead of the cache | push | no (artifacts) |
+| `packages.yml` (by name, exists) | named packages on the release, optionally with recipes moved to branches or commits (`recipe-refs`) and a target's checkouts at given refs; [packages-workflow.md](packages-workflow.md) | by hand, by other repositories' scripts, `plugin.yml` | no (one artifact `packages-<run id>`) |
 | `zynthian.yml`, `zrythm.yml` | the project's packages from its checkouts (with its own libraries, category 3), optionally images | by hand, weekly, from the project's repository (below) | yes, merged |
 | `kernels.yml` (device matrix) or one workflow per device | kernel and device package | push to the device branch, by hand | yes (same release) |
 | the kernel fork's `rebase-check.yml` (hjanetzek/linux, branch `nura-ci`; replaced s3ve3g-kernel-watch.yml on 2026-12-15) | every fork device branch rebased onto its series' newest stable and the next mainline release, built if clean | weekly | no; a comment on the device's draft PR |

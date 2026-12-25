@@ -99,7 +99,9 @@ Devices:
   Alpine/postmarketOS dropped (`scripts/check-abi.py`), rebuilt through `sets.yml`. Instead of a
   blind weekly rebuild of Qt.
 - `.github/workflows/packages.yml` builds single packages by name on the published repository
-  (see below).
+  (see below), also several components from branches or commits in one run (`recipe-refs`,
+  `target=zynthian-testing`) as one artifact to install with `apk add ./*.apk`, publishing
+  nothing: [docs/packages-workflow.md](docs/packages-workflow.md).
 
 zynthian's stages: `zynthian` (zyncoder, uniwidgets, ease-mpe, zynthian-ui, zynthian-packages and
 zynthian-webconf from their checkouts (uniwidgets: master's head, ease-mpe: main's head, no tag needed), zynthian-data, postmarketos-ui-zynthian; always rebuilt)
@@ -147,7 +149,7 @@ Builds on `main` are published as releases of this repository (`scripts/publish.
 
 ```sh
 gh workflow run packages.yml --ref my-branch -f packages="dexed-lv2 eq10q-lv2"
-gh run download <run id>
+gh run download <run id> -n packages-<run id>
 ```
 
 ## New plugins on plugin-* branches
