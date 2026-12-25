@@ -114,6 +114,7 @@ left alone.
   | edrumsynth-lv2 | release | `_commit`, `pkgver` from `lxrdrums/CMakeLists.txt`'s `project(... VERSION x.y.z)` |
   | mdt-va-lv2 | git-date | `_commit`, `pkgver` `<va/CMakeLists.txt's version>_git<date>` |
   | drivenbymoss | p-time | `_commit`, `pkgver` `<Cargo.toml's version>_p<commit date-time, YYYYMMDDhhmmss>` (also drivenbymoss-release.yml's move) |
+  | norns | p-time + submodules + file_pins | `_commit`, `pkgver` `<update/version.txt>_p<commit date-time>`, the git submodules' archives (`_crone_softcut`, `_third_party_link`, its `_third_party_link_modules_asio_standalone`, ...: the gitlinks at the new commit, only the ones the recipe has) and `_libmonome` (the commit `linux/README.md` names); also norns-release.yml's move (arch-builds: track-branches.sh's flag `move`) |
   | anton-ctrl | tool | `scripts/anton-ctrl-recipe.py --release` (arch-builds: `tools/anton-ctrl-recipe.sh --if-newer`): the whole recipe from anton-ctrl's own packaging, `<pkgver>_git<commit time>` |
 
   The date is the commit's committer date in UTC. A new `pkgver` starts at `pkgrel` 0

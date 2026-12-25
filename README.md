@@ -88,7 +88,8 @@ Devices:
   (`anton-ctrl-release.yml`, `anton-ctrl-testing.yml`), mdt (`mdt-release.yml`, `mdt-testing.yml`)
   and drivenbymoss-rust (`drivenbymoss-release.yml`: main's commit moves
   `aports/engines/drivenbymoss` by `scripts/recipe-move.py`, then `sets.yml` builds and publishes
-  it; a commit the recipe is at or past builds nothing) send `repository_dispatch` with the commit
+  it; a commit the recipe is at or past builds nothing) and norns-ease (`norns-release.yml`, the
+  same for `aports/engines/norns`) send `repository_dispatch` with the commit
   (`{"ref": "<SHA>"}`) and watch the run here by its title (`<event> <SHA>`). Their token (a
   fine-grained PAT on hjanetzek/nura-builds: Contents read/write, Actions read) lives in the
   source repository (drivenbymoss-rust: `NURA_DISPATCH_TOKEN`). By hand: `gh workflow run <file>
