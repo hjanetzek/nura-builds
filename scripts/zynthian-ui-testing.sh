@@ -73,9 +73,13 @@ grep -qx '	zyncoder' "$here/zynthian-ui/APKBUILD" ||
 # next to it (qt6-port, 2026-12-25); a versioned conflict ("!pkg<ver"), not a dependency: Anton stays
 # optional
 anton_min=0.1.0_git20261224225051
-variant zynthian-ui "s/^\\tzyncoder\$/\\tzyncoder-testing\\n\\t!anton-ctrl<$anton_min/"
+# N3: per-note expression to CLAP synths only through clapjack's note ring (clapjack d7e31c6):
+# an older clapjack must not sit next to it either (qt6-port, 2026-12-25)
+clapjack_min=0.1.0_git20261225
+variant zynthian-ui "s/^\\tzyncoder\$/\\tzyncoder-testing\\n\\t!anton-ctrl<$anton_min\\n\\t!clapjack<$clapjack_min/"
 grep -qx '	zyncoder-testing' "$here/zynthian-ui-testing/APKBUILD" || die "zynthian-ui-testing: no zyncoder-testing"
 grep -qx "	!anton-ctrl<$anton_min" "$here/zynthian-ui-testing/APKBUILD" || die "zynthian-ui-testing: no anton-ctrl conflict"
+grep -qx "	!clapjack<$clapjack_min" "$here/zynthian-ui-testing/APKBUILD" || die "zynthian-ui-testing: no clapjack conflict"
 variant zyncoder
 grep -q '^depends="zyncoder"$' "$here/zyncoder-hw/APKBUILD" ||
 	die "zyncoder-hw's recipe hasn't depends=\"zyncoder\": adapt zynthian-ui-testing.sh"
