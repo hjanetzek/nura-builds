@@ -41,7 +41,7 @@ start_pre() {
 		echo "${MDT_GOVERNOR:-ondemand}" > "$_policy/scaling_governor"
 		if [ -d "$_policy/ondemand" ]; then
 			echo "${MDT_UP_THRESHOLD:-50}" > "$_policy/ondemand/up_threshold"
-			echo "${MDT_DOWN_FACTOR:-125}" > "$_policy/ondemand/sampling_down_factor"
+			echo "${MDT_DOWN_FACTOR:-25}" > "$_policy/ondemand/sampling_down_factor"
 		fi
 	fi
 	# with the display: the screen on at the session's brightness
