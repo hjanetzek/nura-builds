@@ -87,6 +87,9 @@ prepare() {
 }
 
 build() {
+	# musl declares pthread_setname_np() and the like only with _GNU_SOURCE, which only some
+	# targets define (vcrow-test: an implicit declaration, an error with clang)
+	export CFLAGS="$CFLAGS -D_GNU_SOURCE" CXXFLAGS="$CXXFLAGS -D_GNU_SOURCE"
 	CC=clang CXX=clang++ cmake -S linux -B build -G Ninja -DCMAKE_BUILD_TYPE=None \
 		-DCMAKE_INSTALL_PREFIX=/usr -DLIBMONOME_DIR="$srcdir/libmonome-$_libmonome"
 	cmake --build build
