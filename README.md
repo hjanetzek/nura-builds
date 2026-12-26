@@ -119,6 +119,13 @@ jalv's and zrythm's): ease names the audio distribution work on Nura and Arch, n
 
 Builds on `main` are published as releases of this repository (`scripts/publish.sh`):
 
+- **Channels**: everything below is Nura **edge** (postmarketOS edge, Alpine edge). A second,
+  stable channel, postmarketOS **v26.12** (Alpine v3.25), has the zynthian userland (zynthian-ui,
+  zyncoder, the plugins) in the releases `v26.12/<arch>`, apk repository
+  `https://github.com/hjanetzek/nura-builds/releases/download/v26.12`; no kernels or images yet.
+  [docs/ci-plan.md](docs/ci-plan.md#channels-edge-and-v2612): the repositories for a device,
+  `NURA_CHANNELS`, building by hand.
+
 - **Images**: release [`zynthian-latest`](../../releases/tag/zynthian-latest), replaced by each build
   (e.g. `zynthian-google-kukui.img.zst`; write with `zstd -d < FILE | sudo dd of=/dev/sdX bs=4M`).
 - **Package repository**: release [`aarch64`](../../releases/tag/aarch64) is an apk repository at

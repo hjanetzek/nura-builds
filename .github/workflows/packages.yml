@@ -22,10 +22,12 @@
 #   built first, ahead of packages (no need to list them there too)
 # - reason: free text in the run's title, to find the run (scripts/dispatch-run.sh --marker reason)
 # - arch, image: as before (image: then an image for that device from the release and these packages)
+# - channel: edge (default) or a stable channel (v26.12: pmaports v26.12, the release "v26.12/<arch>";
+#   docs/ci-plan.md "Channels: edge and v26.12")
 # Artifact: packages-<run id> (the .apk files, signed with the repository's key, and log.txt);
 # image-<run id>-<image>. Called by plugin.yml: its own artifact name per package (input artifact).
 name: packages
-run-name: "packages ${{ inputs.arch }} ${{ inputs.target }}: ${{ inputs.packages }} ${{ inputs.recipe-refs }} ${{ inputs.reason }}"
+run-name: "packages ${{ inputs.arch }}${{ (inputs.channel && inputs.channel != 'edge') && format(' {0}', inputs.channel) || '' }} ${{ inputs.target }}: ${{ inputs.packages }} ${{ inputs.recipe-refs }} ${{ inputs.reason }}"
 
 on:
   workflow_dispatch:
@@ -38,6 +40,7 @@ on:
       reason: { description: "shown in the run's title (to find the run)", default: "" }
       arch: { description: "architecture", type: choice, options: [aarch64, x86_64, armv7], default: aarch64 }
       image: { description: "then an image for this device (e.g. zynthian-rpi4) from the release and these packages", default: "" }
+      channel: { description: "channel: edge or v26.12", type: choice, options: [edge, v26.12], default: edge }
   # Also called per package by plugin.yml (pushes to plugin-* branches)
   workflow_call:
     inputs:
@@ -51,6 +54,7 @@ on:
       image: { type: string, default: "" }
       # the artifact's name (default packages-<run id>): plugin.yml calls this once per package in one run
       artifact: { type: string, default: "" }
+      channel: { type: string, default: edge }
     secrets:
       NURA_ABUILD_KEY: { required: false }
       NURA_ABUILD_KEY_NAME: { required: false }
@@ -66,6 +70,7 @@ jobs:
     env:
       TARGET: ${{ inputs.target }}
       NURA_ARCH: ${{ inputs.arch }}
+      NURA_CHANNEL: ${{ inputs.channel || 'edge' }}
       NURA_WORK: /home/runner/nura-work
       NURA_SRC: /home/runner/nura-src
       NURA_OUT: /home/runner/nura-out

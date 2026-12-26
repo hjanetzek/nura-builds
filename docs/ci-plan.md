@@ -171,6 +171,7 @@ back to the defaults when one is unset):
 | Variable | Default | Used by |
 |---|---|---|
 | `NURA_AUTO_ARCHES` | `aarch64 x86_64` | `sets.yml` (pushes, and dispatches without `arch`), `zynthian-testing.yml` (`auto`, and zynthian-ui's CI's `all`), `anton-ctrl-testing.yml` (empty, and anton-ctrl's CI's `all`), `anton-ctrl-release.yml`, `drivenbymoss-release.yml`, `zynthian-release.yml`, `ease-release.yml` (a request without `builder.arches`), `update-check.yml` (the ABI rebuild it starts) |
+| `NURA_CHANNELS` | `edge` (unset) | `sets.yml`, `zynthian.yml`, `zynthian-testing.yml`: the channels the automatic runs build ("Channels: edge and v26.12" below) |
 | `NURA_AUTO_ARCHES_MDT` | `aarch64 armv7` | `mdt-testing.yml` (without `arches`); `mdt-release.yml` builds `NURA_AUTO_ARCHES` plus these (aarch64 x86_64 armv7): the S III Neo runs MicroDexed-touch, so MDT's armv7 builds stay automatic |
 
 ```sh
@@ -209,6 +210,146 @@ on nor published), while the other architectures go on and publish. The run is r
 and the release receivers check each architecture's release they built. The target workflows
 (`zynthian-testing.yml`, `zynthian-release.yml`'s `zynthian.yml` runs) were per architecture
 already.
+
+## Channels: edge and v26.12
+
+Since 2026-12-26 (the user's decision: "a second channel next to edge, maybe phase out edge
+later") nura-builds builds a second, stable channel next to edge: postmarketOS **v26.12**
+(pmaports branch `v26.12`, Alpine **v3.25**, postmarketOS' systemd extra repository
+`extra-repos/systemd/v26.12`). Why: Alpine edge is in its Python 3.15 transition (thousands of
+packages still need 3.14; `py3-rdflib`/`py3-isodate` block every `lv2-dev` build), while v3.25 has
+what the zynthian Qt UI needs on aarch64, x86_64 and armv7: Qt 6.12.1, PySide6 6.12.1, Python
+3.14.11, py3-lilv 0.28, PipeWire 1.6.12 (SuperCollider 3.14.1 except on armv7).
+
+### How a channel flows through
+
+- `NURA_CHANNEL` (environment; default `edge`): `scripts/common.sh` checks it (`edge` or
+  `vYY.MM`) and derives the pmaports branch (`main` / `vYY.MM`), the release tag (`release_tag`),
+  pmbootstrap's local repository `packages/<channel>/<arch>` (`repo_dir`; pmbootstrap takes the
+  channel's name from the checked-out branch's `pmaports.cfg`) and the channel's own recipes
+  (`channel_recipes`: `channels/<channel>/`). Locally a stable channel gets its own work dir, config,
+  output dir and pmaports checkout (`~/nura-work-v26.12`, `pmbootstrap-nura-<target>-v26.12.cfg`,
+  `out-v26.12`, `cache_git/pmaports-v26.12`); edge's paths are unchanged.
+- `scripts/setup.sh`: CI fetches the channel's branch and `origin/main` (pmbootstrap reads
+  `channels.cfg` from there) into the cached checkout; a missing checkout of a stable channel is
+  cloned at its branch before `pmbootstrap init`, which then keeps it (`is_default_channel =
+  False`: the default channel is the checkout's). The mirrors are pmbootstrap's defaults: with the
+  `v26.12` checkout it writes `postmarketos/v26.12`, `extra-repos/systemd/v26.12` and Alpine
+  `v3.25/main`, `v3.25/community` into the chroots (no `testing`: stable Alpine has none). The
+  overlay (`overlays/nura`, the Duet's kernel) is left out on a stable channel. `channels/<channel>/`
+  is linked into pmaports as `nura-builds-channel`. `scripts/pin-binary.sh` reads the channel's
+  binary indexes.
+- The pmaports cache (`.github/actions/pmaports`): `pmaports-<week>` for edge as before,
+  `pmaports-<channel>-<week>` for a stable channel (job env `NURA_CHANNEL`).
+- Releases: edge keeps `<arch>`; a stable channel publishes to **`v26.12/<arch>`**
+  (`scripts/publish.sh`: like `mdt-testing/<arch>`, a release `PREFIX/<arch>` is its own apk
+  repository `.../releases/download/PREFIX`, because apk asks for
+  `<repository>/<arch>/APKINDEX.tar.gz`). A tag `v26.12-<arch>` wouldn't work as an apk
+  repository. Same signing key (`keys/nura-builds-ci.rsa.pub`), own `manifest.json`, own publish
+  concurrency group (`publish-v26.12-<arch>`), notes "Nura v26.12".
+- Sets: a set file's `CHANNELS` lists the channels it builds on (empty: `edge` only; `stable`:
+  every `vYY.MM` channel; `scripts/plan-packages.py --channel`). On v26.12: `backports`, `pillow`,
+  `plugins`. Not: the Qt and PySide sets (no architectures left anyway: Alpine v3.25 has Qt and
+  PySide 6.12.1), `qt-tools` (Qt TaskTree and Canvas Painter: Zrythm's only), `mesa` (armv7's
+  freedreno fix, with the phones), `kernels`, `devices` (phase 2).
+- `backports` (`sets/backports.sh`, `channels/v26.12/backports/`, v26.12 only, first in
+  `sets/order`): Alpine edge's `testing` recipes, unchanged, that v3.25 lacks and our packages
+  need: rtmidi (amyx-usbif), faust (granulator-lv2), zita-resampler (guitarix-lv2, infamous-lv2),
+  jalv, sfizz, jack_capture (postmarketos-ui-zynthian), py3-pam (zynthian-webconf). Checked
+  2026-12-26 against the v3.25 and v26.12 indexes: every other `depends`/`makedepends` of the
+  pillow, plugins and zynthian recipes resolves on aarch64, x86_64 and armv7. Edge never sees them.
+- Targets: `zynthian.yml`, `zynthian-testing.yml`, `packages.yml` and `build-target.yml` take
+  `channel`; the target's stages are the same on both channels. A stable channel builds no images
+  (`zynthian.yml` forces `images` off).
+
+### Automatic runs
+
+The repository variable **`NURA_CHANNELS`** (unset: edge only, as before) lists the channels the
+automatic runs build, e.g. `edge v26.12`. A run without a `channel` on `main` builds edge itself
+and starts one run per other listed channel with the same inputs (job `channels`,
+`scripts/dispatch-run.sh --no-watch`: on the same commit or a later one), each with its own
+concurrency group, so one channel's failure or queue doesn't touch the other's:
+
+- `sets.yml`: pushes to main and every dispatch on main without `channel`, including the release
+  receivers' (`anton-ctrl-release`, `drivenbymoss-release`, `norns-release`, `mdt-release`,
+  `ease-release`: they dispatch `sets.yml`), so their packages land in both channels; the receivers
+  watch and check only edge's run and releases.
+- `zynthian.yml`: pushes, the weekly runs and `zynthian-release.yml`'s runs (zynthian-ui main
+  pushes); not runs with a `reason` (`ease-release.yml`'s: zynthian-ease releases stay edge's) and
+  not dry runs; never images.
+- `zynthian-testing.yml`: zynthian-ui's `testing` pushes; the stable run is a `workflow_dispatch`
+  titled `zynthian-ui-testing <ref> v26.12`, so zynthian-ui's CI (it watches its
+  `repository_dispatch` run) doesn't see it.
+
+Edge left out of `NURA_CHANNELS` (phasing it out): `sets.yml`'s automatic runs plan nothing for
+edge and only start the other channels; the target workflows still build edge (phase 2).
+
+```sh
+gh variable set NURA_CHANNELS -R hjanetzek/nura-builds -b "edge v26.12"   # both channels
+gh variable delete NURA_CHANNELS -R hjanetzek/nura-builds                  # edge only again
+```
+
+CI cost: with both channels every automatic build runs twice (about double the runner minutes);
+the first v26.12 builds start from an empty release, so they build every package of the sets once.
+
+### By hand
+
+```sh
+gh workflow run sets.yml -f channel=v26.12                                # everything v26.12 is behind on
+gh workflow run sets.yml -f channel=v26.12 -f sets=plugins -f packages="dexed-lv2" -f force=true
+gh workflow run zynthian.yml -f channel=v26.12 -f arch=aarch64            # zynthian's packages
+gh workflow run zynthian-testing.yml -f channel=v26.12                    # zynthian-ui-testing
+gh workflow run packages.yml -f channel=v26.12 -f packages=foo            # an artifact, not published
+NURA_CHANNEL=v26.12 scripts/setup.sh && NURA_CHANNEL=v26.12 scripts/build.sh zynthian   # locally
+```
+
+The edge commands stay as they were (no `channel`: edge).
+
+### On a device
+
+postmarketOS v26.12 with systemd (installed from postmarketOS' v26.12 images or with pmbootstrap on
+channel v26.12), `/etc/apk/repositories`:
+
+```
+http://mirror.postmarketos.org/postmarketos/extra-repos/systemd/v26.12
+http://mirror.postmarketos.org/postmarketos/v26.12
+https://dl-cdn.alpinelinux.org/alpine/v3.25/main
+https://dl-cdn.alpinelinux.org/alpine/v3.25/community
+https://github.com/hjanetzek/nura-builds/releases/download/v26.12
+```
+
+```sh
+wget -O /etc/apk/keys/nura-builds-ci.rsa.pub https://raw.githubusercontent.com/hjanetzek/nura-builds/main/keys/nura-builds-ci.rsa.pub
+echo https://github.com/hjanetzek/nura-builds/releases/download/v26.12 >> /etc/apk/repositories
+apk update && apk add postmarketos-ui-zynthian    # or zynthian-ui
+```
+
+Never mix the channels: an edge device keeps `.../releases/download` (edge's `<arch>` releases),
+a v26.12 device `.../releases/download/v26.12`.
+
+### Phase 2 (open)
+
+- **Kernels and device packages (needs the user's OK):** the `kernels` set (linux-rpi-rt,
+  linux-postmarketos-amlogic-rt, linux-nura-mediatek-mt81 from the overlay), the kernel fork's
+  packages (`kernel-fork.yml`, it checks edge's releases), `galaxy-s3-neo.yml`,
+  `samsung-kminilte.yml`: each needs `CHANNELS` / a `channel` input and the overlay on v26.12
+  (`setup.sh` skips it there now), tested on the devices.
+- **Device images:** `devices` set (nura-builds-repo, nura-powerkey, device-zynthian-rpi4, the
+  ODROID N2's U-Boot and device package) with `CHANNELS`; `nura-builds-repo` needs a per-channel
+  list (its `nura-builds.list` names edge's URL): e.g. two lists, picked in `package()` by the
+  build chroot's channel (the pmOS line in `/etc/apk/repositories`), which changes its recipe hash
+  and republishes it on edge too. Then images (`zynthian.yml` with `images`, `scripts/image.sh`:
+  `pmbootstrap install` on the v26.12 checkout; the QEMU image's release `zynthian-latest` would
+  need a channel name in the file or tag).
+- `mesa` (armv7, freedreno) with the phones; `qt-tools` if Zrythm ever comes back.
+- `update-check.yml` / `scripts/check-abi.py` check edge's sonames only; a v26.12 ABI check when
+  Alpine v3.25 updates a library (rare on a stable branch).
+- `ease-release.yml`: zynthian-ease releases build edge only; a release on v26.12 needs the
+  release spec to name a channel (never touch zynthian-ease's `releases/release.yml` from here).
+- `anton-ctrl-testing.yml`, `mdt-testing.yml` (the side repositories `*-testing/<arch>`) are edge's.
+- Phasing out edge: drop `edge` from `NURA_CHANNELS`, make v26.12 the default of the target
+  workflows (or the fan-out the other way round), move devices and kernels, then the next stable
+  channel (v27.06) as `channels/v27.06/` with its own backports and `CHANNELS` entries.
 
 ## Order of implementation
 

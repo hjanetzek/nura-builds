@@ -12,7 +12,7 @@ name=$1
 dest="$NURA_OUT/new/$name"
 rm -rf "$dest"
 mkdir -p "$dest"
-dir="$(packages_dir)/edge/$ARCH"
+dir=$(repo_dir)
 fetched="$NURA_OUT/released/fetched.txt"
 [ -f "$fetched" ] || : > "$fetched"
 n=0

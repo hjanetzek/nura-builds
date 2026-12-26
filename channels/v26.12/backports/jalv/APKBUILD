@@ -1,0 +1,55 @@
+maintainer="Hannes Braun <hannes@hannesbraun.net>"
+pkgname=jalv
+pkgver=1.10.0
+pkgrel=1
+pkgdesc="Simple but fully featured LV2 host for Jack"
+url="https://drobilla.net/software/jalv.html"
+arch="all"
+license="ISC"
+makedepends="
+	gtk+3.0-dev
+	jack-dev
+	lilv-dev
+	lv2-dev
+	meson
+	serd-dev
+	sord-dev
+	sratom-dev
+	suil-dev
+	"
+subpackages="$pkgname-gtk $pkgname-doc"
+source="https://download.drobilla.net/jalv-$pkgver.tar.xz"
+
+build() {
+	abuild-meson \
+		-Db_lto=true \
+		-Dcxx=enabled \
+		-Dgtk3=enabled \
+		-Dportaudio=disabled \
+		-Dqt5=disabled \
+		-Dqt6=disabled \
+		-Dsuil=enabled \
+		-Dtests="$(want_check && echo enabled || echo disabled)" \
+		. output
+	meson compile -C output
+}
+
+check() {
+	meson test --print-errorlogs -C output
+}
+
+package() {
+	DESTDIR="$pkgdir" meson install --no-rebuild -C output
+}
+
+gtk() {
+	pkgdesc="$pkgdesc (GTK3 UI)"
+
+	amove \
+		usr/bin/jalv.gtk3 \
+		usr/share/applications/jalv.desktop
+}
+
+sha512sums="
+fefa28b9735e141c87494b3bea927a0b84f712607847d0030e6d9f4a5bb556d5465d3ae6fe250f7d03fcd5504aab477bbb9fe2a3e59e2ed4a327e7d484eacd68  jalv-1.10.0.tar.xz
+"

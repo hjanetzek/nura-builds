@@ -12,6 +12,8 @@ on:
     inputs:
       set: { type: string, required: true }
       arch: { type: string, required: true }
+      # edge, or a stable channel (v26.12: pmaports v26.12, the releases "v26.12/<arch>")
+      channel: { type: string, default: edge }
     secrets:
       NURA_ABUILD_KEY: { required: false }
       NURA_ABUILD_KEY_NAME: { required: false }
@@ -49,6 +51,7 @@ jobs:
     env:
       TARGET: zynthian
       NURA_ARCH: ${{ inputs.arch }}
+      NURA_CHANNEL: ${{ inputs.channel }}
       SET: ${{ inputs.set }}
       NURA_WORK: /home/runner/nura-work
       NURA_SRC: /home/runner/nura-src
@@ -86,7 +89,7 @@ jobs:
         run: |
           export PATH="$HOME/.local/bin:$PATH"
           ls /home/runner/earlier/*.apk >/dev/null 2>&1 || { echo "none"; exit 0; }
-          dir="$NURA_WORK/packages/edge/$NURA_ARCH"
+          dir="$NURA_WORK/packages/$NURA_CHANNEL/$NURA_ARCH"
           sudo cp /home/runner/earlier/*.apk "$dir/"
           sudo chown -R 12345:12345 "$NURA_WORK/packages"
           (cd /home/runner/earlier && sha256sum -- *.apk) >> "$NURA_OUT/released/fetched.txt"

@@ -11,11 +11,15 @@
 # Architectures: "auto" (the default, and zynthian-ui's CI's "all") the repository variable
 # NURA_AUTO_ARCHES (default "aarch64 x86_64"); "all" by hand: aarch64 x86_64 armv7
 # (docs/ci-plan.md "armv7: manual by default").
+# Channels (docs/ci-plan.md "Channels: edge and v26.12"): input channel, empty: edge; on main a run
+# without a channel starts one per other channel of the repository variable NURA_CHANNELS (default
+# none; workflow_dispatch, so zynthian-ui's CI, which watches its repository_dispatch run, doesn't
+# see them). A stable channel publishes to "<channel>/<arch>".
 name: zynthian-testing
 
 # the ref in the run's title: zynthian-ui's CI dispatches its commit SHA and finds (and watches) its
 # run by it
-run-name: zynthian-ui-testing ${{ inputs.branch || github.event.client_payload.ref || 'testing' }}
+run-name: zynthian-ui-testing ${{ inputs.branch || github.event.client_payload.ref || 'testing' }}${{ (inputs.channel && inputs.channel != 'edge') && format(' {0}', inputs.channel) || '' }}
 
 on:
   workflow_dispatch:
@@ -23,6 +27,7 @@ on:
       arch: { description: "architectures (auto: vars.NURA_AUTO_ARCHES, default aarch64 x86_64)", type: choice, options: [auto, all, aarch64, x86_64, armv7], default: auto }
       branch: { description: "zynthian-ui branch (or a full commit SHA)", default: testing }
       zyncoder-ref: { description: "zyncoder branch (or a full commit SHA)", default: testing }
+      channel: { description: "channel: edge or v26.12 (empty: edge, and on main also the other channels of vars.NURA_CHANNELS)", default: "" }
   # zynthian-ui's CI after its tests pass on a push to testing (the user's token in zynthian-ui):
   #   POST /repos/hjanetzek/nura-builds/dispatches
   #   {"event_type": "zynthian-ui-testing", "client_payload": {"ref": "<full SHA>", "arches": "all"}}
@@ -32,12 +37,37 @@ on:
 
 # One run at a time; a new one replaces a running one (the branch moved on)
 concurrency:
-  group: zynthian-testing-${{ github.ref }}
+  group: zynthian-testing-${{ github.ref }}${{ (inputs.channel && inputs.channel != 'edge') && format('-{0}', inputs.channel) || '' }}
   cancel-in-progress: true
 
 permissions: { contents: read }
 
 jobs:
+  # The other channels (vars.NURA_CHANNELS without edge; none by default): a run each with the same
+  # ref and architectures, started (on this commit or a later one), not watched
+  channels:
+    if: ${{ github.ref == 'refs/heads/main' && !inputs.channel && vars.NURA_CHANNELS != '' }}
+    runs-on: ubuntu-latest
+    permissions: { contents: read, actions: write }
+    steps:
+      - uses: actions/checkout@v7
+        with: { persist-credentials: false, sparse-checkout: scripts }
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          CHANNELS: ${{ vars.NURA_CHANNELS }}
+          # zynthian-ui's CI sends "all": the automatic architectures, as "auto" by hand
+          ARCH: ${{ inputs.arch || (github.event.client_payload.arches == 'all' && 'auto') || github.event.client_payload.arches || 'auto' }}
+          BRANCH: ${{ inputs.branch || github.event.client_payload.ref || 'testing' }}
+          ZYNCODER: ${{ inputs.zyncoder-ref || 'testing' }}
+        run: |
+          case $ARCH in auto|all|aarch64|x86_64|armv7) ;; *) echo "::warning::architectures '$ARCH': the other channels build auto"; ARCH=auto ;; esac
+          for c in $CHANNELS; do
+            [ "$c" != edge ] || continue
+            [[ $c =~ ^v[0-9][0-9]\.[0-9][0-9]$ ]] || { echo "::warning::NURA_CHANNELS: unknown channel '$c'"; continue; }
+            scripts/dispatch-run.sh --no-watch --title "zynthian-ui-testing $BRANCH $c" --label "zynthian-testing $c" \
+              zynthian-testing.yml main "$GITHUB_SHA" -f channel="$c" -f arch="$ARCH" -f branch="$BRANCH" -f zyncoder-ref="$ZYNCODER"
+          done
+
   arches:
     runs-on: ubuntu-latest
     outputs:
@@ -74,6 +104,7 @@ jobs:
       target: zynthian-testing
       arch: ${{ matrix.arch }}
       refs: ${{ needs.arches.outputs.refs }}
+      channel: ${{ inputs.channel || 'edge' }}
     secrets:
       NURA_ABUILD_KEY: ${{ secrets.NURA_ABUILD_KEY }}
       NURA_ABUILD_KEY_NAME: ${{ secrets.NURA_ABUILD_KEY_NAME }}
@@ -87,11 +118,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix: { arch: "${{ fromJSON(needs.arches.outputs.list) }}" }
-    concurrency: { group: "publish-${{ matrix.arch }}", cancel-in-progress: false }
+    concurrency: { group: "publish-${{ (inputs.channel && inputs.channel != 'edge') && format('{0}-', inputs.channel) || '' }}${{ matrix.arch }}", cancel-in-progress: false }
     runs-on: ubuntu-latest
     permissions: { contents: write }
     env:
       NURA_ARCH: ${{ matrix.arch }}
+      NURA_CHANNEL: ${{ inputs.channel || 'edge' }}
       GH_TOKEN: ${{ github.token }}
       NURA_ABUILD_KEY: ${{ secrets.NURA_ABUILD_KEY }}
       NURA_ABUILD_KEY_NAME: ${{ secrets.NURA_ABUILD_KEY_NAME }}

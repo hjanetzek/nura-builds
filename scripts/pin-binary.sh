@@ -15,7 +15,10 @@ aports=$(pmbootstrap -c "$CFG" config aports)
 mirror=${NURA_MIRROR:-http://mirror.postmarketos.org/postmarketos}
 idx=$(mktemp)
 trap 'rm -f "$idx"' EXIT
-for repo in master extra-repos/systemd/master; do
+# the channel's binary repositories: edge's (master) or a stable channel's (its pmaports branch)
+mdir=master
+[ "$NURA_CHANNEL" = edge ] || mdir=$PMAPORTS_BRANCH
+for repo in "$mdir" "extra-repos/systemd/$mdir"; do
 	curl -sfL "$mirror/$repo/$ARCH/APKINDEX.tar.gz" | tar -xzO APKINDEX >> "$idx" 2>/dev/null || true
 done
 [ -s "$idx" ] || { echo "pin-binary: no binary index from $mirror, nothing pinned"; exit 0; }

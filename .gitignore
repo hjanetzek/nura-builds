@@ -15,3 +15,7 @@ tmp/
 # abuild work directories of local builds (abuild -r next to the APKBUILD)
 aports/**/src/
 aports/**/pkg/
+out-*/
+# abuild work directories of local builds of the channel recipes
+channels/**/src/
+channels/**/pkg/

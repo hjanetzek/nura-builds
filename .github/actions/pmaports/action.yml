@@ -1,5 +1,6 @@
-# pmbootstrap's pmaports checkout from the Actions cache (one per week; saved at the end of the
-# job when the week's cache doesn't exist yet). setup.sh brings it up to date (fetch, reset):
+# pmbootstrap's pmaports checkout from the Actions cache (one per week and channel: edge's
+# pmaports-<week>, a stable channel's pmaports-<channel>-<week>, by the job's env NURA_CHANNEL; saved
+# at the end of the job when the week's cache doesn't exist yet). setup.sh brings it up to date (fetch, reset):
 # a full clone takes over a minute per job, the history is needed by pin-binary.sh.
 name: pmaports
 description: Restore pmaports from the cache
@@ -8,9 +9,16 @@ runs:
   steps:
     - id: week
       shell: bash
-      run: echo "week=$(date -u +%G-%V)" >> "$GITHUB_OUTPUT"
+      env:
+        CHANNEL: ${{ env.NURA_CHANNEL }}
+      run: |
+        echo "week=$(date -u +%G-%V)" >> "$GITHUB_OUTPUT"
+        # edge: as before (no channel in the key)
+        case ${CHANNEL:-edge} in edge) echo "prefix=pmaports-" ;; *) echo "prefix=pmaports-$CHANNEL-" ;; esac >> "$GITHUB_OUTPUT"
     - uses: actions/cache@v6
       with:
-        key: pmaports-${{ steps.week.outputs.week }}
-        restore-keys: pmaports-
+        key: ${{ steps.week.outputs.prefix }}${{ steps.week.outputs.week }}
+        restore-keys: |
+          ${{ steps.week.outputs.prefix }}
+          pmaports-
         path: /home/runner/.local/var/pmbootstrap/cache_git/pmaports

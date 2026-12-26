@@ -69,7 +69,7 @@ src_deps_retry() {
 		if echo "$own" | grep -qxF "$d"; then
 			echo "$d: one of the target's stage packages, published"
 		else
-			sudo find "$(packages_dir)/edge/$ARCH" -name '*.apk' -newer "$marker" -exec basename {} \; |
+			sudo find "$(repo_dir)" -name '*.apk' -newer "$marker" -exec basename {} \; |
 				tee -a "$unpub" | sed 's/^/not published: /'
 		fi
 	done

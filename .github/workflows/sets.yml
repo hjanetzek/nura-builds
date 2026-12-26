@@ -8,10 +8,15 @@
 # NURA_AUTO_ARCHES (default "aarch64 x86_64"; armv7 by hand: -f arch=armv7, docs/ci-plan.md
 # "armv7: manual by default"). Each architecture goes on and publishes on its own: a failed set
 # holds back only its own architecture's later sets and publishing (scripts/sets-ok.py).
+# Channels (docs/ci-plan.md "Channels: edge and v26.12"): input channel, empty: edge, and on main the
+# other channels of the repository variable NURA_CHANNELS (default "edge": none) get a run of their
+# own with the same inputs (job channels: one run per channel, its own concurrency group, so one
+# channel's failure doesn't touch the other). A stable channel (v26.12) builds the sets whose CHANNELS
+# list it and publishes to the releases "<channel>/<arch>".
 name: sets
 # by hand / scripts/dispatch-run.sh --marker reason: the reason in the title (dispatch-run.sh finds
 # its run by it); else (empty: GitHub's default title) the commit message or "sets"
-run-name: ${{ github.event_name == 'workflow_dispatch' && inputs.reason && format('sets ({0})', inputs.reason) || '' }}
+run-name: ${{ github.event_name == 'workflow_dispatch' && (inputs.reason || (inputs.channel && inputs.channel != 'edge')) && format('sets{0}{1}', (inputs.channel && inputs.channel != 'edge') && format(' {0}', inputs.channel) || '', inputs.reason && format(' ({0})', inputs.reason) || '') || '' }}
 
 on:
   workflow_dispatch:
@@ -21,23 +26,53 @@ on:
       packages: { description: "only these packages (space separated), always built", default: "" }
       force: { description: "rebuild the selected packages even if up to date", type: boolean, default: false }
       reason: { description: "shown in the run's title (scripts/dispatch-run.sh: its marker)", default: "" }
+      channel: { description: "channel: edge or v26.12 (empty: edge, and on main also the other channels of vars.NURA_CHANNELS)", default: "" }
   push:
     branches: [main]
-    paths: ["aports/**", "devices/**", "sets/**", "overlays/nura/**"]
+    paths: ["aports/**", "devices/**", "sets/**", "overlays/nura/**", "channels/**"]
 
 # Queued, not cancelled: a run that publishes shouldn't be cut off
 concurrency:
-  group: sets-${{ github.ref }}
+  group: sets-${{ github.ref }}${{ (inputs.channel && inputs.channel != 'edge') && format('-{0}', inputs.channel) || '' }}
   cancel-in-progress: false
 
 # Read-only by default; jobs that publish ask for more
 permissions: { contents: read }
 
+env:
+  NURA_CHANNEL: ${{ inputs.channel || 'edge' }}
+
 jobs:
+  # The other channels (vars.NURA_CHANNELS without edge; none by default), on main when no channel
+  # was given: a run each with the same inputs, started (dispatch-run.sh: on this commit or a later
+  # one), not watched
+  channels:
+    if: ${{ github.ref == 'refs/heads/main' && !inputs.channel && vars.NURA_CHANNELS != '' }}
+    runs-on: ubuntu-latest
+    permissions: { contents: read, actions: write }
+    steps:
+      - uses: actions/checkout@v7
+        with: { persist-credentials: false, sparse-checkout: scripts }
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          CHANNELS: ${{ vars.NURA_CHANNELS }}
+          SETS: ${{ inputs.sets }}
+          ARCH: ${{ inputs.arch }}
+          PACKAGES: ${{ inputs.packages }}
+          FORCE: ${{ inputs.force && 'true' || 'false' }}
+        run: |
+          for c in $CHANNELS; do
+            [ "$c" != edge ] || continue
+            [[ $c =~ ^v[0-9][0-9]\.[0-9][0-9]$ ]] || { echo "::warning::NURA_CHANNELS: unknown channel '$c'"; continue; }
+            scripts/dispatch-run.sh --no-watch --marker reason --label "sets $c" sets.yml main "$GITHUB_SHA" \
+              -f channel="$c" -f sets="$SETS" -f arch="$ARCH" -f packages="$PACKAGES" -f force="$FORCE"
+          done
+
   plan:
     runs-on: ubuntu-latest
     permissions: { contents: read }
     outputs:
+      backports: ${{ steps.plan.outputs.backports }}
       qt_base: ${{ steps.plan.outputs.qt_base }}
       qt_declarative: ${{ steps.plan.outputs.qt_declarative }}
       qt_wayland: ${{ steps.plan.outputs.qt_wayland }}
@@ -59,18 +94,27 @@ jobs:
           SETS: ${{ inputs.sets }}
           PACKAGES: ${{ inputs.packages }}
           FORCE: ${{ inputs.force && '--force' || '' }}
+          # edge left out of vars.NURA_CHANNELS (edge phased out): its automatic runs build nothing
+          SKIP: ${{ !inputs.channel && vars.NURA_CHANNELS != '' && !contains(format(' {0} ', vars.NURA_CHANNELS), ' edge ') }}
         run: |
+          if [ "$SKIP" = true ]; then
+            echo "edge isn't in vars.NURA_CHANNELS: nothing to build" | tee -a "$GITHUB_STEP_SUMMARY"
+            ARCHES=
+          fi
           # shellcheck disable=SC2086 # lists ($ARCHES) and an optional flag ($FORCE)
           ARCHES=$(printf '%s\n' $ARCHES | awk '!seen[$0]++' | tr '\n' ' ')
           for a in $ARCHES; do
             case $a in aarch64|x86_64|armv7) ;; *) echo "::error::unknown architecture '$a'"; exit 1 ;; esac
           done
-          echo "architectures: $ARCHES" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "channel: $NURA_CHANNEL, architectures: $ARCHES" | tee -a "$GITHUB_STEP_SUMMARY"
+          case $NURA_CHANNEL in edge|v[0-9][0-9].[0-9][0-9]) ;; *) echo "::error::unknown channel '$NURA_CHANNEL'"; exit 1 ;; esac
           mkdir -p plans
           for a in $ARCHES; do
             mkdir -p "plans/$a"
-            gh release download "$a" -D "plans/$a" -p APKINDEX.tar.gz -p manifest.json 2>/dev/null || true
-            python3 scripts/plan-packages.py --arch "$a" --index "plans/$a/APKINDEX.tar.gz" \
+            tag=$a
+            [ "$NURA_CHANNEL" = edge ] || tag=$NURA_CHANNEL/$a
+            gh release download "$tag" -D "plans/$a" -p APKINDEX.tar.gz -p manifest.json 2>/dev/null || true
+            python3 scripts/plan-packages.py --arch "$a" --channel "$NURA_CHANNEL" --index "plans/$a/APKINDEX.tar.gz" \
               --manifest "plans/$a/manifest.json" --sets "$SETS" --packages "$PACKAGES" $FORCE \
               --json "plans/$a/plan.json" | tee -a "$GITHUB_STEP_SUMMARY"
             rm -f "plans/$a/APKINDEX.tar.gz" "plans/$a/manifest.json"
@@ -93,12 +137,22 @@ jobs:
       - uses: actions/upload-artifact@v7
         with: { name: plan-armv7, path: plans/armv7, if-no-files-found: ignore, retention-days: 3 }
 
-  qt-base:
+  backports:
     needs: plan
-    if: ${{ needs.plan.outputs.qt_base != '[]' }}
+    if: ${{ needs.plan.outputs.backports != '[]' }}
+    strategy: { fail-fast: false, matrix: { arch: "${{ fromJSON(needs.plan.outputs.backports) }}" } }
+    uses: ./.github/workflows/build-set.yml
+    with: { set: backports, arch: "${{ matrix.arch }}", channel: "${{ inputs.channel || 'edge' }}" }
+    secrets:
+      NURA_ABUILD_KEY: ${{ secrets.NURA_ABUILD_KEY }}
+      NURA_ABUILD_KEY_NAME: ${{ secrets.NURA_ABUILD_KEY_NAME }}
+
+  qt-base:
+    needs: [plan, backports]
+    if: ${{ !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.qt_base != '[]' }}
     strategy: { fail-fast: false, matrix: { arch: "${{ fromJSON(needs.plan.outputs.qt_base) }}" } }
     uses: ./.github/workflows/build-set.yml
-    with: { set: qt-base, arch: "${{ matrix.arch }}" }
+    with: { set: qt-base, arch: "${{ matrix.arch }}", channel: "${{ inputs.channel || 'edge' }}" }
     secrets:
       NURA_ABUILD_KEY: ${{ secrets.NURA_ABUILD_KEY }}
       NURA_ABUILD_KEY_NAME: ${{ secrets.NURA_ABUILD_KEY_NAME }}
@@ -108,7 +162,7 @@ jobs:
     if: ${{ !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.qt_declarative != '[]' }}
     strategy: { fail-fast: false, matrix: { arch: "${{ fromJSON(needs.plan.outputs.qt_declarative) }}" } }
     uses: ./.github/workflows/build-set.yml
-    with: { set: qt-declarative, arch: "${{ matrix.arch }}" }
+    with: { set: qt-declarative, arch: "${{ matrix.arch }}", channel: "${{ inputs.channel || 'edge' }}" }
     secrets:
       NURA_ABUILD_KEY: ${{ secrets.NURA_ABUILD_KEY }}
       NURA_ABUILD_KEY_NAME: ${{ secrets.NURA_ABUILD_KEY_NAME }}
@@ -118,7 +172,7 @@ jobs:
     if: ${{ !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.qt_wayland != '[]' }}
     strategy: { fail-fast: false, matrix: { arch: "${{ fromJSON(needs.plan.outputs.qt_wayland) }}" } }
     uses: ./.github/workflows/build-set.yml
-    with: { set: qt-wayland, arch: "${{ matrix.arch }}" }
+    with: { set: qt-wayland, arch: "${{ matrix.arch }}", channel: "${{ inputs.channel || 'edge' }}" }
     secrets:
       NURA_ABUILD_KEY: ${{ secrets.NURA_ABUILD_KEY }}
       NURA_ABUILD_KEY_NAME: ${{ secrets.NURA_ABUILD_KEY_NAME }}
@@ -128,7 +182,7 @@ jobs:
     if: ${{ !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.qt_tools != '[]' }}
     strategy: { fail-fast: false, matrix: { arch: "${{ fromJSON(needs.plan.outputs.qt_tools) }}" } }
     uses: ./.github/workflows/build-set.yml
-    with: { set: qt-tools, arch: "${{ matrix.arch }}" }
+    with: { set: qt-tools, arch: "${{ matrix.arch }}", channel: "${{ inputs.channel || 'edge' }}" }
     secrets:
       NURA_ABUILD_KEY: ${{ secrets.NURA_ABUILD_KEY }}
       NURA_ABUILD_KEY_NAME: ${{ secrets.NURA_ABUILD_KEY_NAME }}
@@ -138,7 +192,7 @@ jobs:
     if: ${{ !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.pyside != '[]' }}
     strategy: { fail-fast: false, matrix: { arch: "${{ fromJSON(needs.plan.outputs.pyside) }}" } }
     uses: ./.github/workflows/build-set.yml
-    with: { set: pyside, arch: "${{ matrix.arch }}" }
+    with: { set: pyside, arch: "${{ matrix.arch }}", channel: "${{ inputs.channel || 'edge' }}" }
     secrets:
       NURA_ABUILD_KEY: ${{ secrets.NURA_ABUILD_KEY }}
       NURA_ABUILD_KEY_NAME: ${{ secrets.NURA_ABUILD_KEY_NAME }}
@@ -148,7 +202,7 @@ jobs:
     if: ${{ !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.pillow != '[]' }}
     strategy: { fail-fast: false, matrix: { arch: "${{ fromJSON(needs.plan.outputs.pillow) }}" } }
     uses: ./.github/workflows/build-set.yml
-    with: { set: pillow, arch: "${{ matrix.arch }}" }
+    with: { set: pillow, arch: "${{ matrix.arch }}", channel: "${{ inputs.channel || 'edge' }}" }
     secrets:
       NURA_ABUILD_KEY: ${{ secrets.NURA_ABUILD_KEY }}
       NURA_ABUILD_KEY_NAME: ${{ secrets.NURA_ABUILD_KEY_NAME }}
@@ -158,7 +212,7 @@ jobs:
     if: ${{ !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.plugins != '[]' }}
     strategy: { fail-fast: false, matrix: { arch: "${{ fromJSON(needs.plan.outputs.plugins) }}" } }
     uses: ./.github/workflows/build-set.yml
-    with: { set: plugins, arch: "${{ matrix.arch }}" }
+    with: { set: plugins, arch: "${{ matrix.arch }}", channel: "${{ inputs.channel || 'edge' }}" }
     secrets:
       NURA_ABUILD_KEY: ${{ secrets.NURA_ABUILD_KEY }}
       NURA_ABUILD_KEY_NAME: ${{ secrets.NURA_ABUILD_KEY_NAME }}
@@ -168,7 +222,7 @@ jobs:
     if: ${{ !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.mesa != '[]' }}
     strategy: { fail-fast: false, matrix: { arch: "${{ fromJSON(needs.plan.outputs.mesa) }}" } }
     uses: ./.github/workflows/build-set.yml
-    with: { set: mesa, arch: "${{ matrix.arch }}" }
+    with: { set: mesa, arch: "${{ matrix.arch }}", channel: "${{ inputs.channel || 'edge' }}" }
     secrets:
       NURA_ABUILD_KEY: ${{ secrets.NURA_ABUILD_KEY }}
       NURA_ABUILD_KEY_NAME: ${{ secrets.NURA_ABUILD_KEY_NAME }}
@@ -178,7 +232,7 @@ jobs:
     if: ${{ !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.kernels != '[]' }}
     strategy: { fail-fast: false, matrix: { arch: "${{ fromJSON(needs.plan.outputs.kernels) }}" } }
     uses: ./.github/workflows/build-set.yml
-    with: { set: kernels, arch: "${{ matrix.arch }}" }
+    with: { set: kernels, arch: "${{ matrix.arch }}", channel: "${{ inputs.channel || 'edge' }}" }
     secrets:
       NURA_ABUILD_KEY: ${{ secrets.NURA_ABUILD_KEY }}
       NURA_ABUILD_KEY_NAME: ${{ secrets.NURA_ABUILD_KEY_NAME }}
@@ -188,7 +242,7 @@ jobs:
     if: ${{ !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.devices != '[]' }}
     strategy: { fail-fast: false, matrix: { arch: "${{ fromJSON(needs.plan.outputs.devices) }}" } }
     uses: ./.github/workflows/build-set.yml
-    with: { set: devices, arch: "${{ matrix.arch }}" }
+    with: { set: devices, arch: "${{ matrix.arch }}", channel: "${{ inputs.channel || 'edge' }}" }
     secrets:
       NURA_ABUILD_KEY: ${{ secrets.NURA_ABUILD_KEY }}
       NURA_ABUILD_KEY_NAME: ${{ secrets.NURA_ABUILD_KEY_NAME }}
@@ -198,10 +252,11 @@ jobs:
   # architecture's failure doesn't hold it back. KEEPGOING failures inside a set (a plugin) don't
   # fail it. Serialized per architecture with every other publishing workflow.
   publish:
-    needs: [plan, qt-base, qt-declarative, qt-wayland, qt-tools, pyside, pillow, plugins, mesa, kernels, devices]
+    needs: [plan, backports, qt-base, qt-declarative, qt-wayland, qt-tools, pyside, pillow, plugins, mesa, kernels, devices]
     if: ${{ !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.arches != '[]' && github.ref == 'refs/heads/main' }}
     strategy: { fail-fast: false, matrix: { arch: "${{ fromJSON(needs.plan.outputs.arches) }}" } }
-    concurrency: { group: "publish-${{ matrix.arch }}", cancel-in-progress: false }
+    # (a stable channel: its own releases, its own group)
+    concurrency: { group: "publish-${{ (inputs.channel && inputs.channel != 'edge') && format('{0}-', inputs.channel) || '' }}${{ matrix.arch }}", cancel-in-progress: false }
     runs-on: ubuntu-latest
     permissions: { contents: write }
     env:

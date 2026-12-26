@@ -111,7 +111,9 @@ for p in $ADD_ARCH; do
 	fi
 done
 
-# Config: as the local Duet builds (edge, systemd, PipeWire), device and UI of the target
+# Config: as the local Duet builds (systemd, PipeWire), device and UI of the target. The channel is
+# the checked-out pmaports branch's (pmaports.cfg; is_default_channel = False: pmbootstrap init keeps
+# it), its mirrors (Alpine, postmarketOS, the systemd extra repository) pmbootstrap's defaults.
 mkdir -p "$(dirname "$CFG")"
 cat > "$CFG" <<EOF
 [pmbootstrap]
@@ -177,7 +179,9 @@ fi
 # the run that saved it (pinned recipes, overlays, recipe links); pmbootstrap init clones it
 # otherwise. Not locally: there it is the user's own checkout. GitLab down (2026-12-18): the cached
 # checkout as it is (its main, a warning in the run), so builds go on with a slightly older pmaports.
-if [ -n "${GITHUB_ACTIONS:-}" ] && [ -d "$PMAPORTS/.git" ]; then
+# A stable channel (NURA_CHANNEL=vYY.MM): its branch, and origin/main beside it (pmbootstrap reads
+# channels.cfg from origin/main); edge as before.
+if [ -n "${GITHUB_ACTIONS:-}" ] && [ -d "$PMAPORTS/.git" ] && [ "$NURA_CHANNEL" = edge ]; then
 	if git -C "$PMAPORTS" fetch -q origin main; then
 		git -C "$PMAPORTS" checkout -q -B main FETCH_HEAD
 	else
@@ -187,14 +191,45 @@ if [ -n "${GITHUB_ACTIONS:-}" ] && [ -d "$PMAPORTS/.git" ]; then
 	git -C "$PMAPORTS" reset -q --hard
 	git -C "$PMAPORTS" clean -qfd
 	echo "pmaports: $(git -C "$PMAPORTS" log -1 --format='%h %cs %s')"
+elif [ -n "${GITHUB_ACTIONS:-}" ] && [ -d "$PMAPORTS/.git" ]; then
+	b=$PMAPORTS_BRANCH
+	if git -C "$PMAPORTS" fetch -q origin "+refs/heads/main:refs/remotes/origin/main" \
+		"+refs/heads/$b:refs/remotes/origin/$b"; then
+		git -C "$PMAPORTS" checkout -q -f -B "$b" "origin/$b"
+	else
+		echo "::warning::pmaports: fetching from GitLab failed, building with the cached checkout"
+		git -C "$PMAPORTS" checkout -q -f -B "$b" "origin/$b"
+	fi
+	git -C "$PMAPORTS" reset -q --hard
+	git -C "$PMAPORTS" clean -qfd
+	echo "pmaports ($NURA_CHANNEL): $(git -C "$PMAPORTS" log -1 --format='%h %cs %s')"
+fi
+# A stable channel without a checkout yet (locally, or no cache): cloned at the channel's branch
+# (all branches fetched: origin/main for channels.cfg), before pmbootstrap init, which would clone
+# main (edge) and then offer edge as the default channel. Edge: pmbootstrap init clones it, as before.
+if [ "$NURA_CHANNEL" != edge ] && [ ! -d "$PMAPORTS/.git" ]; then
+	mkdir -p "$(dirname "$PMAPORTS")"
+	git clone -q --branch "$PMAPORTS_BRANCH" https://gitlab.postmarketos.org/postmarketOS/pmaports.git "$PMAPORTS"
+	echo "pmaports ($NURA_CHANNEL): $(git -C "$PMAPORTS" log -1 --format='%h %cs %s')"
+fi
+if [ "$NURA_CHANNEL" != edge ]; then
+	ch=$(sed -n 's/^channel=//p' "$PMAPORTS/pmaports.cfg")
+	[ "$ch" = "$NURA_CHANNEL" ] ||
+		{ echo "setup.sh: pmaports ($PMAPORTS) is on channel '$ch', not $NURA_CHANNEL" >&2; exit 1; }
 fi
 
 # Overlays: the target's recipe directories (with an APKBUILD) copied over the same path in
 # pmaports (OVERLAY, or OVERLAY_<arch>, in the target file), other copies of the recipe (e.g. an
 # archived one) removed; their list goes to $NURA_WORK/nura-overlays for pin-binary.sh. Before
 # pmbootstrap init: it asks about an archived device (no by default) and must see the overlay's.
+# A stable channel: none for now (the overlay is the Duet's kernel: kernels and device images are
+# phase 2 of the stable channel, docs/ci-plan.md "Channels: edge and v26.12").
 mkdir -p "$NURA_WORK"
 : > "$NURA_WORK/nura-overlays"
+if [ "$NURA_CHANNEL" != edge ] && [ -n "${OVERLAY:-}" ]; then
+	echo "overlay $OVERLAY: not on channel $NURA_CHANNEL (kernels: phase 2)"
+	OVERLAY=
+fi
 if [ -n "${OVERLAY:-}" ]; then
 	[ -d "$PMAPORTS/.git" ] || git clone -q https://gitlab.postmarketos.org/postmarketOS/pmaports.git "$PMAPORTS"
 	(cd "$here/$OVERLAY" && find . -name APKBUILD | sed 's|^\./||; s|/APKBUILD$||') |
@@ -229,6 +264,11 @@ fi
 # Recipe directories into pmaports
 aports=$(pmbootstrap -c "$CFG" config aports)
 ln -sfn "$here/aports" "$aports/nura-builds"
+# A stable channel's own recipes (channels/<channel>/, e.g. backports of Alpine edge's testing
+# packages its Alpine release lacks); never on edge
+rm -f "$aports/nura-builds-channel"
+cr=$(channel_recipes)
+[ -z "$cr" ] || { ln -sfn "$cr" "$aports/nura-builds-channel"; echo "channel recipes: ${cr#"$here/"}"; }
 # Device packages and their boot loaders (devices/): each into device/testing/, where pmbootstrap
 # looks for devices (pmbootstrap init skips unknown categories such as device/nura-builds)
 for d in "$here"/devices/*/; do

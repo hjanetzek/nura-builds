@@ -8,11 +8,15 @@
 # weekly x86_64 run and the release runs' x86_64 run (images=true), from the packages the same run
 # publishes (docs/zynthian-qemu.md). Release runs: zynthian-release.yml (zynthian-ui main pushes)
 # and ease-release.yml (zynthian-ease releases, with reason=<release key>; dry-run: built, not
-# published).
+# published). Channels (docs/ci-plan.md "Channels: edge and v26.12"): input channel, empty: edge; on
+# main, runs without a channel and without a reason (not the zynthian-ease releases) start a run per
+# other channel of the repository variable NURA_CHANNELS (default none) with the same inputs, no
+# images (job channels). A stable channel's runs publish to "<channel>/<arch>", build no images.
 name: zynthian
 # by hand / zynthian-release.yml / ease-release.yml: the architecture, zynthian-ui ref and reason
 # in the title (they find their runs by it); pushes and the weekly runs keep the default title
-run-name: ${{ github.event_name == 'workflow_dispatch' && format('zynthian {0} {1}{2}', inputs.arch, inputs.zynthian-ui-ref, inputs.reason && format(' ({0})', inputs.reason) || '') || github.workflow }}
+# (a stable channel: after the ref, e.g. "zynthian aarch64 main v26.12")
+run-name: ${{ github.event_name == 'workflow_dispatch' && format('zynthian {0} {1}{2}{3}', inputs.arch, inputs.zynthian-ui-ref, (inputs.channel && inputs.channel != 'edge') && format(' {0}', inputs.channel) || '', inputs.reason && format(' ({0})', inputs.reason) || '') || github.workflow }}
 
 on:
   workflow_dispatch:
@@ -33,6 +37,7 @@ on:
       # scripts/src-skip.sh: uniwidgets isn't rebuilt when the published package is from the same
       # commit or only documentation changed since (scripts/docs-only.conf)
       rebuild-checkouts: { description: "build every checkout's packages, also those published from the same source", type: boolean, default: false }
+      channel: { description: "channel: edge or v26.12 (empty: edge, and on main also the other channels of vars.NURA_CHANNELS)", default: "" }
   schedule:
     - cron: "0 1 * * 0"   # Sunday 01:00 UTC: aarch64
     - cron: "0 5 * * 0"   # Sunday 05:00 UTC: x86_64 (the QEMU VMs' packages)
@@ -41,13 +46,42 @@ on:
     paths: ["targets/zynthian.sh", "aports/zynthian/**", "aports/zynthian-upstream/**", ".github/workflows/zynthian.yml", ".github/workflows/build-target.yml"]
 
 concurrency:
-  group: zynthian-${{ github.ref }}-${{ inputs.arch || (github.event.schedule == '0 5 * * 0' && 'x86_64') || 'aarch64' }}${{ inputs.reason && format('-{0}', inputs.reason) || '' }}
+  group: zynthian-${{ github.ref }}-${{ inputs.arch || (github.event.schedule == '0 5 * * 0' && 'x86_64') || 'aarch64' }}${{ (inputs.channel && inputs.channel != 'edge') && format('-{0}', inputs.channel) || '' }}${{ inputs.reason && format('-{0}', inputs.reason) || '' }}
   cancel-in-progress: true
 
 # Read-only by default; jobs that publish ask for more
 permissions: { contents: read }
 
 jobs:
+  # The other channels (vars.NURA_CHANNELS without edge; none by default): a run each, on main, for
+  # runs without a channel and without a reason (zynthian-ease's releases stay edge's), not in dry
+  # runs; the same architecture and refs, no images; started (on this commit or a later one), not
+  # watched
+  channels:
+    needs: arch
+    if: ${{ github.ref == 'refs/heads/main' && !inputs.channel && !inputs.reason && !inputs.dry-run && vars.NURA_CHANNELS != '' }}
+    runs-on: ubuntu-latest
+    permissions: { contents: read, actions: write }
+    steps:
+      - uses: actions/checkout@v7
+        with: { persist-credentials: false, sparse-checkout: scripts }
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          CHANNELS: ${{ vars.NURA_CHANNELS }}
+          ARCH: ${{ needs.arch.outputs.arch }}
+          UI_REF: ${{ inputs.zynthian-ui-ref || 'main' }}
+          ZC_REF: ${{ inputs.zyncoder-ref || 'ease' }}
+          MORE_REFS: ${{ inputs.refs || '' }}
+          REBUILD: ${{ inputs.rebuild-checkouts && 'true' || 'false' }}
+        run: |
+          for c in $CHANNELS; do
+            [ "$c" != edge ] || continue
+            [[ $c =~ ^v[0-9][0-9]\.[0-9][0-9]$ ]] || { echo "::warning::NURA_CHANNELS: unknown channel '$c'"; continue; }
+            scripts/dispatch-run.sh --no-watch --title "zynthian $ARCH $UI_REF $c" --label "zynthian $c" \
+              zynthian.yml main "$GITHUB_SHA" -f channel="$c" -f arch="$ARCH" -f zynthian-ui-ref="$UI_REF" \
+              -f zyncoder-ref="$ZC_REF" -f refs="$MORE_REFS" -f images=false -f rebuild-checkouts="$REBUILD"
+          done
+
   arch:
     runs-on: ubuntu-latest
     outputs:
@@ -61,9 +95,12 @@ jobs:
           UI_REF: ${{ inputs.zynthian-ui-ref || 'main' }}
           ZC_REF: ${{ inputs.zyncoder-ref || 'ease' }}
           MORE_REFS: ${{ inputs.refs || '' }}
-          # images: asked for, or the weekly x86_64 run (the QEMU image with the week's packages)
-          IMAGES: ${{ inputs.images || github.event.schedule == '0 5 * * 0' }}
+          # images: asked for, or the weekly x86_64 run (the QEMU image with the week's packages);
+          # never on a stable channel (device images: its phase 2)
+          IMAGES: ${{ (inputs.images || github.event.schedule == '0 5 * * 0') && (!inputs.channel || inputs.channel == 'edge') }}
+          CHANNEL: ${{ inputs.channel || 'edge' }}
         run: |
+          case $CHANNEL in edge|v[0-9][0-9].[0-9][0-9]) ;; *) echo "::error::unknown channel '$CHANNEL'"; exit 1 ;; esac
           for w in $MORE_REFS; do
             [[ $w =~ ^[A-Z0-9_]+_REF=[A-Za-z0-9._/-]+$ ]] || { echo "refs: '$w' isn't NAME_REF=value"; exit 1; }
           done
@@ -88,6 +125,7 @@ jobs:
       images-optional: ${{ needs.arch.outputs.arch == 'x86_64' }}
       # ease-release (reason): every checkout built at the release's commits (its sources.txt check)
       src-skip: ${{ !inputs.reason && !inputs.rebuild-checkouts }}
+      channel: ${{ inputs.channel || 'edge' }}
     secrets:
       NURA_ABUILD_KEY: ${{ secrets.NURA_ABUILD_KEY }}
       NURA_ABUILD_KEY_NAME: ${{ secrets.NURA_ABUILD_KEY_NAME }}
@@ -99,11 +137,13 @@ jobs:
   publish:
     needs: [arch, build]
     if: ${{ !cancelled() && needs.build.result == 'success' && github.ref == 'refs/heads/main' && !inputs.dry-run }}
-    concurrency: { group: "publish-${{ needs.arch.outputs.arch }}", cancel-in-progress: false }
+    # (a stable channel: its own releases, its own group)
+    concurrency: { group: "publish-${{ (inputs.channel && inputs.channel != 'edge') && format('{0}-', inputs.channel) || '' }}${{ needs.arch.outputs.arch }}", cancel-in-progress: false }
     runs-on: ubuntu-latest
     permissions: { contents: write }
     env:
       NURA_ARCH: ${{ needs.arch.outputs.arch }}
+      NURA_CHANNEL: ${{ inputs.channel || 'edge' }}
       NURA_IMAGE_TAG: ${{ needs.arch.outputs.arch == 'armv7' && 'zynthian-armv7-latest' || 'zynthian-latest' }}
       # the Pi images' guide for testers as the release's notes (aarch64); the QEMU image's
       # publication (x86_64) leaves them
