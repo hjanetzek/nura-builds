@@ -17,8 +17,8 @@
 # From a local checkout:
 #   pmbootstrap build --src=/path/to/clapjack clapjack
 pkgname=clapjack
-_commit=d7e31c6dd5a9ad323321b286e00ac29021daaefd
-pkgver=0.1.0_git20261225
+_commit=eb73a167b863b0b26e83b48e3cf5effb8f790d44
+pkgver=0.1.0_git20261226
 pkgrel=0
 pkgdesc="jalv with CLAP plugins: zynthian's jalv command line hosting CLAP plugins on JACK"
 url="https://github.com/hjanetzek/clapjack"
@@ -82,5 +82,5 @@ package() {
 }
 
 sha512sums="
-d69e6731a6d4245b5bbfe49ba410ea54abffc3674f0a40b19c70aca880ccf29e5be1ce006556dd0abeb7a38f7f79e645c9fe6efcca6e39c952efd80caae84d79  clapjack-d7e31c6dd5a9ad323321b286e00ac29021daaefd.tar.gz
+a62a256ade5e3f4044880a88b8f5a284b5eabb4c08e69939c6f189576d06511342b1519583f88f2fc046391baaba2dddae66444a7e1d22d97104dc9dba4a8f5b  clapjack-eb73a167b863b0b26e83b48e3cf5effb8f790d44.tar.gz
 "
