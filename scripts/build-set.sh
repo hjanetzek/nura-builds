@@ -31,6 +31,8 @@ for p in $add_arch; do
 		{ sed -i "s/^arch=\"\(.*\)\"/arch=\"\1 $ARCH\"/" "$f"; echo "$p: $ARCH added to arch="; }
 done
 
+cross_toolchain_first
+
 failed="$NURA_OUT/failed-$set.txt"
 : > "$failed"
 python3 -c 'import json,sys; [print(t["pkg"], int(t["force"])) for t in json.load(open(sys.argv[1]))["sets"].get(sys.argv[2], [])]' \

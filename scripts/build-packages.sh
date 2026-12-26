@@ -36,6 +36,7 @@ for s in $STAGES; do
 		esac
 	done
 done
+cross_toolchain_first
 for pkg in "$@"; do
 	echo "::group::pmbootstrap build --force $pkg"
 	case $pkg in
