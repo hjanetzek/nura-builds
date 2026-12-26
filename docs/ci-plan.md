@@ -110,10 +110,11 @@ the target file:
   `pkg-foo` branch for all architectures of its set, merge). Existing issues are updated, not
   duplicated. Later: an agent picks up the issues automatically (or the check opens a PR with the
   bump when the test build passes).
-- **Alpine ABI breakage instead of a blind weekly rebuild:** compare the `so:` dependencies of the
-  published packages with what Alpine provides now; packages with a missing soname are rebuilt
-  (or get an issue). Replaces `REBUILD_STAGES`: Qt is rebuilt from scratch only when Alpine
-  changed a library it uses.
+- **Alpine ABI breakage instead of a blind weekly rebuild:** compare the dependencies of the
+  published packages with what Alpine provides now; packages with a missing soname or an
+  unsatisfiable version constraint are rebuilt (or get an issue). Replaces `REBUILD_STAGES`: Qt
+  is rebuilt from scratch only when Alpine changed a library it uses. Daily since 2026-12-26
+  ("ABI and dependency check").
 - **Kernels:** `kernel-watch` for all devices with mainline kernels, same pattern.
 
 ### F. Branches
@@ -342,14 +343,47 @@ a v26.12 device `.../releases/download/v26.12`.
   `pmbootstrap install` on the v26.12 checkout; the QEMU image's release `zynthian-latest` would
   need a channel name in the file or tag).
 - `mesa` (armv7, freedreno) with the phones; `qt-tools` if Zrythm ever comes back.
-- `update-check.yml` / `scripts/check-abi.py` check edge's sonames only; a v26.12 ABI check when
-  Alpine v3.25 updates a library (rare on a stable branch).
+- `update-check.yml` / `scripts/check-abi.py` check edge's release only; a v26.12 check when
+  Alpine v3.25 updates a library (rare on a stable branch) is a matrix entry calling
+  `check-abi.py <arch> --release <v26.12's tag> --mirror <its repositories>...` ("ABI and
+  dependency check").
 - `ease-release.yml`: zynthian-ease releases build edge only; a release on v26.12 needs the
   release spec to name a channel (never touch zynthian-ease's `releases/release.yml` from here).
 - `anton-ctrl-testing.yml`, `mdt-testing.yml` (the side repositories `*-testing/<arch>`) are edge's.
 - Phasing out edge: drop `edge` from `NURA_CHANNELS`, make v26.12 the default of the target
   workflows (or the fan-out the other way round), move devices and kernels, then the next stable
   channel (v27.06) as `channels/v27.06/` with its own backports and `CHANNELS` entries.
+
+## ABI and dependency check
+
+`scripts/check-abi.py`, the `abi` job of `update-check.yml`, daily at 04:00 UTC (the upstream
+update check stays weekly, Monday 05:00 UTC; by hand: `gh workflow run update-check.yml -f
+checks=abi`). For every package of the release `<arch>`, every dependency (`D:`) has to be
+provided by a package of the channel's repositories (edge: Alpine edge main, community, testing,
+postmarketOS edge and its systemd extra repository; another channel passes its own with
+`--mirror`/`ABI_MIRRORS` and `--release`) or of the release itself, in a fitting version: `P:`
+with `V:` and the `p:` provides (`name=version`; an unversioned provide satisfies only an
+unversioned dependency, as in apk). Constraints `=`, `<`, `>`, `<=`, `>=`, `~` (prefix match on
+version components: 3.14.11-r0 fits `~3.14`, 3.15.3-r0 doesn't) are compared with apk's version
+order (`apkindex.version_compare`, tests: `python3 -m unittest discover -s scripts`). Conflicts
+(`!pkg...`) are never missing. Before 2026-12-26 only `so:` dependencies were checked; that missed
+Alpine edge's move to python3 3.15.3, which left py3-pillow, uniwidgets and ease-mpe (with their
+-pyc) on `python3~3.14`. The issue lists the reason per origin, e.g. `so:libicuuc.so.77 gone`,
+`python3~3.14: only python3 3.15.3-r0`. A failed index download fails the job (nothing is
+reported, closed or started), so a mirror outage doesn't look like everything is gone.
+
+**Transitions.** While Alpine moves (python3 3.14 → 3.15), Alpine itself still has packages on the
+old version, so our rebuild can fail until the Alpine packages it needs are rebuilt (lv2-dev →
+py3-rdflib on `python3~3.14`). Policy: keep it simple and rebuild anyway; a failed sets run is
+fine (KEEPGOING), the issue stays open until a check is clean and is closed by it.
+
+**Not the same rebuild every day.** A daily run starts `sets.yml` (packages, force) only for the
+origins whose line (origin and reasons) isn't in the issue's last report (marked
+`<!-- abi-report -->`); the issue gets a comment only when the list changed or something was
+started. Mondays' run and runs by hand start it for all listed packages, so a rebuild that failed
+during a transition is retried weekly. armv7 (not in `NURA_AUTO_ARCHES`) gets the command in its
+issue instead. Packages of targets (uniwidgets, ease-mpe: zynthian's checkouts) aren't in the
+sets; the issue gives the `zynthian.yml -f rebuild-checkouts=true` command for them.
 
 ## Order of implementation
 
