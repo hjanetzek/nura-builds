@@ -69,17 +69,21 @@ variant() {
 # together); zynthian-ui's own dependency on it is the bare name, on a line of its own
 grep -qx '	zyncoder' "$here/zynthian-ui/APKBUILD" ||
 	die "zynthian-ui's recipe has no dependency line \"<tab>zyncoder\": adapt zynthian-ui-testing.sh"
-# and its Anton wrapper needs libanton API 26 (anton-ctrl 33738df): an older anton-ctrl must not sit
-# next to it (qt6-port, 2026-12-25); a versioned conflict ("!pkg<ver"), not a dependency: Anton stays
-# optional
-anton_min=0.1.0_git20261224225051
+# and its Anton wrapper needs libanton API 28 (anton-ctrl 3ddb52f; it refuses older ones): an older
+# anton-ctrl must not sit next to it (qt6-port, 2026-12-25; API 28: 2026-12-26); a versioned conflict
+# ("!pkg<ver"), not a dependency: Anton stays optional
+anton_min=0.1.0_git20261225123150
 # N3: per-note expression to CLAP synths only through clapjack's note ring (clapjack d7e31c6):
 # an older clapjack must not sit next to it either (qt6-port, 2026-12-25)
 clapjack_min=0.1.0_git20261225
-variant zynthian-ui "s/^\\tzyncoder\$/\\tzyncoder-testing\\n\\t!anton-ctrl<$anton_min\\n\\t!clapjack<$clapjack_min/"
+# dev dce8391e9 (anton-n3 + the surface sections): host_page.py reads the binding's HOST_CELL_LEVEL at
+# import; with an older drivenbymoss the DBM drivers don't load (qt6-port, 2026-12-26)
+dbm_min=26.1.0_p20261226014728
+variant zynthian-ui "s/^\\tzyncoder\$/\\tzyncoder-testing\\n\\t!anton-ctrl<$anton_min\\n\\t!clapjack<$clapjack_min\\n\\t!drivenbymoss<$dbm_min/"
 grep -qx '	zyncoder-testing' "$here/zynthian-ui-testing/APKBUILD" || die "zynthian-ui-testing: no zyncoder-testing"
 grep -qx "	!anton-ctrl<$anton_min" "$here/zynthian-ui-testing/APKBUILD" || die "zynthian-ui-testing: no anton-ctrl conflict"
 grep -qx "	!clapjack<$clapjack_min" "$here/zynthian-ui-testing/APKBUILD" || die "zynthian-ui-testing: no clapjack conflict"
+grep -qx "	!drivenbymoss<$dbm_min" "$here/zynthian-ui-testing/APKBUILD" || die "zynthian-ui-testing: no drivenbymoss conflict"
 variant zyncoder
 grep -q '^depends="zyncoder"$' "$here/zyncoder-hw/APKBUILD" ||
 	die "zyncoder-hw's recipe hasn't depends=\"zyncoder\": adapt zynthian-ui-testing.sh"
