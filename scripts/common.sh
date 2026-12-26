@@ -24,11 +24,13 @@ esac
 NURA_WORK=${NURA_WORK:-$HOME/nura-work$chsuffix}
 NURA_SRC=${NURA_SRC:-$HOME/nura-src}
 NURA_OUT=${NURA_OUT:-$here/out$chsuffix}
-CFG=${NURA_CFG:-$HOME/.config/pmbootstrap-nura-$TARGET$chsuffix.cfg}
-# pmbootstrap's pmaports checkout (its default path; CI caches it, one checkout per job)
+# pmbootstrap's config and pmaports checkout (its default path; CI caches it): in CI one channel per
+# job, the paths as before (the workflows name the config); locally per channel
 if [ -n "${GITHUB_ACTIONS:-}" ]; then
+	CFG=${NURA_CFG:-$HOME/.config/pmbootstrap-nura-$TARGET.cfg}
 	PMAPORTS=${NURA_PMAPORTS:-$HOME/.local/var/pmbootstrap/cache_git/pmaports}
 else
+	CFG=${NURA_CFG:-$HOME/.config/pmbootstrap-nura-$TARGET$chsuffix.cfg}
 	PMAPORTS=${NURA_PMAPORTS:-$HOME/.local/var/pmbootstrap/cache_git/pmaports$chsuffix}
 fi
 ARCH=${NURA_ARCH:-aarch64}
