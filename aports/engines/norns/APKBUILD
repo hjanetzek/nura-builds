@@ -22,13 +22,14 @@
 # clang: the sources use designated initializers g++ rejects. aarch64 and x86_64 (no armv7 yet).
 pkgname=norns
 pkgver=260819_p20261226144338
-pkgrel=0
+pkgrel=1
 _commit=339cf6a3fd0529f9725ee7aea160906f9e877bd6
 _crone_softcut=ce870c55fae1b58fd357ca639bbfe0754c0760e4
 _third_party_link=adbbb529831c22edecba20e983343b3b23a73f60
 _third_party_link_modules_asio_standalone=01b4e87c04abd4daec58e40463bcdc150085b269
 _third_party_lua_cjson=e8972ac754788d3ef10a57a36016d6c3e85ba20d
 _third_party_readerwriterqueue=211616e0554f93152ab3108b8d93fbc23174a9d9
+_third_party_ease_mpe=d66b52eaff761ccba15f33c300ce6ccd0a0e2044
 _third_party_concurrentqueue=593df78ec309be7a7b456b3334025ccade1d2d66
 _libmonome=9055ea22fd824839be821c10f6e9b13e9d2aa3cd
 pkgdesc="norns (monome) on Linux: matron, crone, softcut and the norns-run launcher"
@@ -70,6 +71,7 @@ source="norns-ease-$_commit.tar.gz::https://github.com/hjanetzek/norns-ease/arch
 	readerwriterqueue-$_third_party_readerwriterqueue.tar.gz::https://github.com/cameron314/readerwriterqueue/archive/$_third_party_readerwriterqueue.tar.gz
 	concurrentqueue-$_third_party_concurrentqueue.tar.gz::https://github.com/cameron314/concurrentqueue/archive/$_third_party_concurrentqueue.tar.gz
 	libmonome-$_libmonome.tar.gz::https://github.com/monome/libmonome/archive/$_libmonome.tar.gz
+	ease-mpe-$_third_party_ease_mpe.tar.gz::https://github.com/hjanetzek/ease-mpe/archive/$_third_party_ease_mpe.tar.gz
 	"
 builddir="$srcdir/norns-ease-$_commit"
 
@@ -82,6 +84,9 @@ prepare() {
 	rm -rf third-party/lua-cjson && mv "$srcdir"/lua-cjson-$_third_party_lua_cjson third-party/lua-cjson
 	rm -rf third-party/readerwriterqueue &&
 		mv "$srcdir"/readerwriterqueue-$_third_party_readerwriterqueue third-party/readerwriterqueue
+	# ease-mpe: only its header native/include/easempe_surface.h (norns-ease a17a8d21: the grid and
+	# arc through ease-mpe's control surface); no link or runtime dependency
+	rm -rf third-party/ease-mpe && mv "$srcdir"/ease-mpe-$_third_party_ease_mpe third-party/ease-mpe
 	rm -rf third-party/concurrentqueue &&
 		mv "$srcdir"/concurrentqueue-$_third_party_concurrentqueue third-party/concurrentqueue
 	default_prepare
@@ -137,4 +142,5 @@ c44e02a88c60e055b3398618335fe0e0d64162fe364d543212331f2717edcc68d348b4c72e4eabe1
 92b78309a5002a1b0dc4ab88827e37a2e32574cb0824b700920f0922068341c82e8c440bfb284db3dbdd550e4d970af33fe8b14ada223e7bdd796b693d42e852  readerwriterqueue-211616e0554f93152ab3108b8d93fbc23174a9d9.tar.gz
 66f9de8eb35e4b04fa65ef65410f2f3988355616a366b5a9c2ae5563b9930d1d0faea2e304427839b8a224dee16dca6b2b05eee93b033002990e57a311fdad0f  concurrentqueue-593df78ec309be7a7b456b3334025ccade1d2d66.tar.gz
 9695b0c76f44c94bd76afe6a4c2504dcff188abee352594552616757f1bc6501cfd9f6a6fe034667fcab6acdb17fef982eb5ad204ced3575cf95977fad360083  libmonome-9055ea22fd824839be821c10f6e9b13e9d2aa3cd.tar.gz
+5cd6f45b7d01a55e9f2c70c5f4f7ff85515c2dbe53d37f674f6480598739b42409657e1471f74b9cfcd9e2258efcaf337073331c873af38fb51aaabbcf454a91  ease-mpe-d66b52eaff761ccba15f33c300ce6ccd0a0e2044.tar.gz
 "
