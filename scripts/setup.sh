@@ -212,6 +212,33 @@ if [ "$NURA_CHANNEL" != edge ] && [ ! -d "$PMAPORTS/.git" ]; then
 	git clone -q --branch "$PMAPORTS_BRANCH" https://gitlab.postmarketos.org/postmarketOS/pmaports.git "$PMAPORTS"
 	echo "pmaports ($NURA_CHANNEL): $(git -C "$PMAPORTS" log -1 --format='%h %cs %s')"
 fi
+# CI, a stable channel: pmbootstrap 3.12.1 doesn't know Alpine v3.25 yet (its apk_tools_min_version
+# has no "v3.25": "KeyError: 'v3.25'" when it sets up a chroot, sets run 52006861567; 3.13.0 adds it
+# with 3.0.11-r0). The channel's Alpine release (channels.cfg's mirrordir_alpine) gets edge's
+# minimum; idempotent. Edge: untouched. Drop with a pmbootstrap update to >= 3.13.0.
+if [ -n "${GITHUB_ACTIONS:-}" ] && [ "$NURA_CHANNEL" != edge ]; then
+	alpine=$(git -C "$PMAPORTS" show origin/main:channels.cfg |
+		awk -v c="[$NURA_CHANNEL]" '$0 == c {f = 1; next} /^\[/ {f = 0} f && /^mirrordir_alpine=/ {sub(/^[^=]*=/, ""); print}')
+	pmb_py=$(head -n 1 "$(command -v pmbootstrap)" | sed 's/^#!//')
+	ALPINE=$alpine "$pmb_py" - <<'EOP'
+import os
+import pmb.config as c
+alpine = os.environ["ALPINE"]
+path = c.__file__
+if not alpine:
+    print("pmbootstrap: no Alpine release for the channel in channels.cfg, apk_tools_min_version not patched")
+elif alpine in c.apk_tools_min_version:
+    print(f"pmbootstrap: apk_tools_min_version has {alpine}")
+else:
+    s = open(path).read()
+    head = "apk_tools_min_version = {\n"
+    assert s.count(head) == 1, "pmbootstrap's apk_tools_min_version changed: check scripts/setup.sh"
+    edge = c.apk_tools_min_version["edge"]
+    s = s.replace(head, head + f'    "{alpine}": "{edge}",  # nura-builds (scripts/setup.sh)\n', 1)
+    open(path, "w").write(s)
+    print(f"pmbootstrap: apk_tools_min_version: {alpine} {edge} added", path)
+EOP
+fi
 if [ "$NURA_CHANNEL" != edge ]; then
 	ch=$(sed -n 's/^channel=//p' "$PMAPORTS/pmaports.cfg")
 	[ "$ch" = "$NURA_CHANNEL" ] ||
