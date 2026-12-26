@@ -90,6 +90,8 @@ jobs:
           export PATH="$HOME/.local/bin:$PATH"
           ls /home/runner/earlier/*.apk >/dev/null 2>&1 || { echo "none"; exit 0; }
           dir="$NURA_WORK/packages/$NURA_CHANNEL/$NURA_ARCH"
+          # (a new channel's first run: no published repository, no directory yet)
+          sudo mkdir -p "$dir"
           sudo cp /home/runner/earlier/*.apk "$dir/"
           sudo chown -R 12345:12345 "$NURA_WORK/packages"
           (cd /home/runner/earlier && sha256sum -- *.apk) >> "$NURA_OUT/released/fetched.txt"

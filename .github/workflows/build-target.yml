@@ -141,6 +141,7 @@ jobs:
         run: |
           export PATH="$HOME/.local/bin:$PATH"
           ls /home/runner/new/*.apk >/dev/null 2>&1 || exit 0
+          sudo mkdir -p "$NURA_WORK/packages/$NURA_CHANNEL/$NURA_ARCH"
           sudo cp /home/runner/new/*.apk "$NURA_WORK/packages/$NURA_CHANNEL/$NURA_ARCH/"
           sudo chown -R 12345:12345 "$NURA_WORK/packages"
           pmbootstrap -c "$HOME/.config/pmbootstrap-nura-$TARGET.cfg" -y index
