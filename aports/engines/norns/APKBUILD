@@ -82,9 +82,11 @@ prepare() {
 	# the version hash: no git checkout here (git would find the one around $srcdir)
 	sed -i "s|^execute_process(COMMAND git -C \${R} rev-parse HEAD .*|set(GIT_HASH $_commit)|" linux/CMakeLists.txt
 	grep -q "^set(GIT_HASH $_commit)" linux/CMakeLists.txt
-	# Alpine's Lua 5.3 is lua5.3.pc, not lua53.pc
-	sed -i 's/^  lua53 cairo /  lua5.3 cairo /' linux/CMakeLists.txt
-	grep -q '^  lua5.3 cairo ' linux/CMakeLists.txt
+	# Alpine's Lua 5.3 is lua5.3.pc, not lua53.pc: until norns-ease 6077852a (pkg_search_module
+	# with both names)
+	if grep -q '^  lua53 cairo ' linux/CMakeLists.txt; then
+		sed -i 's/^  lua53 cairo /  lua5.3 cairo /' linux/CMakeLists.txt
+	fi
 }
 
 build() {
@@ -94,8 +96,12 @@ build() {
 	# - <pthread.h>: io.h and device_common.h use pthread_t without it (glibc's headers bring it in)
 	# - no GLOB_BRACE (a glibc extension; system_glob's flags): brace patterns ({a,b}) in a
 	#   script's glob don't expand on Nura, the core's lua uses none
-	local musl="-D_GNU_SOURCE -include pthread.h -DGLOB_BRACE=0"
-	export CFLAGS="$CFLAGS $musl" CXXFLAGS="$CXXFLAGS $musl"
+	# All three fixed in norns-ease 6077852a (system_glob then expands braces itself without
+	# GLOB_BRACE): the workarounds only for sources before it (GLOB_BRACE not guarded yet)
+	if ! grep -rqsE --exclude-dir=third-party '#[[:space:]]*(ifn?def[[:space:]]+GLOB_BRACE|if.*defined[[:space:]]*\(?[[:space:]]*GLOB_BRACE)' .; then
+		local musl="-D_GNU_SOURCE -include pthread.h -DGLOB_BRACE=0"
+		export CFLAGS="$CFLAGS $musl" CXXFLAGS="$CXXFLAGS $musl"
+	fi
 	CC=clang CXX=clang++ cmake -S linux -B build -G Ninja -DCMAKE_BUILD_TYPE=None \
 		-DCMAKE_INSTALL_PREFIX=/usr -DCMAKE_INSTALL_LIBDIR=lib -DLIBMONOME_DIR="$srcdir/libmonome-$_libmonome"
 	# -k 0: every compile error of a run in the log, not only the first
