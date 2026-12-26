@@ -37,8 +37,12 @@ def shell_vars(path, names):
     some APKBUILDs: they are written for ash)"""
     script = '. "$1" >/dev/null 2>&1; ' + "; ".join(
         f'printf "%s\\0" "${{{n}:-}}"' for n in names)
+    # a clean environment: a set file without PACKAGES (a DIRS set) would otherwise get the
+    # workflow's PACKAGES input from the environment (sets.yml: every set listed the asked-for
+    # packages, sets run 52014288483)
+    env = {"PATH": os.environ.get("PATH", "/usr/bin:/bin")}
     out = subprocess.run(["bash", "-c", script, "bash", path], stdout=subprocess.PIPE,
-                         check=True, cwd=os.path.dirname(path)).stdout.decode()
+                         check=True, cwd=os.path.dirname(path), env=env).stdout.decode()
     return dict(zip(names, out.split("\0")))
 
 
