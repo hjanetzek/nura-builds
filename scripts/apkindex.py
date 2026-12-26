@@ -160,6 +160,8 @@ def parse_dep(dep):
     "so:libz.so.1", "pc:glib-2.0>=2.80"; operator and version are "" without a constraint"""
     import re
     m = re.match(r"^(!?)([^<>=~]+)([<>=~]*)(.*)$", dep)
+    if m is None:  # empty or starting with an operator: the whole string as the name
+        return False, dep, "", ""
     return m.group(1) == "!", m.group(2), m.group(3), m.group(4)
 
 
