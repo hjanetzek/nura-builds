@@ -96,7 +96,7 @@ build() {
 	local musl="-D_GNU_SOURCE -include pthread.h -DGLOB_BRACE=0"
 	export CFLAGS="$CFLAGS $musl" CXXFLAGS="$CXXFLAGS $musl"
 	CC=clang CXX=clang++ cmake -S linux -B build -G Ninja -DCMAKE_BUILD_TYPE=None \
-		-DCMAKE_INSTALL_PREFIX=/usr -DLIBMONOME_DIR="$srcdir/libmonome-$_libmonome"
+		-DCMAKE_INSTALL_PREFIX=/usr -DCMAKE_INSTALL_LIBDIR=lib -DLIBMONOME_DIR="$srcdir/libmonome-$_libmonome"
 	# -k 0: every compile error of a run in the log, not only the first
 	cmake --build build -- -k 0
 }
