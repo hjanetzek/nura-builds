@@ -22,7 +22,7 @@
 # clang: the sources use designated initializers g++ rejects. aarch64 and x86_64 (no armv7 yet).
 pkgname=norns
 pkgver=260819_p20261226011412
-pkgrel=0
+pkgrel=1
 _commit=053724b9d2f50f7b4d0f567385cc140175f94b16
 _crone_softcut=ce870c55fae1b58fd357ca639bbfe0754c0760e4
 _third_party_link=adbbb529831c22edecba20e983343b3b23a73f60
@@ -37,6 +37,12 @@ arch="aarch64 x86_64"
 license="GPL-3.0-only"
 # bash: norns-run; coreutils: its stdbuf; python3: norns-run and share/norns/python
 depends="supercollider sc3-plugins python3 bash coreutils"
+# Split (norns-ease 1a294159): norns-desktop = lib/norns/norns, the desktop build with its window,
+# SETUP and HARD, the only program linking SDL, curl and avahi; norns keeps norns-run, the headless
+# lib/norns/norns-engine (norns-run --server / --instance N, zynthian's norns engine), ws-wrapper,
+# daw-bridge and share/norns. norns-run without --server/--instance names norns-desktop when it's
+# missing.
+subpackages="$pkgname-desktop"
 makedepends="
 	avahi-dev
 	cairo-dev
@@ -114,6 +120,12 @@ check() {
 
 package() {
 	DESTDIR="$pkgdir" cmake --install build
+}
+
+desktop() {
+	pkgdesc="norns' desktop build: matron with its window, SETUP and HARD (norns-run without --server/--instance)"
+	depends="$pkgname=$pkgver-r$pkgrel"
+	amove usr/lib/norns/norns
 }
 
 sha512sums="
