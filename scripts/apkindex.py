@@ -68,6 +68,112 @@ def version_key(v):
     return parts, int(rel) if rel.isdigit() else 0
 
 
+# apk's version comparison (apk-tools src/version.c): a version is tokens - numbers separated by
+# ".", one letter, suffixes "_alpha", "_beta", "_pre", "_rc" (before the plain version) and
+# "_cvs", "_svn", "_git", "_hg", "_p" (after it), each with an optional number, then "-r<N>".
+# After a ".", leading zeros make a component compare as a fraction (1.05 < 1.5). With fuzzy
+# ("~" in a dependency) a version matches when it starts with the constraint's tokens
+# (3.14.11-r0 ~ 3.14, not 3.15.3-r0 and not 3.140).
+_T_DIGIT_OR_ZERO, _T_DIGIT, _T_LETTER, _T_SUFFIX, _T_SUFFIX_NO, _T_REVISION_NO, _T_END = range(7)
+_T_INVALID = -1
+_PRE = ("alpha", "beta", "pre", "rc")
+_POST = ("cvs", "svn", "git", "hg", "p")
+LESS, EQUAL, GREATER = -1, 0, 1
+
+
+def _token(t, s, i):
+    """(value, next token type, next index) of the token of type t at s[i:]"""
+    v, n = 0, len(s)
+    if t == _T_DIGIT_OR_ZERO and i < n and s[i] == "0":
+        j = i
+        while i < n and s[i] == "0":
+            i += 1
+        return j - i, _T_DIGIT, i  # -(number of zeros), then the rest as a number
+    if t in (_T_DIGIT_OR_ZERO, _T_DIGIT, _T_SUFFIX_NO, _T_REVISION_NO):
+        j = i
+        while i < n and s[i].isdigit():
+            i += 1
+        v = int(s[j:i] or 0)
+    elif t == _T_LETTER:
+        v = ord(s[i])
+        i += 1
+    elif t == _T_SUFFIX:
+        for k, suf in enumerate(_PRE):
+            if s.startswith(suf, i):
+                v, i = k - len(_PRE), i + len(suf)
+                break
+        else:
+            for k, suf in enumerate(_POST):
+                if s.startswith(suf, i):
+                    v, i = k + 1, i + len(suf)
+                    break
+            else:
+                return 0, _T_INVALID, i
+    nt, i = _next_type(t, s, i)
+    return v, nt, i
+
+
+def _next_type(t, s, i):
+    """The type of the token after one of type t ending at s[i]"""
+    if i >= len(s) or s[i] == "~":  # "~<hash>" ends the version
+        return _T_END, i
+    c = s[i]
+    if c.isdigit() and t == _T_SUFFIX:
+        return _T_SUFFIX_NO, i
+    if c == ".":
+        return _T_DIGIT_OR_ZERO, i + 1
+    if c.isalpha() and c.islower() and t in (_T_DIGIT_OR_ZERO, _T_DIGIT):
+        return _T_LETTER, i
+    if c == "_":
+        return _T_SUFFIX, i + 1
+    if c == "-" and s.startswith("-r", i):
+        return _T_REVISION_NO, i + 2
+    return _T_INVALID, i
+
+
+def version_compare(a, b, fuzzy=False):
+    """LESS, EQUAL or GREATER: apk version a compared with b; fuzzy: b is a "~" prefix"""
+    at = bt = _T_DIGIT
+    ai = bi = 0
+    while at == bt and at not in (_T_END, _T_INVALID):
+        av, at, ai = _token(at, a, ai)
+        bv, bt, bi = _token(bt, b, bi)
+        if av < bv:
+            return LESS
+        if av > bv:
+            return GREATER
+    if fuzzy and bt == _T_END:
+        return EQUAL
+    if at == bt:
+        return EQUAL
+    # the leading tokens are equal: the longer version is greater, unless it goes on with a
+    # pre-release suffix
+    if at == _T_SUFFIX and _token(at, a, ai)[0] < 0:
+        return LESS
+    if bt == _T_SUFFIX and _token(bt, b, bi)[0] < 0:
+        return GREATER
+    return LESS if at > bt else GREATER
+
+
+def parse_dep(dep):
+    """(conflict, name, operator, version) of a dependency such as "!foo<1.2", "python3~3.14",
+    "so:libz.so.1", "pc:glib-2.0>=2.80"; operator and version are "" without a constraint"""
+    import re
+    m = re.match(r"^(!?)([^<>=~]+)([<>=~]*)(.*)$", dep)
+    if m is None:  # empty or starting with an operator: the whole string as the name
+        return False, dep, "", ""
+    return m.group(1) == "!", m.group(2), m.group(3), m.group(4)
+
+
+def version_satisfies(version, op, want):
+    """Does version satisfy the constraint op want ("=", "<", ">", "<=", ">=", "~", "=~", ...)"""
+    if not op or op == "><":
+        return True
+    r = version_compare(version, want, fuzzy="~" in op)
+    return (r == LESS and "<" in op) or (r == GREATER and ">" in op) or \
+        (r == EQUAL and ("=" in op or "~" in op))
+
+
 def field(block, key):
     for line in block:
         if line.startswith(key + ":"):

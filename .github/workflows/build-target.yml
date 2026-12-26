@@ -1,6 +1,7 @@
 # A target's own packages (targets/<target>.sh: the stages in STAGES, built from the checkouts of
 # its repositories) for one architecture, on top of the published package repository (release
-# "<arch>": Qt, PySide, plugins, libraries come from there, docs/ci-plan.md); the new packages as
+# "<arch>", on a stable channel "<channel>/<arch>": Qt, PySide, plugins, libraries come from there,
+# docs/ci-plan.md); the new packages as
 # the artifact new-<target>-<arch>, for images and publishing. Optionally the device images
 # (IMAGE_DEVICES_<arch>, else DEVICES[_<arch>] of the target file, or the input), as artifacts
 # <target>-<device> (one image, or one per kit: IMAGE_KITS_<device>; with IMAGE_QCOW2_<device> also
@@ -21,6 +22,9 @@ on:
       # uniwidgets) whose published packages are from the same source (the same commit, or only
       # documentation changed since); false: build every one (ease-release's exact commits)
       src-skip: { type: boolean, default: true }
+      # edge, or a stable channel (v26.12: pmaports v26.12, the releases "v26.12/<arch>";
+      # docs/ci-plan.md "Channels: edge and v26.12")
+      channel: { type: string, default: edge }
     outputs:
       devices:
         description: the devices images were built for (JSON list)
@@ -33,6 +37,7 @@ on:
 env:
   TARGET: ${{ inputs.target }}
   NURA_ARCH: ${{ inputs.arch }}
+  NURA_CHANNEL: ${{ inputs.channel }}
   # e.g. "ZYNTHIAN_UI_REF=main ZYNCODER_REF=ease": exported as words (no quotes)
   REFS: ${{ inputs.refs }}
   NURA_SRC_SKIP: ${{ inputs.src-skip && '1' || '0' }}
@@ -136,7 +141,8 @@ jobs:
         run: |
           export PATH="$HOME/.local/bin:$PATH"
           ls /home/runner/new/*.apk >/dev/null 2>&1 || exit 0
-          sudo cp /home/runner/new/*.apk "$NURA_WORK/packages/edge/$NURA_ARCH/"
+          sudo mkdir -p "$NURA_WORK/packages/$NURA_CHANNEL/$NURA_ARCH"
+          sudo cp /home/runner/new/*.apk "$NURA_WORK/packages/$NURA_CHANNEL/$NURA_ARCH/"
           sudo chown -R 12345:12345 "$NURA_WORK/packages"
           pmbootstrap -c "$HOME/.config/pmbootstrap-nura-$TARGET.cfg" -y index
       - name: mtools (kit presets in images, scripts/image.sh)

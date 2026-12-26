@@ -7,7 +7,8 @@
 # Cargo.toml); a commit the recipe is at or past: a success without a build.
 # - scripts/recipe-move.py --commit moves aports/engines/drivenbymoss to the commit (_commit,
 #   pkgver, the archive's checksum), committed to main by this workflow
-# - the normal build: sets.yml for drivenbymoss on all architectures, started and waited for here
+# - the normal build: sets.yml for drivenbymoss on the automatic architectures (NURA_AUTO_ARCHES,
+#   default aarch64 x86_64; by hand -f arches=...), started and waited for here
 # - then each release is checked for the new version (a set run is green with failed packages)
 #
 #   POST /repos/hjanetzek/nura-builds/dispatches {"event_type": "drivenbymoss-release", "client_payload": {"ref": "<SHA>"}}
@@ -20,6 +21,7 @@ on:
   workflow_dispatch:
     inputs:
       ref: { description: "drivenbymoss-rust ref (commit, or main)", default: main }
+      arches: { description: "architectures (space separated; empty: vars.NURA_AUTO_ARCHES, default aarch64 x86_64)", default: "" }
   repository_dispatch:
     types: [drivenbymoss-release]
 
@@ -38,7 +40,8 @@ jobs:
       REF: ${{ inputs.ref || github.event.client_payload.ref || 'main' }}
       SRC: hjanetzek/drivenbymoss-rust
       RECIPE: aports/engines/drivenbymoss/APKBUILD
-      ARCHES: aarch64 x86_64 armv7
+      # by hand: the input; else the automatic architectures (docs/ci-plan.md "armv7: manual by default")
+      ARCHES: ${{ inputs.arches || vars.NURA_AUTO_ARCHES || 'aarch64 x86_64' }}
       RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
     steps:
       - uses: actions/checkout@v7
@@ -80,7 +83,7 @@ jobs:
       # wouldn't start workflows), on main with the recipe just committed: dispatch-run.sh waits
       # until main has the commit and checks that the run is on it (or a later one), else
       # dispatches again (a dispatch right after the push can run on main's previous commit)
-      - name: Build (sets.yml, all architectures)
+      - name: Build (sets.yml, ${{ env.ARCHES }})
         if: steps.recipe.outputs.newer == '1'
         env:
           COMMIT: ${{ steps.recipe.outputs.commit }}

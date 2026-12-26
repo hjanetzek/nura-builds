@@ -1,8 +1,10 @@
 # LV2 plugins, Pure Data and its externals, the engines (zynaddsubfx, setBfree, LinuxSampler,
-# Aeolus, SooperLooper, ...) and zynthian's jalv. Each recipe is its own package: one failing
-# doesn't stop the others.
+# Aeolus, SooperLooper, ...), zynthian's jalv and clapjack (jalv with CLAP plugins). Each recipe
+# is its own package: one failing doesn't stop the others.
+# Also on the stable channel (docs/ci-plan.md "Channels: edge and v26.12")
+CHANNELS="edge stable"
 ARCHES="aarch64 x86_64 armv7"
-DIRS="aports/zynthian-jalv aports/engines aports/lv2 aports/pd"
+DIRS="aports/zynthian-jalv aports/clapjack aports/engines aports/lv2 aports/pd"
 KEEPGOING=1
 # armv7 (the Samsung Galaxy S III Neo): zynthian's own engines, and the plugins whose aarch64
 # package is smaller than 2 MB (the release "aarch64", 2026-11-13), not the meta packages

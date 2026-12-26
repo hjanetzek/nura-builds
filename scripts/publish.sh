@@ -33,8 +33,13 @@ while [ $# -gt 0 ] && [ "$1" != "--" ]; do
 done
 [ "${1:-}" != "--" ] || shift
 arch=${NURA_ARCH:-aarch64}
+# NURA_CHANNEL: edge (default) publishes to "<arch>", a stable channel (v26.12) to "<channel>/<arch>"
+# (its own apk repository .../releases/download/<channel>, docs/ci-plan.md "Channels")
+channel=${NURA_CHANNEL:-edge}
+default_tag=$arch
+[ "$channel" = edge ] || default_tag=$channel/$arch
 # NURA_RELEASE_TAG: another release (tests)
-repo_tag=${NURA_RELEASE_TAG:-$arch}
+repo_tag=${NURA_RELEASE_TAG:-$default_tag}
 image_tag=${NURA_IMAGE_TAG:-$target-latest}
 run_url="${GITHUB_SERVER_URL:-https://github.com}/${GITHUB_REPOSITORY:-}/actions/runs/${GITHUB_RUN_ID:-}"
 repository_url="${GITHUB_SERVER_URL:-https://github.com}/${GITHUB_REPOSITORY:-}/releases/download"
@@ -45,9 +50,19 @@ apkindex="python3 $here/scripts/apkindex.py"
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 
-notes="Package repository of nura-builds ($arch, Nura edge), signed with keys/nura-builds-ci.rsa.pub.
+if [ "$channel" = edge ]; then
+	notes="Package repository of nura-builds ($arch, Nura edge), signed with keys/nura-builds-ci.rsa.pub.
 
-On a device (as root):
+On a device (as root):"
+	title="Package repository ($arch)"
+else
+	notes="Package repository of nura-builds ($arch, Nura $channel: the stable channel), signed with keys/nura-builds-ci.rsa.pub.
+
+On a device running postmarketOS $channel, as root, after postmarketOS' and Alpine's repositories of the
+release (docs/ci-plan.md \"Channels: edge and v26.12\"):"
+	title="Package repository ($channel, $arch)"
+fi
+notes="$notes
 
     wget -O /etc/apk/keys/nura-builds-ci.rsa.pub https://raw.githubusercontent.com/${GITHUB_REPOSITORY:-}/main/keys/nura-builds-ci.rsa.pub
     echo $repository_url >> /etc/apk/repositories
@@ -83,7 +98,7 @@ dropped=$(NURA_ARCH=$arch "$here/scripts/dropped.sh")
 
 if [ "$count" -gt 0 ] || [ -n "$plans" ] || [ -n "$dropped" ]; then
 	gh release view "$repo_tag" >/dev/null 2>&1 ||
-		gh release create "$repo_tag" --prerelease --title "Package repository ($arch)" --notes "$notes"
+		gh release create "$repo_tag" --prerelease --title "$title" --notes "$notes"
 	# The published state, now (another workflow may have published since this build started)
 	base=-
 	if gh release download "$repo_tag" -D "$tmp/pub" -p APKINDEX.tar.gz 2>/dev/null; then
@@ -113,7 +128,7 @@ if [ "$count" -gt 0 ] || [ -n "$plans" ] || [ -n "$dropped" ]; then
 		key=$tmp/key.rsa
 		( umask 077; printf '%s\n' "${NURA_ABUILD_KEY:?NURA_ABUILD_KEY is not set}" > "$key" )
 		$apkindex merge "$tmp/APKINDEX.tar.gz" "$base" "$newindex" --drop-origins "$dropped" \
-			--key "$key" --key-name "${NURA_ABUILD_KEY_NAME:?}" --description "nura-builds $arch"
+			--key "$key" --key-name "${NURA_ABUILD_KEY_NAME:?}" --description "nura-builds $(if [ "$channel" = edge ]; then echo "$arch"; else echo "$channel $arch"; fi)"
 		rm -f "$key"
 
 		# Upload what the release doesn't have as the same file (a rebuild with the same version is

@@ -2,5 +2,7 @@
 # plugins: fm1player-lv2 builds its firmwares' fonts with it. All three architectures: the
 # packages that use Pillow get the same one everywhere. Drop with the recipe once Alpine's
 # py3-pillow has Raqm.
+# Also on the stable channel (docs/ci-plan.md "Channels: edge and v26.12")
+CHANNELS="edge stable"
 ARCHES="aarch64 x86_64 armv7"
 PACKAGES="py3-pillow"

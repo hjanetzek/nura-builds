@@ -11,7 +11,7 @@
 # aeolus-txt-exit-hang.patch: -t deleted its interface under a waiting thread (glibc hangs there).
 pkgname=aeolus
 pkgver=0.10.4_git20240522
-pkgrel=1
+pkgrel=2
 _commit=0f543acedc8a4386d2ea3cdabcd0fd32e9fc0d77
 _clthreads=2.4.2
 _clxclient=3.9.2

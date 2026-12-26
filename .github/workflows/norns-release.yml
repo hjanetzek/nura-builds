@@ -1,0 +1,105 @@
+# Release builds of norns (monome's norns on Linux: matron, crone, softcut, norns-run) from
+# github.com/hjanetzek/norns-ease main into the main package repository, started by norns-ease's CI
+# (repository_dispatch norns-release with the commit; a token with this repository's dispatch right
+# lives there, the signing key here) or by hand. As drivenbymoss-release.yml: every dispatched
+# commit is published (version <update/version.txt>_p<commit time>-r0); a commit the recipe is at
+# or past: a success without a build.
+# - scripts/recipe-move.py --commit moves aports/engines/norns to the commit (_commit, pkgver, the
+#   git submodules' archives from the gitlinks, libmonome from linux/README.md, the checksums),
+#   committed to main by this workflow
+# - the normal build: sets.yml (set plugins) for norns on aarch64 and x86_64, started and waited for
+# - then each release is checked for the new version (a set run is green with failed packages)
+#
+#   POST /repos/hjanetzek/nura-builds/dispatches {"event_type": "norns-release", "client_payload": {"ref": "<SHA>"}}
+#   gh workflow run norns-release.yml -f ref=SHA
+name: norns-release
+# the ref in the run's title: norns-ease's CI finds (and watches) its run by the commit SHA
+run-name: norns-release ${{ inputs.ref || github.event.client_payload.ref || 'main' }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref: { description: "norns-ease ref (commit, or main)", default: main }
+  repository_dispatch:
+    types: [norns-release]
+
+# one release at a time (they commit to main), queued
+concurrency: { group: norns-release, cancel-in-progress: false }
+
+permissions: { contents: read }
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    permissions: { contents: write, actions: write }
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REF: ${{ inputs.ref || github.event.client_payload.ref || 'main' }}
+      SRC: hjanetzek/norns-ease
+      RECIPE: aports/engines/norns/APKBUILD
+      ARCHES: aarch64 x86_64
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+    steps:
+      - uses: actions/checkout@v7
+        with: { ref: main, fetch-depth: 0 }
+
+      # newer = the commit is ahead of the recipe's (or diverged from it: recipe-move.py moves it
+      # when the version still goes up); the same or an older commit: nothing to do
+      - name: Recipe for ${{ env.REF }}
+        id: recipe
+        run: |
+          sha=$(gh api "repos/$SRC/commits/$REF" --jq .sha)
+          [[ $sha =~ ^[0-9a-f]{40}$ ]] || { echo "$SRC has no $REF"; exit 1; }
+          have=$(bash -c '. "$1" >/dev/null 2>&1; echo "$_commit"' - "$RECIPE")
+          status=$(gh api "repos/$SRC/compare/$have...$sha" --jq .status)
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          echo "$SRC $sha: $status of the recipe's $have"
+          if [ "$status" != ahead ] && [ "$status" != diverged ]; then
+            echo "norns ${sha:0:12}: the recipe is at or past it (${have:0:12}, $status): nothing to build" | tee -a "$GITHUB_STEP_SUMMARY"
+            echo "newer=0" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          python3 scripts/recipe-move.py --commit --via "norns-release ($RUN_URL)" \
+            "norns=$SRC@$sha" | tee moved.txt
+          [ -s moved.txt ] || { echo "recipe-move.py moved nothing"; exit 1; }
+          version=$(bash -c '. "$1" >/dev/null 2>&1; echo "$pkgver-r$pkgrel"' - "$RECIPE")
+          { echo "newer=1"; echo "version=$version"; } >> "$GITHUB_OUTPUT"
+          echo "norns $version (${sha:0:12})" >> "$GITHUB_STEP_SUMMARY"
+          # main may have moved meanwhile: rebase and retry
+          for i in 1 2 3 4 5; do
+            git pull --rebase -q origin main && git push -q origin HEAD:main && break
+            [ $i -lt 5 ] || { echo "push failed"; exit 1; }
+            sleep 10
+          done
+          echo "commit=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
+      # sets.yml started with the GitHub token (workflow_dispatch: allowed; a push by this token
+      # wouldn't start workflows), on main with the recipe just committed: dispatch-run.sh waits
+      # until main has the commit and checks that the run is on it (or a later one), else
+      # dispatches again (a dispatch right after the push can run on main's previous commit)
+      - name: Build (sets.yml, all architectures)
+        if: steps.recipe.outputs.newer == '1'
+        env:
+          COMMIT: ${{ steps.recipe.outputs.commit }}
+        run: |
+          scripts/dispatch-run.sh --marker reason --label "sets run" sets.yml main "$COMMIT" \
+            -f sets=plugins -f arch="$ARCHES" -f packages=norns -f force=true
+
+      - name: Check the releases
+        if: steps.recipe.outputs.newer == '1'
+        env:
+          VERSION: ${{ steps.recipe.outputs.version }}
+        run: |
+          ok=1
+          for a in $ARCHES; do
+            assets=$(gh release view "$a" --json assets --jq '.assets[].name')
+            if grep -qxF "norns-$VERSION.apk" <<< "$assets"; then
+              echo "$a: norns-$VERSION published" | tee -a "$GITHUB_STEP_SUMMARY"
+            else
+              echo "$a: norns-$VERSION MISSING" | tee -a "$GITHUB_STEP_SUMMARY"; ok=0
+            fi
+          done
+          [ $ok = 1 ]

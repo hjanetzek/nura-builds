@@ -7,6 +7,8 @@ may depend on the sets before it).
 
 Variables of a set file:
 - `ARCHES`: architectures to build for
+- `CHANNELS`: the channels it builds on (empty: `edge` only; `stable`: every `vYY.MM` channel,
+  e.g. v26.12; docs/ci-plan.md "Channels: edge and v26.12")
 - `PACKAGES`: the packages (recipe directory names, as pmbootstrap builds them), in build
   order; `;` separates groups whose later ones need the earlier ones in the repository first
   (Qt: the recipes ask for the other Qt modules without a version, Alpine's would do)

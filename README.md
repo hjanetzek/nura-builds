@@ -7,7 +7,7 @@ Targets:
 
 | Target | What | Built by |
 |---|---|---|
-| `zynthian` | zynthian with the Qt Quick UI: zyncoder, zynthian-ui, zynthian-data, zynthian-sys-config (the configuration templates with nura's engine defaults and zynseq keymaps), zynthian-packages (the content pack catalogue), zynthian-webconf, DrivenByMoss, the kiosk package (cage, or niri: `postmarketos-ui-zynthian-niri`); stage `upstream`: the Tk UI (`zynthian-ui-vangelis`: upstream vangelis with the port patches; `zynthian-ui-tomita`: zynthian-ui's `strand/port`, upstream tomita with our proposals), packages only, [docs/zynthian-upstream.md](docs/zynthian-upstream.md)) | `zynthian.yml`: aarch64 on pushes, x86_64 and armv7 by hand and weekly |
+| `zynthian` | zynthian with the Qt Quick UI: zyncoder, zynthian-ui, zynthian-data, zynthian-sys-config (the configuration templates with nura's engine defaults and zynseq keymaps), zynthian-packages (the content pack catalogue), zynthian-webconf, DrivenByMoss, the kiosk package (cage, or niri: `postmarketos-ui-zynthian-niri`); stage `upstream`: the Tk UI (`zynthian-ui-vangelis`: upstream vangelis with the port patches; `zynthian-ui-tomita`: zynthian-ui's `strand/port`, upstream tomita with our proposals), packages only, [docs/zynthian-upstream.md](docs/zynthian-upstream.md)) | `zynthian.yml`: aarch64 on pushes, aarch64 and x86_64 weekly, any architecture by hand (armv7 only by hand: [docs/ci-plan.md](docs/ci-plan.md#armv7-manual-by-default)) |
 | `zynthian-testing` | `zynthian-ui-testing`: the Qt UI from zynthian-ui's `testing` branch as its own package next to zynthian-ui (`provides=zynthian-ui`; a device has one of them, zynthian-ui's `tools/switch_ui.sh`), with `zyncoder-testing` (zyncoder's `testing` branch, `provides=zyncoder`; zynthian-ui-testing depends on it) and on aarch64 `zyncoder-hw-testing` (`provides=zyncoder-hw`) | `zynthian-testing.yml` |
 | `s3ve3g` | the Samsung Galaxy S III Neo's mainline kernel and device package (overlays of pmaports' recipes) | `galaxy-s3-neo.yml` (pushes to `galaxy-s3-neo*`), `s3ve3g-kernel-watch.yml` (weekly: does the kernel build on newer kernel.org releases?) |
 | `zrythm` | Zrythm (the DAW) in a labwc kiosk session, recipes in Zrythm's `tools/nura/` | **no CI builds since 2026-11-30**: Zrythm's author doesn't want modified builds published under its name; its packages were dropped from the releases (`sets/dropped.sh`). `targets/zrythm.sh` stays for local builds |
@@ -72,11 +72,15 @@ Devices:
   recipe with the published index and `manifest.json` (per package: recipe hash, version, set or
   target, run): it builds what is new, has another version or a changed recipe (with `--force`),
   and a set's dependents when `FORCE_AFTER` says so (Qt Quick after qtbase, ...). On pushes to
-  `main` that change `aports/` or `sets/` only the changed packages are built.
+  `main` that change `aports/` or `sets/` only the changed packages are built. Each architecture
+  is built and published on its own (a failed set holds back only its architecture). Automatic
+  runs build aarch64 and x86_64 (repository variable `NURA_AUTO_ARCHES`); armv7 by hand
+  (`gh workflow run sets.yml -f arch=armv7`), except MicroDexed-touch's builds
+  ([docs/ci-plan.md](docs/ci-plan.md#armv7-manual-by-default)).
 - **Targets** (`targets/<target>.sh`, workflows `zynthian.yml`, `zynthian-testing.yml` on
   `build-target.yml`): the target's own packages from the checkouts of its repositories, on top of
   the published repository, then optionally the images (`scripts/image.sh DEVICE` writes
-  `$NURA_OUT/<target>-<device>.img.zst`). By hand, weekly per architecture, and on pushes that
+  `$NURA_OUT/<target>-<device>.img.zst`). By hand, weekly (aarch64, x86_64), and on pushes that
   change the target.
 - **zynthian-ease releases** ([docs/release-manifest.md](docs/release-manifest.md)): cut in
   hjanetzek/zynthian-ease (`releases/release.yml`) and built here by `ease-release.yml` from the
@@ -88,7 +92,8 @@ Devices:
   (`anton-ctrl-release.yml`, `anton-ctrl-testing.yml`), mdt (`mdt-release.yml`, `mdt-testing.yml`)
   and drivenbymoss-rust (`drivenbymoss-release.yml`: main's commit moves
   `aports/engines/drivenbymoss` by `scripts/recipe-move.py`, then `sets.yml` builds and publishes
-  it; a commit the recipe is at or past builds nothing) send `repository_dispatch` with the commit
+  it; a commit the recipe is at or past builds nothing) and norns-ease (`norns-release.yml`, the
+  same for `aports/engines/norns`) send `repository_dispatch` with the commit
   (`{"ref": "<SHA>"}`) and watch the run here by its title (`<event> <SHA>`). Their token (a
   fine-grained PAT on hjanetzek/nura-builds: Contents read/write, Actions read) lives in the
   source repository (drivenbymoss-rust: `NURA_DISPATCH_TOKEN`). By hand: `gh workflow run <file>
@@ -99,7 +104,9 @@ Devices:
   Alpine/postmarketOS dropped (`scripts/check-abi.py`), rebuilt through `sets.yml`. Instead of a
   blind weekly rebuild of Qt.
 - `.github/workflows/packages.yml` builds single packages by name on the published repository
-  (see below).
+  (see below), also several components from branches or commits in one run (`recipe-refs`,
+  `target=zynthian-testing`) as one artifact to install with `apk add ./*.apk`, publishing
+  nothing: [docs/packages-workflow.md](docs/packages-workflow.md).
 
 zynthian's stages: `zynthian` (zyncoder, uniwidgets, ease-mpe, zynthian-ui, zynthian-packages and
 zynthian-webconf from their checkouts (uniwidgets: master's head, ease-mpe: main's head, no tag needed), zynthian-data, postmarketos-ui-zynthian; always rebuilt)
@@ -111,6 +118,13 @@ jalv's and zrythm's): ease names the audio distribution work on Nura and Arch, n
 ## Downloads
 
 Builds on `main` are published as releases of this repository (`scripts/publish.sh`):
+
+- **Channels**: everything below is Nura **edge** (postmarketOS edge, Alpine edge). A second,
+  stable channel, postmarketOS **v26.12** (Alpine v3.25), has the zynthian userland (zynthian-ui,
+  zyncoder, the plugins) in the releases `v26.12/<arch>`, apk repository
+  `https://github.com/hjanetzek/nura-builds/releases/download/v26.12`; no kernels or images yet.
+  [docs/ci-plan.md](docs/ci-plan.md#channels-edge-and-v2612): the repositories for a device,
+  `NURA_CHANNELS`, building by hand.
 
 - **Images**: release [`zynthian-latest`](../../releases/tag/zynthian-latest), replaced by each build
   (e.g. `zynthian-google-kukui.img.zst`; write with `zstd -d < FILE | sudo dd of=/dev/sdX bs=4M`).
@@ -135,8 +149,9 @@ Builds on `main` are published as releases of this repository (`scripts/publish.
   `packages-zynthian_x86_64-<stage>-...` (`NURA_ARCH`, `DEVICES_x86_64` in the target file).
 
 - **armv7**: zynthian for 32-bit ARM phones (the Samsung Galaxy S III Neo and S5 mini):
-  `zynthian.yml` with architecture `armv7` (and weekly), release [`armv7`](../../releases/tag/armv7),
-  images in `zynthian-armv7-latest`. OpenRC (systemd can't be installed in the armv7 build
+  `zynthian.yml` with architecture `armv7` (by hand only since 2026-12-26: no weekly run, not in
+  the automatic runs, [docs/ci-plan.md](docs/ci-plan.md#armv7-manual-by-default)), release
+  [`armv7`](../../releases/tag/armv7), images (by hand) in `zynthian-armv7-latest`. OpenRC (systemd can't be installed in the armv7 build
   chroots). Only part of the plugins (`sets/plugins.sh`: `PACKAGES_armv7`), so no kiosk package; the
   image has UI `none` with zynthian-ui installed, for the generic mainline port `qcom-msm8226`. The
   phones' own kernels and device packages aren't in the release: they're built by `galaxy-s3-neo.yml`
@@ -147,7 +162,7 @@ Builds on `main` are published as releases of this repository (`scripts/publish.
 
 ```sh
 gh workflow run packages.yml --ref my-branch -f packages="dexed-lv2 eq10q-lv2"
-gh run download <run id>
+gh run download <run id> -n packages-<run id>
 ```
 
 ## New plugins on plugin-* branches

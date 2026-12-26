@@ -1,0 +1,40 @@
+# Maintainer:
+pkgname=rtmidi
+pkgver=6.1.0
+pkgrel=0
+pkgdesc="C++ classes that provide a common API for realtime MIDI input/output"
+url="https://github.com/thestk/rtmidi"
+arch="all"
+license="MIT"
+makedepends="
+	alsa-lib-dev
+	cmake
+	jack-dev
+	samurai
+	"
+subpackages="$pkgname-dev"
+source="$pkgname-$pkgver.tar.gz::https://github.com/thestk/rtmidi/archive/refs/tags/$pkgver.tar.gz"
+
+build() {
+	cmake -B build -G Ninja \
+		-DCMAKE_BUILD_TYPE=MinSizeRel \
+		-DCMAKE_INSTALL_PREFIX=/usr \
+		-DCMAKE_INSTALL_LIBDIR=lib
+	cmake --build build
+}
+
+check() {
+	ctest --test-dir build
+}
+
+package() {
+	DESTDIR="$pkgdir" cmake --install build
+
+	mkdir -p "$pkgdir"/usr/lib/cmake
+	mv "$pkgdir"/usr/share/rtmidi "$pkgdir"/usr/lib/cmake
+	rmdir "$pkgdir"/usr/share
+}
+
+sha512sums="
+4f557581a61765ee4114e8f33c6e0c8849fa575ab7a5507ff711f799dbb284743e309823763d2b5509c14cf86278c3c03a375574a8491a45f0e6d51a144888b8  rtmidi-6.1.0.tar.gz
+"

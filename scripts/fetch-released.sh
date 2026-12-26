@@ -1,5 +1,5 @@
 #!/bin/sh
-# The published package repository of the architecture (release "<arch>", docs/ci-plan.md) into
+# The published package repository of the architecture (release "<arch>", "<channel>/<arch>" on a stable channel, docs/ci-plan.md) into
 # the local repository, before a build: pmbootstrap then builds only what is missing or outdated
 # (or forced), and the repository the build leaves is the published one plus the new packages.
 # Writes $NURA_OUT/released/ (APKINDEX.tar.gz, manifest.json as published; fetched.txt: the
@@ -13,7 +13,7 @@ rm -rf "$out"
 mkdir -p "$out/apk"
 repo=${NURA_RELEASE_REPO:-${GITHUB_REPOSITORY:-hjanetzek/nura-builds}}
 # NURA_RELEASE_TAG: another release (tests)
-tag=${NURA_RELEASE_TAG:-$ARCH}
+tag=${NURA_RELEASE_TAG:-$(release_tag)}
 if ! gh release view "$tag" -R "$repo" >/dev/null 2>&1; then
 	echo "no release $tag in $repo yet: starting from an empty repository"
 	: > "$out/fetched.txt"
@@ -37,7 +37,7 @@ echo "fetched $(ls "$out/apk" | wc -l) packages ($(du -sh "$out/apk" | cut -f1))
 
 # Into pmbootstrap's local repository (owned by its build user, as packages it builds itself),
 # without replacing files a previous step put there (artifacts of earlier sets of this run)
-dir="$(packages_dir)/edge/$ARCH"
+dir=$(repo_dir)
 sudo mkdir -p "$dir"
 sudo cp -n "$out/apk/"*.apk "$dir/"
 sudo chown -R 12345:12345 "$(packages_dir)"

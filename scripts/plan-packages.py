@@ -10,7 +10,10 @@ published package repository (docs/ci-plan.md): per package (recipe directory)
   as "adopt", so that publishing records its hash
 
 Usage: plan-packages.py --arch ARCH --index APKINDEX.tar.gz|- --manifest manifest.json|-
-                        [--sets "a b"] [--packages "x y"] [--force] [--json OUT]
+                        [--sets "a b"] [--packages "x y"] [--force] [--json OUT] [--channel CH]
+  --channel: edge (default) or a stable channel (v26.12): only the sets whose CHANNELS lists it
+    (or "stable", any vYY.MM channel; a set without CHANNELS: edge only), with the channel's own
+    recipes (channels/<channel>/) beside nura-builds' (docs/ci-plan.md "Channels")
   --packages: only these packages (in whatever set they are), always built (--force with --force)
   --force: everything selected, with --force (the weekly rebuild of a set, by hand)
 Prints a summary; --json writes {"sets": {set: [{"pkg", "force", "reason"}]}, "adopt": {pkg: entry},
@@ -34,16 +37,24 @@ def shell_vars(path, names):
     some APKBUILDs: they are written for ash)"""
     script = '. "$1" >/dev/null 2>&1; ' + "; ".join(
         f'printf "%s\\0" "${{{n}:-}}"' for n in names)
+    # a clean environment: a set file without PACKAGES (a DIRS set) would otherwise get the
+    # workflow's PACKAGES input from the environment (sets.yml: every set listed the asked-for
+    # packages, sets run 52014288483)
+    env = {"PATH": os.environ.get("PATH", "/usr/bin:/bin")}
     out = subprocess.run(["bash", "-c", script, "bash", path], stdout=subprocess.PIPE,
-                         check=True, cwd=os.path.dirname(path)).stdout.decode()
+                         check=True, cwd=os.path.dirname(path), env=env).stdout.decode()
     return dict(zip(names, out.split("\0")))
 
 
-def recipes():
+def recipes(channel="edge"):
     """recipe directory name -> path, for nura-builds' recipes (aports/, devices/, and the overlay
-    overlays/nura: recipes replacing Nura's of the same name, e.g. linux-nura-mediatek-mt81)"""
+    overlays/nura: recipes replacing Nura's of the same name, e.g. linux-nura-mediatek-mt81; on a
+    stable channel also its own, channels/<channel>/)"""
     found = {}
-    for top in ("aports", "devices", "overlays/nura"):
+    tops = ["aports", "devices", "overlays/nura"]
+    if channel != "edge":
+        tops.append(f"channels/{channel}")
+    for top in tops:
         for root, dirs, files in os.walk(os.path.join(here, top)):
             if "APKBUILD" in files:
                 found.setdefault(os.path.basename(root), root)
@@ -97,12 +108,19 @@ def arch_ok(arch_field, arch, add_arch):
     return arch in archs or "all" in archs
 
 
-def set_packages(name, arch, recipe_dirs):
+def channel_ok(channels, channel):
+    """A set's CHANNELS (empty: edge only) against the channel; "stable": every vYY.MM channel"""
+    listed = channels.split() or ["edge"]
+    return channel in listed or (channel != "edge" and "stable" in listed)
+
+
+def set_packages(name, arch, recipe_dirs, channel="edge"):
     """The set's packages for an architecture, as groups (lists), and its settings"""
     path = os.path.join(here, "sets", f"{name}.sh")
     v = shell_vars(path, ["ARCHES", "PACKAGES", "DIRS", f"PACKAGES_{arch}", f"EXCLUDE_{arch}",
-                          "FORCE_AFTER", "KEEPGOING", f"ADD_ARCH_{arch}", f"CFLAGS_{arch}"])
-    if arch not in v["ARCHES"].split():
+                          "FORCE_AFTER", "KEEPGOING", f"ADD_ARCH_{arch}", f"CFLAGS_{arch}",
+                          "CHANNELS"])
+    if arch not in v["ARCHES"].split() or not channel_ok(v["CHANNELS"], channel):
         return None, v
     spec = v[f"PACKAGES_{arch}"] or v["PACKAGES"]
     groups = [g.split() for g in spec.split(";") if g.split()]
@@ -130,6 +148,7 @@ def main():
     ap.add_argument("--packages", default="")
     ap.add_argument("--force", action="store_true")
     ap.add_argument("--json")
+    ap.add_argument("--channel", default="edge")
     a = ap.parse_args()
 
     published = {}   # origin -> version
@@ -148,14 +167,14 @@ def main():
     order = open(os.path.join(here, "sets", "order")).read().split()
     wanted_sets = a.sets.split() or order
     only = set(a.packages.split())
-    recipe_dirs = recipes()
+    recipe_dirs = recipes(a.channel)
     result, adopt, hashes, building = {}, {}, {}, set()
     missing = []
 
     for s in order:
         if s not in wanted_sets and not only:
             continue
-        groups, v = set_packages(s, a.arch, recipe_dirs)
+        groups, v = set_packages(s, a.arch, recipe_dirs, a.channel)
         if groups is None:
             continue
         add_arch = {os.path.basename(p) for p in v[f"ADD_ARCH_{a.arch}"].split()}
@@ -205,7 +224,7 @@ def main():
         print(f"::warning::no recipe for {m}")
     if a.json:
         with open(a.json, "w") as f:
-            json.dump({"arch": a.arch, "sets": result, "adopt": adopt, "hashes": hashes}, f, indent=1)
+            json.dump({"arch": a.arch, "channel": a.channel, "sets": result, "adopt": adopt, "hashes": hashes}, f, indent=1)
 
 
 if __name__ == "__main__":

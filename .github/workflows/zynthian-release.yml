@@ -4,7 +4,8 @@
 # ZYNTHIAN_NURA_DISPATCH_TOKEN lives in zynthian-ui, the signing key here) or by hand. The user's
 # decision (2026-12-05, via qt6-port): every push to zynthian-ui main is built and published, so
 # devices that follow the package repository get main.
-# - the normal target build: zynthian.yml for aarch64, x86_64 and armv7 with zynthian-ui-ref=<sha>
+# - the normal target build: zynthian.yml for the automatic architectures (NURA_AUTO_ARCHES,
+#   default aarch64 x86_64; by hand -f arches=...) with zynthian-ui-ref=<sha>
 #   (scripts/setup.sh fetches a SHA exactly: main may move meanwhile), started and waited for here;
 #   no images (since 2026-12-17: the builder VMs' QEMU image comes from the weekly x86_64 run)
 # - then each release is checked for a zynthian-ui package newer than before the run
@@ -27,6 +28,7 @@ on:
   workflow_dispatch:
     inputs:
       ref: { description: "zynthian-ui commit (full SHA) or branch", default: main }
+      arches: { description: "architectures (space separated; empty: vars.NURA_AUTO_ARCHES, default aarch64 x86_64)", default: "" }
   repository_dispatch:
     types: [zynthian-ui-release]
 
@@ -44,7 +46,8 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
       REF: ${{ inputs.ref || github.event.client_payload.ref || 'main' }}
-      ARCHES: aarch64 x86_64 armv7
+      # by hand: the input; else the automatic architectures (docs/ci-plan.md "armv7: manual by default")
+      ARCHES: ${{ inputs.arches || vars.NURA_AUTO_ARCHES || 'aarch64 x86_64' }}
     steps:
       - uses: actions/checkout@v7
         with: { persist-credentials: false }
@@ -78,7 +81,7 @@ jobs:
       # zynthian.yml started with the GitHub token (workflow_dispatch is allowed), one run per
       # architecture, found by their titles ("zynthian <arch> <zynthian-ui SHA>"), watched until all
       # are done
-      - name: Build (zynthian.yml, all architectures)
+      - name: Build (zynthian.yml, ${{ env.ARCHES }})
         env:
           UI: ${{ steps.src.outputs.ui }}
           ZC: ${{ steps.src.outputs.zc }}

@@ -7,8 +7,9 @@
 #   (its commit and the submodule commits it records, mdt's build()/package()/dependencies, mdt's
 #   pkgver/pkgrel, the checksums), committed to main by this workflow (the published package and
 #   the recipe must match: a later sets run would rebuild the recipe in the repository otherwise)
-# - the normal build: sets.yml for microdexed-touch on all architectures (plan, manifest, publish),
-#   started and waited for here, so mdt's job sees one result
+# - the normal build: sets.yml for microdexed-touch (plan, manifest, publish) on the automatic
+#   architectures plus MDT's (NURA_AUTO_ARCHES + NURA_AUTO_ARCHES_MDT: aarch64 x86_64 armv7; by
+#   hand -f arches=...), started and waited for here, so mdt's job sees one result
 # - then each release is checked for the new version (a set run is green with failed packages)
 #
 #   gh api repos/hjanetzek/nura-builds/dispatches -f event_type=mdt-release -F 'client_payload[ref]=SHA'
@@ -21,6 +22,7 @@ on:
   workflow_dispatch:
     inputs:
       ref: { description: "mdt ref (commit, or main)", default: main }
+      arches: { description: "architectures (space separated; empty: vars.NURA_AUTO_ARCHES plus vars.NURA_AUTO_ARCHES_MDT)", default: "" }
   repository_dispatch:
     types: [mdt-release]
 
@@ -38,10 +40,19 @@ jobs:
       GH_TOKEN: ${{ github.token }}
       REF: ${{ inputs.ref || github.event.client_payload.ref || 'main' }}
       RECIPE: aports/engines/microdexed-touch/APKBUILD
-      ARCHES: aarch64 x86_64 armv7
+      # by hand: the input; else the automatic architectures plus MDT's (the S III Neo runs MDT:
+      # armv7), default aarch64 x86_64 armv7 (docs/ci-plan.md "armv7: manual by default")
+      ARCHES_IN: ${{ inputs.arches || format('{0} {1}', vars.NURA_AUTO_ARCHES || 'aarch64 x86_64', vars.NURA_AUTO_ARCHES_MDT || 'aarch64 armv7') }}
     steps:
       - uses: actions/checkout@v7
         with: { ref: main, fetch-depth: 0 }
+
+      - name: Architectures
+        run: |
+          # shellcheck disable=SC2086 # a list
+          a=$(printf '%s\n' $ARCHES_IN | awk '!seen[$0]++' | xargs)
+          echo "ARCHES=$a" >> "$GITHUB_ENV"
+          echo "architectures: $a" | tee -a "$GITHUB_STEP_SUMMARY"
 
       - name: Recipe for ${{ env.REF }}
         id: recipe
@@ -76,7 +87,7 @@ jobs:
       # wouldn't start workflows), on main with the recipe just committed: dispatch-run.sh waits
       # until main has the commit and checks that the run is on it (or a later one), else
       # dispatches again (a dispatch right after the push can run on main's previous commit)
-      - name: Build (sets.yml, all architectures)
+      - name: Build (sets.yml, ${{ env.ARCHES }})
         if: steps.recipe.outputs.newer == '1'
         env:
           COMMIT: ${{ steps.commit.outputs.commit }}
