@@ -10,7 +10,9 @@ arch="noarch"
 license="MIT"
 depends="linux-pam python3"
 makedepends="py3-setuptools py3-wheel py3-gpep517 py3-installer py3-poetry-core"
-checkdepends="py3-pytest"
+# nura-builds (v26.12): linux-pam for the tests, which load libpam (Alpine edge's build chroot has it
+# already; v3.25's didn't: "Symbol not found: pam_start", sets run 52007732491)
+checkdepends="py3-pytest linux-pam"
 subpackages="$pkgname-pyc"
 source="$pkgname-$pkgver.tar.gz::https://github.com/FirefighterBlu3/python-pam/archive/v$pkgver.tar.gz"
 builddir="$srcdir"/$_pkgname-$pkgver

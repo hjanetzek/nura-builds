@@ -2,6 +2,8 @@ maintainer="leso-kn <info@lesosoftware.com>"
 pkgname=sfizz
 pkgver=1.2.3
 pkgrel=4
+# nura-builds (v26.12): CMAKE_INSTALL_LIBDIR=lib, v3.25's CMake installs libsfizz into /usr/lib64 (abuild
+# refuses it; packages run 52009705743)
 _auwrapper_commit=4ad0429a38b8aad3d823ca398ec7e72874a2f236
 _drlibs_commit=e4a7765e598e9e54dc0f520b7e4416359bee80cc
 _libaiff_commit=78864a4a2e769e426be8cfd78ae7f5f72e236c33
@@ -112,6 +114,7 @@ build() {
 	cmake -B build -G Ninja \
 		-DCMAKE_BUILD_TYPE=None \
 		-DCMAKE_INSTALL_PREFIX=/usr \
+		-DCMAKE_INSTALL_LIBDIR=lib \
 		-DSFIZZ_USE_SYSTEM_ABSEIL=ON \
 		-DSFIZZ_USE_SYSTEM_CXXOPTS=ON \
 		-DSFIZZ_USE_SYSTEM_GHC_FS=ON \
