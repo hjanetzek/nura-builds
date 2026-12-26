@@ -81,6 +81,9 @@ prepare() {
 	# the version hash: no git checkout here (git would find the one around $srcdir)
 	sed -i "s|^execute_process(COMMAND git -C \${R} rev-parse HEAD .*|set(GIT_HASH $_commit)|" linux/CMakeLists.txt
 	grep -q "^set(GIT_HASH $_commit)" linux/CMakeLists.txt
+	# Alpine's Lua 5.3 is lua5.3.pc, not lua53.pc
+	sed -i 's/^  lua53 cairo /  lua5.3 cairo /' linux/CMakeLists.txt
+	grep -q '^  lua5.3 cairo ' linux/CMakeLists.txt
 }
 
 build() {
