@@ -159,6 +159,57 @@ the target file:
   install their whole tree, docs included. arch-builds has the same `docs-only.sh` for its tracked
   recipes (`tools/track-branches.sh`).
 
+## armv7: manual by default
+
+Since 2026-12-26 the automatic runs build aarch64 and x86_64 only: armv7 broke often and held the
+other architectures back. armv7 is built by hand (or by the MDT workflows, below); the armv7
+release stays and a manual run plans against it (everything changed since its last build).
+
+Repository variables (Settings > Secrets and variables > Actions > Variables; the workflows fall
+back to the defaults when one is unset):
+
+| Variable | Default | Used by |
+|---|---|---|
+| `NURA_AUTO_ARCHES` | `aarch64 x86_64` | `sets.yml` (pushes, and dispatches without `arch`), `zynthian-testing.yml` (`auto`, and zynthian-ui's CI's `all`), `anton-ctrl-testing.yml` (empty, and anton-ctrl's CI's `all`), `anton-ctrl-release.yml`, `drivenbymoss-release.yml`, `zynthian-release.yml`, `ease-release.yml` (a request without `builder.arches`), `update-check.yml` (the ABI rebuild it starts) |
+| `NURA_AUTO_ARCHES_MDT` | `aarch64 armv7` | `mdt-testing.yml` (without `arches`); `mdt-release.yml` builds `NURA_AUTO_ARCHES` plus these (aarch64 x86_64 armv7): the S III Neo runs MicroDexed-touch, so MDT's armv7 builds stay automatic |
+
+```sh
+gh variable list -R hjanetzek/nura-builds
+gh variable set NURA_AUTO_ARCHES -R hjanetzek/nura-builds -b "aarch64 x86_64 armv7"   # armv7 automatic again
+gh variable set NURA_AUTO_ARCHES -R hjanetzek/nura-builds -b "aarch64 x86_64"         # back to manual
+gh variable set NURA_AUTO_ARCHES_MDT -R hjanetzek/nura-builds -b "aarch64 armv7"
+```
+
+armv7 by hand (an explicit architecture is always built, armv7 included):
+
+```sh
+gh workflow run sets.yml -f arch=armv7                                   # everything armv7 is behind on
+gh workflow run sets.yml -f sets=plugins -f arch=armv7 -f packages=anton-ctrl -f force=true
+gh workflow run zynthian-testing.yml -f arch=armv7                       # or -f arch=all
+gh workflow run zynthian.yml -f arch=armv7                               # zynthian's packages
+gh workflow run packages.yml -f arch=armv7 -f packages=foo               # an artifact, not published
+gh workflow run anton-ctrl-release.yml -f arches="aarch64 x86_64 armv7"  # the receivers take arches too
+```
+
+Not affected: the device workflows (`galaxy-s3-neo.yml`, `samsung-kminilte.yml`, the kernel
+fork's builds) and requests that name armv7 (zynthian-ease's release spec lists `builder.arches`
+for nura, so `ease-release.yml` builds what it names). `update-check.yml` still checks armv7's ABI
+and keeps its issue, with the `sets.yml` command instead of starting it. The weekly armv7 run of
+`zynthian.yml` (Sunday 09:00 UTC) is gone; a manual armv7 run with images still publishes them to
+`zynthian-armv7-latest`.
+
+### Per architecture
+
+`sets.yml` builds and publishes each architecture on its own. A set leg that succeeds uploads the
+artifact `ok-<set>-<arch>`; before building, each leg checks (`build-set.yml`'s `gate` job,
+`scripts/sets-ok.py`) that every earlier set its architecture's plan lists has such a marker, and
+the publish leg checks all of them. A failed, timed-out or cancelled set (no marker) holds back
+the later sets and the publishing of its own architecture only (a half-built Qt is neither built
+on nor published), while the other architectures go on and publish. The run is red all the same,
+and the release receivers check each architecture's release they built. The target workflows
+(`zynthian-testing.yml`, `zynthian-release.yml`'s `zynthian.yml` runs) were per architecture
+already.
+
 ## Order of implementation
 
 1. Base, without changing behaviour: `fetch-released.sh`, `publish.sh` merging and the manifest;

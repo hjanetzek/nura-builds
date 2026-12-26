@@ -2,7 +2,10 @@
 # armv7, x86-64 for x86_64): the published package repository (release "<arch>") plus the
 # packages earlier sets of this run built (their artifacts), then the packages the plan lists
 # (plan-packages.py), and the new packages as the artifact new-<set>-<arch> (for the later sets
-# and for publishing). docs/ci-plan.md.
+# and for publishing). Per architecture (scripts/sets-ok.py): built only when every earlier set
+# this architecture's plan lists succeeded (their artifacts ok-<set>-<arch>); on success the
+# artifact ok-<set>-<arch> for the later sets and publishing. Another architecture's failure
+# doesn't hold it back. docs/ci-plan.md.
 name: build-set
 on:
   workflow_call:
@@ -17,7 +20,30 @@ on:
 permissions: { contents: read }
 
 jobs:
+  # the earlier sets of this architecture (a half-built Qt isn't built on); skipped: no build, no
+  # ok-<set>-<arch>, so the later sets and publishing of this architecture are held back too
+  gate:
+    runs-on: ubuntu-latest
+    outputs:
+      ok: ${{ steps.ok.outputs.ok }}
+    steps:
+      - uses: actions/checkout@v7
+        with: { persist-credentials: false, sparse-checkout: "scripts\nsets" }
+      - uses: actions/download-artifact@v8
+        with: { name: "plan-${{ inputs.arch }}", path: plan }
+      - uses: actions/download-artifact@v8
+        with: { pattern: "ok-*-${{ inputs.arch }}", path: ok, merge-multiple: true }
+      - id: ok
+        env:
+          ARCH: ${{ inputs.arch }}
+          SET: ${{ inputs.set }}
+        run: |
+          mkdir -p ok
+          python3 scripts/sets-ok.py --plan plan/plan.json --ok ok --arch "$ARCH" --before "$SET" | tee -a "$GITHUB_STEP_SUMMARY"
+
   build:
+    needs: gate
+    if: ${{ needs.gate.outputs.ok == 'true' }}
     runs-on: ${{ inputs.arch == 'x86_64' && 'ubuntu-24.04' || 'ubuntu-24.04-arm' }}
     timeout-minutes: 350
     env:
@@ -81,6 +107,19 @@ jobs:
         with:
           name: new-${{ inputs.set }}-${{ inputs.arch }}
           path: /home/runner/nura-out/new/${{ inputs.set }}-${{ inputs.arch }}
+          retention-days: 3
+
+      # this set succeeded on this architecture: the later sets and publishing go on
+      - name: Success marker
+        run: |
+          mkdir -p /home/runner/ok
+          echo "$GITHUB_RUN_ID" > "/home/runner/ok/$SET-$NURA_ARCH.ok"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ok-${{ inputs.set }}-${{ inputs.arch }}
+          path: /home/runner/ok/${{ inputs.set }}-${{ inputs.arch }}.ok
+          if-no-files-found: error
+          overwrite: true
           retention-days: 3
 
       - name: Build log

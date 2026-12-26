@@ -5,7 +5,9 @@
 # - abi: published packages whose shared libraries Alpine/postmarketOS no longer provide
 #   (scripts/check-abi.py): rebuilds them with sets.yml (packages, force) and keeps an issue
 #   "ABI: rebuild on <arch>" listing them (packages of targets, e.g. zynthian-ui, need their
-#   target's workflow)
+#   target's workflow). Checked on all architectures; the rebuild is started only on the automatic
+#   ones (NURA_AUTO_ARCHES, default aarch64 x86_64), armv7's issue gives the command
+#   (docs/ci-plan.md "armv7: manual by default")
 name: update-check
 
 on:
@@ -78,6 +80,7 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
       ARCH: ${{ matrix.arch }}
+      AUTO_ARCHES: ${{ vars.NURA_AUTO_ARCHES || 'aarch64 x86_64' }}
     steps:
       - uses: actions/checkout@v7
         with: { persist-credentials: false }
@@ -95,10 +98,17 @@ jobs:
             exit 0
           fi
           run="${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
-          gh workflow run sets.yml --ref main -f arch="$ARCH" -f force=true -f packages="$(tr '\n' ' ' < broken.txt)"
+          pkgs=$(tr '\n' ' ' < broken.txt)
+          case " $AUTO_ARCHES " in
+          *" $ARCH "*)
+            gh workflow run sets.yml --ref main -f arch="$ARCH" -f force=true -f packages="$pkgs"
+            started="sets.yml was started for them (packages of sets only)" ;;
+          *)
+            started="$ARCH is built by hand (not in NURA_AUTO_ARCHES): \`gh workflow run sets.yml -f arch=$ARCH -f force=true -f packages=\"${pkgs% }\"\` (packages of sets only)" ;;
+          esac
           { echo "Published packages on $ARCH whose shared libraries Alpine/postmarketOS no longer provide ($run):"
             echo; sed 's/^ */- /' details.txt; echo
-            echo "sets.yml was started for them (packages of sets only); packages of targets need their"
+            echo "$started; packages of targets need their"
             echo "target's workflow (zynthian.yml) on $ARCH."; } > body.md
           if [ -n "$num" ]; then gh issue comment "$num" --body-file body.md
           else gh issue create --title "$title" --body-file body.md; fi

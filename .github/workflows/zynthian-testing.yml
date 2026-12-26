@@ -8,6 +8,9 @@
 # has no CI that dispatches here: a push to its testing branch is built with the next run.
 # Run by hand (Actions > zynthian-testing > Run workflow) after pushing a branch, or:
 #   gh workflow run zynthian-testing.yml [-f arch=armv7] [-f branch=testing] [-f zyncoder-ref=testing]
+# Architectures: "auto" (the default, and zynthian-ui's CI's "all") the repository variable
+# NURA_AUTO_ARCHES (default "aarch64 x86_64"); "all" by hand: aarch64 x86_64 armv7
+# (docs/ci-plan.md "armv7: manual by default").
 name: zynthian-testing
 
 # the ref in the run's title: zynthian-ui's CI dispatches its commit SHA and finds (and watches) its
@@ -17,13 +20,13 @@ run-name: zynthian-ui-testing ${{ inputs.branch || github.event.client_payload.r
 on:
   workflow_dispatch:
     inputs:
-      arch: { description: "architectures", type: choice, options: [all, aarch64, x86_64, armv7], default: all }
+      arch: { description: "architectures (auto: vars.NURA_AUTO_ARCHES, default aarch64 x86_64)", type: choice, options: [auto, all, aarch64, x86_64, armv7], default: auto }
       branch: { description: "zynthian-ui branch (or a full commit SHA)", default: testing }
       zyncoder-ref: { description: "zyncoder branch (or a full commit SHA)", default: testing }
   # zynthian-ui's CI after its tests pass on a push to testing (the user's token in zynthian-ui):
   #   POST /repos/hjanetzek/nura-builds/dispatches
   #   {"event_type": "zynthian-ui-testing", "client_payload": {"ref": "<full SHA>", "arches": "all"}}
-  # arches: "all" or a space-separated list (aarch64 x86_64 armv7)
+  # arches: "all" (here: NURA_AUTO_ARCHES, as "auto") or a space-separated list (aarch64 x86_64 armv7)
   repository_dispatch:
     types: [zynthian-ui-testing]
 
@@ -43,10 +46,15 @@ jobs:
     steps:
       - id: a
         env:
-          ARCH: ${{ inputs.arch || github.event.client_payload.arches || 'all' }}
+          ARCH: ${{ inputs.arch || github.event.client_payload.arches || 'auto' }}
+          AUTO: ${{ vars.NURA_AUTO_ARCHES || 'aarch64 x86_64' }}
           BRANCH: ${{ inputs.branch || github.event.client_payload.ref || 'testing' }}
           ZYNCODER: ${{ inputs.zyncoder-ref || 'testing' }}
         run: |
+          # automatic runs (zynthian-ui's CI sends "all"): the automatic architectures
+          if [ "$ARCH" = auto ] || { [ "$ARCH" = all ] && [ "$GITHUB_EVENT_NAME" != workflow_dispatch ]; }; then
+            ARCH=$AUTO
+          fi
           case $ARCH in
             all) echo 'list=["aarch64","x86_64","armv7"]' ;;
             *) list=$(printf '%s\n' $ARCH | grep -xE 'aarch64|x86_64|armv7' | jq -Rnc '[inputs]')

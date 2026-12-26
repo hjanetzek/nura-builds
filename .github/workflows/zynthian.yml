@@ -1,12 +1,13 @@
 # zynthian (Qt Quick UI) for Nura: the zynthian packages from the checkouts of its repositories
 # (targets/zynthian.sh), on top of the published package repository (Qt, PySide, plugins: workflow
-# sets.yml), and images for the target's devices. docs/ci-plan.md. Run by hand (Actions > zynthian
-# > Run workflow, any architecture), on pushes to main that change the target, and weekly (aarch64,
-# x86_64, armv7): the zynthian repositories' changes aren't pushes here. The QEMU image (x86_64:
-# zynthian-qemu-amd64.img.zst and .qcow2 in zynthian-latest) automatically with the weekly x86_64
-# run and the release runs' x86_64 run (images=true), from the packages the same run publishes
-# (docs/zynthian-qemu.md). Release runs: zynthian-release.yml (zynthian-ui main pushes) and
-# ease-release.yml (zynthian-ease releases, with reason=<release key>; dry-run: built, not
+# sets.yml), and images for the target's devices. docs/ci-plan.md. Run by hand (Actions > zynthian >
+# Run workflow, any architecture), on pushes to main that change the target, and weekly (aarch64,
+# x86_64): the zynthian repositories' changes aren't pushes here. armv7 only by hand (-f arch=armv7;
+# the weekly armv7 run was dropped 2026-12-26, docs/ci-plan.md "armv7: manual by default"). The QEMU
+# image (x86_64: zynthian-qemu-amd64.img.zst and .qcow2 in zynthian-latest) automatically with the
+# weekly x86_64 run and the release runs' x86_64 run (images=true), from the packages the same run
+# publishes (docs/zynthian-qemu.md). Release runs: zynthian-release.yml (zynthian-ui main pushes)
+# and ease-release.yml (zynthian-ease releases, with reason=<release key>; dry-run: built, not
 # published).
 name: zynthian
 # by hand / zynthian-release.yml / ease-release.yml: the architecture, zynthian-ui ref and reason
@@ -35,13 +36,12 @@ on:
   schedule:
     - cron: "0 1 * * 0"   # Sunday 01:00 UTC: aarch64
     - cron: "0 5 * * 0"   # Sunday 05:00 UTC: x86_64 (the QEMU VMs' packages)
-    - cron: "0 9 * * 0"   # Sunday 09:00 UTC: armv7 (the S III Neo)
   push:
     branches: [main]
     paths: ["targets/zynthian.sh", "aports/zynthian/**", "aports/zynthian-upstream/**", ".github/workflows/zynthian.yml", ".github/workflows/build-target.yml"]
 
 concurrency:
-  group: zynthian-${{ github.ref }}-${{ inputs.arch || (github.event.schedule == '0 5 * * 0' && 'x86_64') || (github.event.schedule == '0 9 * * 0' && 'armv7') || 'aarch64' }}${{ inputs.reason && format('-{0}', inputs.reason) || '' }}
+  group: zynthian-${{ github.ref }}-${{ inputs.arch || (github.event.schedule == '0 5 * * 0' && 'x86_64') || 'aarch64' }}${{ inputs.reason && format('-{0}', inputs.reason) || '' }}
   cancel-in-progress: true
 
 # Read-only by default; jobs that publish ask for more
@@ -57,7 +57,7 @@ jobs:
     steps:
       - id: a
         env:
-          ARCH: ${{ inputs.arch || (github.event.schedule == '0 5 * * 0' && 'x86_64') || (github.event.schedule == '0 9 * * 0' && 'armv7') || 'aarch64' }}
+          ARCH: ${{ inputs.arch || (github.event.schedule == '0 5 * * 0' && 'x86_64') || 'aarch64' }}
           UI_REF: ${{ inputs.zynthian-ui-ref || 'main' }}
           ZC_REF: ${{ inputs.zyncoder-ref || 'ease' }}
           MORE_REFS: ${{ inputs.refs || '' }}
@@ -94,8 +94,8 @@ jobs:
       NURA_IMAGE_PASSWORD: ${{ secrets.NURA_IMAGE_PASSWORD }}
 
   # main only, not in dry runs: the packages merged into the release "<arch>", the images into
-  # "zynthian-latest" (armv7: "zynthian-armv7-latest"), see scripts/publish.sh. Serialized per
-  # architecture with every other publishing workflow.
+  # "zynthian-latest" (armv7, by hand with images: "zynthian-armv7-latest"), see
+  # scripts/publish.sh. Serialized per architecture with every other publishing workflow.
   publish:
     needs: [arch, build]
     if: ${{ !cancelled() && needs.build.result == 'success' && github.ref == 'refs/heads/main' && !inputs.dry-run }}

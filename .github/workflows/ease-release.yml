@@ -73,6 +73,9 @@ jobs:
         env:
           EVENT_PAYLOAD: ${{ toJSON(github.event.client_payload) }}
           INPUT_PAYLOAD: ${{ inputs.payload }}
+          # a request without builder.arches: the automatic architectures (docs/ci-plan.md
+          # "armv7: manual by default"); a request naming armv7 builds it
+          AUTO_ARCHES: ${{ vars.NURA_AUTO_ARCHES || 'aarch64 x86_64' }}
         run: |
           if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
             printf '%s' "$INPUT_PAYLOAD" > request.json
@@ -104,7 +107,7 @@ jobs:
             echo "report_to=$(jq -r '.report_to // ""' request.json)"
             echo "builder=$(jq -r '.builder.name // "nura"' request.json)"
             echo "spec=$(jq -r '.spec // ""' request.json)"
-            echo "arches=$(jq -r '.builder.arches // ["aarch64", "x86_64", "armv7"] | join(" ")' request.json)"
+            echo "arches=$(jq -r --arg auto "$AUTO_ARCHES" '.builder.arches // ($auto | split(" ") | map(select(. != ""))) | join(" ")' request.json)"
           } | tee -a "$GITHUB_OUTPUT"
           {
             echo "### $(jq -r .key request.json)$(jq -r 'if .dry_run then " (dry run: nothing is published)" else "" end' request.json)"

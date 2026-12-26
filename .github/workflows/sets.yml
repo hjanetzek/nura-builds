@@ -1,10 +1,13 @@
-# The package sets (sets/: Qt, PySide, Pillow, plugins, Mesa, kernels, device packages; sets/order) for all architectures, per package
+# The package sets (sets/: Qt, PySide, Pillow, plugins, Mesa, kernels, device packages; sets/order) per package
 # (docs/ci-plan.md): the plan compares each recipe with the published package repository and its
 # manifest and builds only what is new, has another version or a changed recipe (and what
 # FORCE_AFTER makes depend on that); the sets in order (sets/order), each on top of the release
 # and the earlier sets' packages; then publishes, merged into the releases "<arch>". On pushes to
 # main that change recipes or sets, and by hand. On other branches (by hand) it builds without
-# publishing.
+# publishing. Architectures: the input arch; empty (and on pushes) the repository variable
+# NURA_AUTO_ARCHES (default "aarch64 x86_64"; armv7 by hand: -f arch=armv7, docs/ci-plan.md
+# "armv7: manual by default"). Each architecture goes on and publishes on its own: a failed set
+# holds back only its own architecture's later sets and publishing (scripts/sets-ok.py).
 name: sets
 # by hand / scripts/dispatch-run.sh --marker reason: the reason in the title (dispatch-run.sh finds
 # its run by it); else (empty: GitHub's default title) the commit message or "sets"
@@ -14,7 +17,7 @@ on:
   workflow_dispatch:
     inputs:
       sets: { description: "sets (space separated; empty: all)", default: "" }
-      arch: { description: "architectures (space separated)", default: "aarch64 x86_64 armv7" }
+      arch: { description: "architectures (space separated; empty: vars.NURA_AUTO_ARCHES, default aarch64 x86_64)", default: "" }
       packages: { description: "only these packages (space separated), always built", default: "" }
       force: { description: "rebuild the selected packages even if up to date", type: boolean, default: false }
       reason: { description: "shown in the run's title (scripts/dispatch-run.sh: its marker)", default: "" }
@@ -52,12 +55,17 @@ jobs:
       - id: plan
         env:
           GH_TOKEN: ${{ github.token }}
-          ARCHES: ${{ inputs.arch || 'aarch64 x86_64 armv7' }}
+          ARCHES: ${{ inputs.arch || vars.NURA_AUTO_ARCHES || 'aarch64 x86_64' }}
           SETS: ${{ inputs.sets }}
           PACKAGES: ${{ inputs.packages }}
           FORCE: ${{ inputs.force && '--force' || '' }}
         run: |
           # shellcheck disable=SC2086 # lists ($ARCHES) and an optional flag ($FORCE)
+          ARCHES=$(printf '%s\n' $ARCHES | awk '!seen[$0]++' | tr '\n' ' ')
+          for a in $ARCHES; do
+            case $a in aarch64|x86_64|armv7) ;; *) echo "::error::unknown architecture '$a'"; exit 1 ;; esac
+          done
+          echo "architectures: $ARCHES" | tee -a "$GITHUB_STEP_SUMMARY"
           mkdir -p plans
           for a in $ARCHES; do
             mkdir -p "plans/$a"
@@ -97,7 +105,7 @@ jobs:
 
   qt-declarative:
     needs: [plan, qt-base]
-    if: ${{ !cancelled() && !failure() && needs.plan.outputs.qt_declarative != '[]' }}
+    if: ${{ !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.qt_declarative != '[]' }}
     strategy: { fail-fast: false, matrix: { arch: "${{ fromJSON(needs.plan.outputs.qt_declarative) }}" } }
     uses: ./.github/workflows/build-set.yml
     with: { set: qt-declarative, arch: "${{ matrix.arch }}" }
@@ -107,7 +115,7 @@ jobs:
 
   qt-wayland:
     needs: [plan, qt-declarative]
-    if: ${{ !cancelled() && !failure() && needs.plan.outputs.qt_wayland != '[]' }}
+    if: ${{ !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.qt_wayland != '[]' }}
     strategy: { fail-fast: false, matrix: { arch: "${{ fromJSON(needs.plan.outputs.qt_wayland) }}" } }
     uses: ./.github/workflows/build-set.yml
     with: { set: qt-wayland, arch: "${{ matrix.arch }}" }
@@ -117,7 +125,7 @@ jobs:
 
   qt-tools:
     needs: [plan, qt-wayland]
-    if: ${{ !cancelled() && !failure() && needs.plan.outputs.qt_tools != '[]' }}
+    if: ${{ !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.qt_tools != '[]' }}
     strategy: { fail-fast: false, matrix: { arch: "${{ fromJSON(needs.plan.outputs.qt_tools) }}" } }
     uses: ./.github/workflows/build-set.yml
     with: { set: qt-tools, arch: "${{ matrix.arch }}" }
@@ -127,7 +135,7 @@ jobs:
 
   pyside:
     needs: [plan, qt-tools]
-    if: ${{ !cancelled() && !failure() && needs.plan.outputs.pyside != '[]' }}
+    if: ${{ !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.pyside != '[]' }}
     strategy: { fail-fast: false, matrix: { arch: "${{ fromJSON(needs.plan.outputs.pyside) }}" } }
     uses: ./.github/workflows/build-set.yml
     with: { set: pyside, arch: "${{ matrix.arch }}" }
@@ -137,7 +145,7 @@ jobs:
 
   pillow:
     needs: [plan, pyside]
-    if: ${{ !cancelled() && !failure() && needs.plan.outputs.pillow != '[]' }}
+    if: ${{ !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.pillow != '[]' }}
     strategy: { fail-fast: false, matrix: { arch: "${{ fromJSON(needs.plan.outputs.pillow) }}" } }
     uses: ./.github/workflows/build-set.yml
     with: { set: pillow, arch: "${{ matrix.arch }}" }
@@ -147,7 +155,7 @@ jobs:
 
   plugins:
     needs: [plan, pillow]
-    if: ${{ !cancelled() && !failure() && needs.plan.outputs.plugins != '[]' }}
+    if: ${{ !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.plugins != '[]' }}
     strategy: { fail-fast: false, matrix: { arch: "${{ fromJSON(needs.plan.outputs.plugins) }}" } }
     uses: ./.github/workflows/build-set.yml
     with: { set: plugins, arch: "${{ matrix.arch }}" }
@@ -157,7 +165,7 @@ jobs:
 
   mesa:
     needs: [plan, plugins]
-    if: ${{ !cancelled() && !failure() && needs.plan.outputs.mesa != '[]' }}
+    if: ${{ !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.mesa != '[]' }}
     strategy: { fail-fast: false, matrix: { arch: "${{ fromJSON(needs.plan.outputs.mesa) }}" } }
     uses: ./.github/workflows/build-set.yml
     with: { set: mesa, arch: "${{ matrix.arch }}" }
@@ -167,7 +175,7 @@ jobs:
 
   kernels:
     needs: [plan, mesa]
-    if: ${{ !cancelled() && !failure() && needs.plan.outputs.kernels != '[]' }}
+    if: ${{ !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.kernels != '[]' }}
     strategy: { fail-fast: false, matrix: { arch: "${{ fromJSON(needs.plan.outputs.kernels) }}" } }
     uses: ./.github/workflows/build-set.yml
     with: { set: kernels, arch: "${{ matrix.arch }}" }
@@ -177,7 +185,7 @@ jobs:
 
   devices:
     needs: [plan, kernels]
-    if: ${{ !cancelled() && !failure() && needs.plan.outputs.devices != '[]' }}
+    if: ${{ !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.devices != '[]' }}
     strategy: { fail-fast: false, matrix: { arch: "${{ fromJSON(needs.plan.outputs.devices) }}" } }
     uses: ./.github/workflows/build-set.yml
     with: { set: devices, arch: "${{ matrix.arch }}" }
@@ -185,11 +193,13 @@ jobs:
       NURA_ABUILD_KEY: ${{ secrets.NURA_ABUILD_KEY }}
       NURA_ABUILD_KEY_NAME: ${{ secrets.NURA_ABUILD_KEY_NAME }}
 
-  # Only when no set failed (a half-built Qt shouldn't be published); KEEPGOING failures inside a
-  # set (a plugin) don't fail it. Serialized per architecture with every other publishing workflow.
+  # Per architecture: only when every set this architecture's plan lists succeeded (a half-built Qt
+  # shouldn't be published; scripts/sets-ok.py, the artifacts ok-<set>-<arch>); another
+  # architecture's failure doesn't hold it back. KEEPGOING failures inside a set (a plugin) don't
+  # fail it. Serialized per architecture with every other publishing workflow.
   publish:
     needs: [plan, qt-base, qt-declarative, qt-wayland, qt-tools, pyside, pillow, plugins, mesa, kernels, devices]
-    if: ${{ !cancelled() && !contains(needs.*.result, 'failure') && needs.plan.outputs.arches != '[]' && github.ref == 'refs/heads/main' }}
+    if: ${{ !cancelled() && needs.plan.result == 'success' && needs.plan.outputs.arches != '[]' && github.ref == 'refs/heads/main' }}
     strategy: { fail-fast: false, matrix: { arch: "${{ fromJSON(needs.plan.outputs.arches) }}" } }
     concurrency: { group: "publish-${{ matrix.arch }}", cancel-in-progress: false }
     runs-on: ubuntu-latest
@@ -203,9 +213,23 @@ jobs:
       - uses: actions/checkout@v7
         with: { persist-credentials: false }
       - uses: actions/download-artifact@v8
-        with: { pattern: "new-*-${{ matrix.arch }}", path: new }
-      - uses: actions/download-artifact@v8
         with: { name: "plan-${{ matrix.arch }}", path: plan }
+      - uses: actions/download-artifact@v8
+        with: { pattern: "ok-*-${{ matrix.arch }}", path: ok, merge-multiple: true }
+      - id: ok
+        name: Every set of ${{ matrix.arch }} succeeded
+        run: |
+          mkdir -p ok
+          python3 scripts/sets-ok.py --plan plan/plan.json --ok ok --arch "$NURA_ARCH" | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Not published
+        if: steps.ok.outputs.ok != 'true'
+        run: |
+          echo "::warning::$NURA_ARCH not published: a set of it failed (the build jobs above)"
+          echo "$NURA_ARCH not published: a set of it failed" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/download-artifact@v8
+        if: steps.ok.outputs.ok == 'true'
+        with: { pattern: "new-*-${{ matrix.arch }}", path: new }
       # the plan's adopted entries even when nothing was built (the plan as its own directory);
       # download-artifact puts a single artifact into new/ itself, several into new/<name>/
-      - run: scripts/publish.sh sets plan new new/*/ 2>&1
+      - if: steps.ok.outputs.ok == 'true'
+        run: scripts/publish.sh sets plan new new/*/ 2>&1
