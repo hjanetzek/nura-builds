@@ -4,7 +4,8 @@
 # running JACK server and SuperCollider (sclang, scsynth) on PATH; the norns home is
 # ${XDG_DATA_HOME:-~/.local/share}/norns (NORNS_HOME), made by norns-run. maiden (the web editor:
 # zig and yarn, network at build time) isn't in it: a separate package later.
-# sc3-plugins: Alpine's (edge/testing, which pmbootstrap and Nura's devices have on edge). norns' own
+# sc3-plugins: our recipe (aports/engines/sc3-plugins; Alpine has it only in testing, which Nura's
+# devices don't use). norns' own
 # engines use none, but a community engine naming a UGen class that isn't there breaks sclang's
 # whole class library.
 # The git submodules it needs are extra sources at the commits the gitlinks at _commit pin
@@ -21,7 +22,7 @@
 # clang: the sources use designated initializers g++ rejects. aarch64 and x86_64 (no armv7 yet).
 pkgname=norns
 pkgver=260819_p20261225233522
-pkgrel=0
+pkgrel=1
 _commit=bfa8c5b319426c73ef0d2d10063b66870ac30cdf
 _crone_softcut=ce870c55fae1b58fd357ca639bbfe0754c0760e4
 _third_party_link=adbbb529831c22edecba20e983343b3b23a73f60

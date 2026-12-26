@@ -1,0 +1,37 @@
+# Alpine's recipe (aports testing/sc3-plugins, Maya <hello@unw.re>) at the version of Alpine's
+# supercollider (community, 3.14.1): Alpine has sc3-plugins only in testing (3.13.0), which Nura
+# devices don't use. norns depends on it: sclang compiles every class file under dust/, and a
+# community engine naming a missing sc3-plugins UGen breaks the whole class library.
+pkgname=sc3-plugins
+pkgver=3.14.1
+pkgrel=0
+pkgdesc="Community plugins for SuperCollider"
+url="https://supercollider.github.io/sc3-plugins/"
+arch="x86_64 aarch64" # as supercollider on Alpine
+license="GPL-3.0-or-later"
+depends="supercollider"
+makedepends="
+	cmake
+	fftw-dev
+	samurai
+	supercollider-dev
+	"
+source="https://github.com/supercollider/sc3-plugins/releases/download/Version-$pkgver/sc3-plugins-$pkgver-Source.tar.bz2"
+builddir="$srcdir/sc3-plugins-$pkgver-Source"
+options="!check" # no tests
+
+build() {
+	cmake -B build -G Ninja \
+		-DCMAKE_BUILD_TYPE=Release \
+		-DCMAKE_INSTALL_PREFIX=/usr \
+		-DSUPERNOVA=ON
+	cmake --build build
+}
+
+package() {
+	DESTDIR="$pkgdir" cmake --install build
+}
+
+sha512sums="
+611b1806ce1831603c95ca470ff32c8497fa5d1b8d6e1389eca20f30b4a16366084dda373a8021b7d2563244270e789253f55e4f5505d30e3ccf2c435d0e85dd  sc3-plugins-3.14.1-Source.tar.bz2
+"
