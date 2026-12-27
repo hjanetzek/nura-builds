@@ -2,9 +2,14 @@
 # that `apk upgrade` updates zynthian, the device packages and the kernels on an installed image,
 # and more of nura-builds' packages can be installed. Installed into every image (scripts/image.sh).
 # The signing key comes from the image build (pmbootstrap copies it to /etc/apk/keys).
+# Per channel (docs/ci-plan.md "Channels: edge and v26.12"): the same recipe on every channel, the
+# URL is the build's channel's, .../releases/download (edge's "<arch>" releases) or
+# .../releases/download/<channel> (a stable channel's "<channel>/<arch>"), read from the build
+# chroot's postmarketOS repository (pmbootstrap writes the channel's: .../postmarketos/master on
+# edge, .../postmarketos/vYY.MM on a stable channel). r1: the URL per channel (edge's file as in r0).
 pkgname=nura-builds-repo
 pkgver=1
-pkgrel=0
+pkgrel=1
 pkgdesc="nura-builds' package repository as an apk source"
 url="https://github.com/hjanetzek/nura-builds"
 arch="noarch"
@@ -12,9 +17,22 @@ license="MIT"
 options="!check"
 source="nura-builds.list"
 
+_releases="https://github.com/hjanetzek/nura-builds/releases/download"
+
 package() {
-	install -Dm644 "$srcdir"/nura-builds.list -t "$pkgdir"/etc/apk/repositories.d/
+	pmos=$(grep -E '/postmarketos/(master|v[0-9][0-9]\.[0-9][0-9])/?$' /etc/apk/repositories | head -n 1)
+	pmos=${pmos%/}
+	case $pmos in
+	*/master) _url=$_releases ;;
+	*/v[0-9][0-9].[0-9][0-9]) _url="$_releases/${pmos##*/}" ;;
+	*) die "no postmarketOS repository in /etc/apk/repositories: the channel is unknown" ;;
+	esac
+	msg "channel's repository: $_url"
+	mkdir -p "$pkgdir"/etc/apk/repositories.d
+	sed "s|@URL@|$_url|" "$srcdir"/nura-builds.list > "$pkgdir"/etc/apk/repositories.d/nura-builds.list
+	chmod 644 "$pkgdir"/etc/apk/repositories.d/nura-builds.list
+	grep -qxF "$_url" "$pkgdir"/etc/apk/repositories.d/nura-builds.list
 }
 sha512sums="
-c00b47a3f86b233f3d5cee38857b1d6f92830f8038b3133ac64771a76b236d9e9011710338ae43e0655ac60afe8a6ee6808f8b2153f581632338280b5aef7ed6  nura-builds.list
+cb9e918dcce7c36e2abe113da783b5acad939e23878f6acd2e5765459d22a31f9be9b8fd993a74c00778f7eea72940bd0fb485f59809f5ef8441dae6203e62e1  nura-builds.list
 "
