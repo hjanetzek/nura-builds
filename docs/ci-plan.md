@@ -237,7 +237,9 @@ what the zynthian Qt UI needs on aarch64, x86_64 and armv7: Qt 6.12.1, PySide6 6
   False`: the default channel is the checkout's). The mirrors are pmbootstrap's defaults: with the
   `v26.12` checkout it writes `postmarketos/v26.12`, `extra-repos/systemd/v26.12` and Alpine
   `v3.25/main`, `v3.25/community` into the chroots (no `testing`: stable Alpine has none). The
-  overlay (`overlays/nura`, the Duet's kernel) is left out on a stable channel. `channels/<channel>/`
+  target's overlay (`overlays/nura`, the Duet's kernel) is applied on every channel, a stable
+  channel's own overlay (`<OVERLAY>-<channel>`, `overlays/nura-v26.12`) after it (since phase 2;
+  before, the overlay was left out on a stable channel). `channels/<channel>/`
   is linked into pmaports as `nura-builds-channel`. `scripts/pin-binary.sh` reads the channel's
   binary indexes. pmbootstrap 3.12.1 doesn't know Alpine v3.25 (`KeyError: 'v3.25'` in its
   `apk_tools_min_version`): in CI on a stable channel `setup.sh` adds the channel's Alpine release
@@ -253,9 +255,9 @@ what the zynthian Qt UI needs on aarch64, x86_64 and armv7: Qt 6.12.1, PySide6 6
   concurrency group (`publish-v26.12-<arch>`), notes "Nura v26.12".
 - Sets: a set file's `CHANNELS` lists the channels it builds on (empty: `edge` only; `stable`:
   every `vYY.MM` channel; `scripts/plan-packages.py --channel`). On v26.12: `backports`, `pillow`,
-  `plugins`. Not: the Qt and PySide sets (no architectures left anyway: Alpine v3.25 has Qt and
-  PySide 6.12.1), `qt-tools` (Qt TaskTree and Canvas Painter: Zrythm's only), `mesa` (armv7's
-  freedreno fix, with the phones), `kernels`, `devices` (phase 2).
+  `plugins`, and since phase 2 `kernels` and `devices` (`CHANNELS="edge stable"`). Not: the Qt and
+  PySide sets (no architectures left anyway: Alpine v3.25 has Qt and PySide 6.12.1), `qt-tools` (Qt
+  TaskTree and Canvas Painter: Zrythm's only), `mesa` (armv7's freedreno fix, with the phones).
 - `backports` (`sets/backports.sh`, `channels/v26.12/backports/`, v26.12 only, first in
   `sets/order`): Alpine edge's `testing` recipes, unchanged, that v3.25 lacks and our packages
   need: rtmidi (amyx-usbif), faust (granulator-lv2), zita-resampler (guitarix-lv2, infamous-lv2),
@@ -263,8 +265,8 @@ what the zynthian Qt UI needs on aarch64, x86_64 and armv7: Qt 6.12.1, PySide6 6
   2026-12-26 against the v3.25 and v26.12 indexes: every other `depends`/`makedepends` of the
   pillow, plugins and zynthian recipes resolves on aarch64, x86_64 and armv7. Edge never sees them.
 - Targets: `zynthian.yml`, `zynthian-testing.yml`, `packages.yml` and `build-target.yml` take
-  `channel`; the target's stages are the same on both channels. A stable channel builds no images
-  (`zynthian.yml` forces `images` off).
+  `channel`; the target's stages are the same on both channels. Images on a stable channel (since
+  phase 2) go to their own release, `zynthian-<channel>-latest` (below).
 
 ### Automatic runs
 
@@ -281,7 +283,8 @@ concurrency group, so one channel's failure or queue doesn't touch the other's:
   watch and check only edge's run and releases.
 - `zynthian.yml`: pushes, the weekly runs and `zynthian-release.yml`'s runs (zynthian-ui main
   pushes); not runs with a `reason` (`ease-release.yml`'s: zynthian-ease releases stay edge's) and
-  not dry runs; never images.
+  not dry runs; with the same `images` and `devices` (since phase 2: the weekly x86_64 run builds
+  the QEMU image of each channel, v26.12's into `zynthian-v26.12-latest`).
 - `ease-mpe-release.yml` (ease-mpe's CI, `repository_dispatch ease-mpe-release`): no fan-out; it
   starts `zynthian.yml` itself for each listed channel and `NURA_AUTO_ARCHES` architecture whose
   release hasn't published the commit yet (its `manifest.json`), with `reason=ease-mpe-release-<sha12>`
@@ -355,31 +358,150 @@ apk update && apk add postmarketos-ui-zynthian    # or zynthian-ui
 Never mix the channels: an edge device keeps `.../releases/download` (edge's `<arch>` releases),
 a v26.12 device `.../releases/download/v26.12`.
 
-### Phase 2 (open)
+### Phase 2: kernels, device packages, images (2026-12-27)
 
-- **Kernels and device packages (needs the user's OK):** the `kernels` set (linux-rpi-rt,
-  linux-postmarketos-amlogic-rt, linux-nura-mediatek-mt81 from the overlay), the kernel fork's
-  packages (`kernel-fork.yml`, it checks edge's releases), `galaxy-s3-neo.yml`,
-  `samsung-kminilte.yml`: each needs `CHANNELS` / a `channel` input and the overlay on v26.12
-  (`setup.sh` skips it there now), tested on the devices.
-- **Device images:** `devices` set (nura-builds-repo, nura-powerkey, device-zynthian-rpi4, the
-  ODROID N2's U-Boot and device package) with `CHANNELS`; `nura-builds-repo` needs a per-channel
-  list (its `nura-builds.list` names edge's URL): e.g. two lists, picked in `package()` by the
-  build chroot's channel (the pmOS line in `/etc/apk/repositories`), which changes its recipe hash
-  and republishes it on edge too. Then images (`zynthian.yml` with `images`, `scripts/image.sh`:
-  `pmbootstrap install` on the v26.12 checkout; the QEMU image's release `zynthian-latest` would
-  need a channel name in the file or tag).
-- `mesa` (armv7, freedreno) with the phones; `qt-tools` if Zrythm ever comes back.
-- `update-check.yml` / `scripts/check-abi.py` check edge's release only; a v26.12 check when
-  Alpine v3.25 updates a library (rare on a stable branch) is a matrix entry calling
-  `check-abi.py <arch> --release <v26.12's tag> --mirror <its repositories>...` ("ABI and
-  dependency check").
-- `ease-release.yml`: zynthian-ease releases build edge only; a release on v26.12 needs the
-  release spec to name a channel (never touch zynthian-ease's `releases/release.yml` from here).
-- `anton-ctrl-testing.yml`, `mdt-testing.yml` (the side repositories `*-testing/<arch>`) are edge's.
+The user's OK for phase 2, kernels included: 2026-12-27. What v26.12 has since:
+
+- **ABI check** (`update-check.yml`, job `abi`): a matrix entry per channel. v26.12 checks the
+  releases `v26.12/<arch>` against Alpine v3.25 main and community, postmarketOS v26.12 and its
+  systemd extra repository; its own issue **"ABI v26.12: rebuild on <arch>"**, the rebuild with
+  `sets.yml -f channel=v26.12` (on `NURA_AUTO_ARCHES`). An architecture without a v26.12 release
+  (armv7 so far) is skipped. Edge's entry is as before.
+- **`devices` set** (`CHANNELS="edge stable"`): nura-builds-repo, nura-powerkey, nura-qemu-guest
+  (x86_64), device-zynthian-rpi4, u-boot-odroid-n2, device-odroid-n2. Their dependencies resolve
+  against v3.25 and v26.12 (raspberrypi-bootloader, linux-rpi, amlogic-fiptool, crust, gxlimg,
+  meson-tools, soc-amlogic-aarch64, ...; checked against the indexes).
+- **nura-builds-repo 1-r1**: one recipe, the URL per channel. `package()` reads the build chroot's
+  postmarketOS repository (pmbootstrap names it after the channel's pmaports branch:
+  `.../postmarketos/main` on edge, `.../postmarketos/v26.12`) and writes
+  `.../releases/download` (edge, the same file as r0) or `.../releases/download/v26.12` into
+  `/etc/apk/repositories.d/nura-builds.list`; neither found: the build fails. Edge got r1 with an
+  unchanged file (a harmless upgrade). Both channels have **the same version with different
+  content**: a device that switches channel keeps its installed copy (apk sees the version as
+  available), so the switch edits the file by hand (below).
+- **`kernels` set** (`CHANNELS="edge stable"`): linux-rpi-rt, linux-postmarketos-amlogic-rt,
+  linux-nura-mediatek-mt81: the same recipes, sources and versions as edge, built per channel into
+  its release. The overlay (`overlays/nura`, the Duet's kernel) is applied on v26.12 too, then the
+  channel's own `overlays/nura-v26.12`: **linux-postmarketos-mediatek-mt81 999-r0**, an empty
+  package depending on linux-nura-mediatek-mt81. postmarketOS v26.12's device-google-kukui (14)
+  depends on the kernel's old name linux-postmarketos-mediatek-mt81 (edge's 15 on the renamed
+  linux-nura-mediatek-mt81); the empty package takes that name above any version of postmarketOS'
+  kernel package (7.2.7-r1 in v26.12), so the Duet on v26.12 gets our kernel. The set's `DIRS` adds
+  the channel overlay's recipes (none on edge).
+- **Kernel packages and channels (decision):** built per channel, not shared. The kernel packages
+  have no channel-specific runtime dependencies (linux-nura-mediatek-mt81: none;
+  linux-postmarketos-amlogic-rt: a conflict only; linux-rpi-rt: initramfs-generator,
+  linux-firmware-brcm; linux-rpi-rt-dev links musl), so edge's .apk would install on v26.12. But each
+  channel's release is a repository of its own that the plan (`plan-packages.py`) and the ABI
+  check read on their own, and a build per channel uses that channel's toolchain and pmaports
+  (postmarketos-installkernel, devicepkg-dev); the cost is one more kernel build per recipe change.
+  Same source, same version, so a device that switches channel keeps its installed kernel (apk:
+  the same version is available) and that is fine: it is the same kernel.
+- **`kernel-fork.yml`**: the sets path (aports kernels) dispatches `sets.yml` without a channel as
+  before; that run's fan-out (`NURA_CHANNELS`) builds the package on v26.12 too. After edge's release
+  has it, the step "Other channels" waits up to 2 hours for it in `v26.12/<arch>` of every channel
+  the set builds on: missing there is a warning (edge's package decides, the fork's CI stays green).
+  The overlay-branch path (the phones: S III Neo, S5 mini, hermes) is edge's only. The fork's
+  `nura-ci/devices/*.conf` need no change.
+- **Device workflows** (`galaxy-s3-neo.yml`, `samsung-kminilte.yml`, `xiaomi-hermes.yml`): a
+  `channel` input (choice, default `edge`), its own concurrency group; v26.12 is a test build by hand
+  (artifact only). Pushes and kernel-fork.yml's runs stay edge. Not tested on v26.12: the S III Neo
+  and the S5 mini are armv7 (no v26.12 armv7 release; their userland is edge's), hermes is
+  artifact-only and stays edge's; their overlays carry their own kernel and device recipes, so a
+  v26.12 build needs only the channel's pmaports to have the rest (firmware, SoC packages).
+- **Images** (`zynthian.yml`): a stable channel builds images like edge (pmaports v26.12, its
+  repositories, nura-builds-repo's v26.12 list in the image) into **`zynthian-v26.12-latest`**
+  (armv7: `zynthian-v26.12-armv7-latest`), dated releases `zynthian-v26.12-<date>-<run>`. The fan-out
+  passes `images` and `devices` on: the weekly x86_64 run builds the QEMU image of both channels.
+  Edge's `zynthian-latest` is untouched.
+- Not on v26.12: `mesa` (armv7's freedreno fix; v3.25 has mesa 26.3.2 like our recipe and LLVM 23,
+  so it likely builds: `CHANNELS="edge stable"` in `sets/mesa.sh` and an armv7 run by hand, together
+  with the phones' move), the Pixel 3 (google-blueline: on `pixel3-*` branches, not in the kernels
+  set), `ease-release.yml` (zynthian-ease releases name no channel; never touch its
+  `releases/release.yml` from here), the side repositories `anton-ctrl-testing`/`mdt-testing`.
+
+Tested 2026-12-27 (CI only, nothing flashed): `sets.yml` (push of the phase-2 commits, its v26.12
+fan-out run 52095006328) built and published to `v26.12/aarch64` linux-rpi-rt 6.18.64-r3,
+linux-postmarketos-amlogic-rt 7.2.14-r9, linux-nura-mediatek-mt81 7.3.7-r100,
+linux-postmarketos-mediatek-mt81 999-r0, device-zynthian-rpi4 1-r19, u-boot-odroid-n2 2026.04-r1,
+device-odroid-n2 1-r1, nura-powerkey 1-r2, nura-builds-repo 1-r1 (its list: `.../releases/download/v26.12`),
+and to `v26.12/x86_64` nura-builds-repo, nura-powerkey, nura-qemu-guest; nothing "failed on". Edge's
+nura-builds-repo 1-r1 (the first build failed on purpose: edge's mirror directory is `main`, not
+`master`; fixed) has the unchanged `.../releases/download`. `zynthian.yml -f channel=v26.12 -f
+arch=x86_64 -f images=true` (run 52120350750) published `zynthian-qemu-amd64.img.zst` (957 packages,
+nura-builds-repo and nura-qemu-guest in it) and `build-manifest-x86_64.json` to
+**`zynthian-v26.12-latest`**; edge's `zynthian-latest` unchanged. `xiaomi-hermes.yml -f
+channel=v26.12` (run 52096561158): green, kernel and device package in the artifact (not flashed).
+The daily ABI check ran with the v26.12 entries (run 52098489955): clean, armv7 skipped.
+
+#### Moving an installed edge device to v26.12 (e.g. the Duet)
+
+For a device like the Lenovo Duet: aarch64, Nura edge, systemd, nura-builds' packages (zynthian,
+the kernel linux-nura-mediatek-mt81) from edge's releases. Going from edge to a stable release is
+a **downgrade** (Alpine edge → v3.25, Python 3.15 → 3.14, systemd and Mesa back to v26.12's), which
+neither postmarketOS nor Alpine supports officially; apk can do it with `--available`. Not done on
+any device yet: read it through first, have a console (SSH over USB/Wi-Fi and the screen on).
+
+0. **Backup and check first.** A full backup of the eMMC/SD card (or a known-good image to flash
+   back: the Duet's existing image), and on the device `apk info -v | sort > /root/edge-packages.txt`
+   and `cp -a /etc/apk /root/apk-edge`. The v26.12 releases need everything nura-builds-built the
+   device has: compare `/root/edge-packages.txt` with `https://github.com/hjanetzek/nura-builds/releases/download/v26.12/aarch64/APKINDEX.tar.gz`
+   (the Duet: zynthian, the plugins, linux-nura-mediatek-mt81 and linux-postmarketos-mediatek-mt81
+   must be there).
+1. **Key:** nothing to do. Both channels sign with `keys/nura-builds-ci.rsa.pub`, already in
+   `/etc/apk/keys/`.
+2. **Repositories** (both files before the first `apk update`, so the channels never mix):
+   ```sh
+   # postmarketOS (main or master = edge) and its systemd repository -> v26.12, Alpine edge -> v3.25,
+   # no testing (stable Alpine has none)
+   sed -i -e 's|/postmarketos/main$|/postmarketos/v26.12|; s|/postmarketos/master$|/postmarketos/v26.12|' \
+          -e 's|/extra-repos/systemd/main$|/extra-repos/systemd/v26.12|; s|/extra-repos/systemd/master$|/extra-repos/systemd/v26.12|' \
+          -e 's|/alpine/edge/|/alpine/v3.25/|' -e '/\/alpine\/v3.25\/testing/d' /etc/apk/repositories
+   # nura-builds: the v26.12 releases (nura-builds-repo's file; the package stays at 1-r1)
+   sed -i 's|/releases/download$|/releases/download/v26.12|' /etc/apk/repositories.d/nura-builds.list
+   cat /etc/apk/repositories /etc/apk/repositories.d/*.list   # check: no edge, master, main, testing left
+   ```
+3. **Dry run:** `apk update && apk upgrade --available --simulate | tee /root/v26.12-sim.txt`.
+   Look for: packages it can't select (a package in `/etc/apk/world` that only Alpine edge/testing
+   or edge's releases have: remove it with `apk del` first, or check that `backports` covers it);
+   removals you don't expect; the kernel: device-google-kukui 15 → 14 (downgrade),
+   linux-postmarketos-mediatek-mt81 999-r0 (new, ours), linux-nura-mediatek-mt81 kept (the same
+   version 7.3.7-r100 on both channels: the installed edge build stays, the same kernel).
+   **postmarketOS' linux-postmarketos-mediatek-mt81 7.2.7 must not be in the list**: if it is, the
+   v26.12 kernels set hasn't published ours yet; stop.
+4. **Switch:** `apk upgrade --available` (downgrades to v26.12's versions; on a power failure in
+   the middle the rootfs can be broken: battery charged, the backup ready). Then check:
+   `apk info -e linux-nura-mediatek-mt81 linux-postmarketos-mediatek-mt81`, no errors from the
+   kernel/initramfs triggers in apk's output (mkinitfs, boot-deploy), `apk audit --system` short,
+   `/etc/os-release` says v26.12.
+5. **Reboot**, then: `uname -r` (7.3.7), `cat /etc/os-release`, the zynthian UI starts, audio
+   (PipeWire), Wi-Fi, the power key (nura-powerkey), `apk upgrade` has nothing left.
+
+**Risks.** Downgrades are untested by the distributions: state written by a newer version (WirePlumber
+state, journal, SQLite or Qt settings files of the UIs) may not be read by the older one; Python's
+site-packages move from 3.15 to 3.14 (anything pip-installed by hand under `/usr/lib/python3.15` is
+gone); a package only edge has blocks the upgrade (step 3); a half-done upgrade (power, disk full)
+needs the backup. The kernel itself is not a risk here (the same build stays). Edge-only fixes in
+Alpine/postmarketOS since v26.12 are lost.
+
+**Rollback.** If it boots: restore the edge files (`cp -a /root/apk-edge/repositories /etc/apk/`,
+the nura-builds list back to `.../releases/download`), `apk update && apk upgrade --available`
+(back up to edge's versions). If it doesn't boot: flash the backup/the existing image.
+
+A new device goes straight to v26.12 instead: `zynthian.yml -f channel=v26.12 -f images=true`
+(x86_64: the QEMU image), or `pmbootstrap init` on channel v26.12 and the repository lines of
+"On a device" above.
+
+### Still open
+
 - Phasing out edge: drop `edge` from `NURA_CHANNELS`, make v26.12 the default of the target
-  workflows (or the fan-out the other way round), move devices and kernels, then the next stable
-  channel (v27.06) as `channels/v27.06/` with its own backports and `CHANNELS` entries.
+  workflows (or the fan-out the other way round), move the devices (the procedure above), then the
+  next stable channel (v27.06) as `channels/v27.06/` (backports), `overlays/nura-v27.06` if its
+  pmaports needs one, and a matrix entry in `update-check.yml`.
+- The phones (armv7: S III Neo, S5 mini; hermes) on v26.12: a v26.12 armv7 userland (`sets.yml`,
+  `zynthian.yml` with `-f arch=armv7 -f channel=v26.12`), `mesa`, then the device workflows with
+  `-f channel=v26.12` and a test on the phone.
+- The Duet's switch itself (above), the Pi and N2 images on v26.12 (`-f devices=...`) when wanted.
 
 ## ABI and dependency check
 

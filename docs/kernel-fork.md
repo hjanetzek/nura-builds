@@ -104,6 +104,18 @@ Image, gzipped, DTB appended).
 Update the draft PR's description when the "what works" list changes (`gh pr edit N -R
 hjanetzek/linux --body-file ...`); the commit list updates itself.
 
+## Channels (edge and v26.12)
+
+The aports kernels (the `kernels` set: Raspberry Pi 4, ODROID N2, the Duet) build on both channels
+(docs/ci-plan.md "Channels: edge and v26.12", phase 2): the same recipe and version, one package per
+channel's release (`aarch64` and `v26.12/aarch64`). kernel-fork.yml's `sets.yml` run builds edge and
+starts v26.12's (the `NURA_CHANNELS` fan-out); it fails on edge's release and only warns when
+v26.12's lacks the package after 2 hours. The Duet's v26.12 device package wants the kernel's old
+name: `overlays/nura-v26.12/.../linux-postmarketos-mediatek-mt81` (an empty package depending on
+linux-nura-mediatek-mt81) covers it, so the recipe stays one. The phones' overlay builds are edge's
+(their workflows have a `channel` input for test builds). The fork's `nura-ci/devices/*.conf` need
+nothing for this.
+
 ## Series mode (big series)
 
 A recipe with a `_fork_series=` line doesn't carry the patches: `kernel-fork-patches.py` puts the
