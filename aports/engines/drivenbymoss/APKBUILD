@@ -25,8 +25,10 @@ options="net !check"
 # (crossdirect) also in the host chroot, where there is no zynthian-ui (it then tries to build
 # zynthian-ui and Qt 6.12 for x86_64). The drivers only run inside zynthian anyway.
 depends="python3"
-# python3: compileall in package(); cmake, samurai: libdbm_nihost (C++, no ALSA)
-makedepends="cargo python3 cmake samurai"
+# python3: compileall in package(); cmake, samurai: libdbm_nihost (C++, no ALSA); jack-dev, pkgconf:
+# the core's real-time JACK note input (the jack crate; at runtime so:libjack.so.0, which abuild
+# adds by itself and jack or pipewire-jack provide)
+makedepends="cargo python3 cmake samurai jack-dev pkgconf"
 builddir="$srcdir/drivenbymoss-rust-$_commit"
 install="$pkgname.post-install $pkgname.post-upgrade"
 source="drivenbymoss-rust-$_commit.tar.gz::https://github.com/hjanetzek/drivenbymoss-rust/archive/$_commit.tar.gz
