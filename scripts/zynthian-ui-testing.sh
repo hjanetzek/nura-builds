@@ -78,7 +78,7 @@ anton_min=0.1.0_git20261225123150
 clapjack_min=0.1.0_git20261225
 # dev dce8391e9 (anton-n3 + the surface sections): host_page.py reads the binding's HOST_CELL_LEVEL at
 # import; with an older drivenbymoss the DBM drivers don't load (qt6-port, 2026-12-26)
-dbm_min=26.1.0_p20261226014728
+dbm_min=26.1.0_p20261227203944
 variant zynthian-ui "s/^\\tzyncoder\$/\\tzyncoder-testing\\n\\t!anton-ctrl<$anton_min\\n\\t!clapjack<$clapjack_min\\n\\t!drivenbymoss<$dbm_min/"
 grep -qx '	zyncoder-testing' "$here/zynthian-ui-testing/APKBUILD" || die "zynthian-ui-testing: no zyncoder-testing"
 grep -qx "	!anton-ctrl<$anton_min" "$here/zynthian-ui-testing/APKBUILD" || die "zynthian-ui-testing: no anton-ctrl conflict"
