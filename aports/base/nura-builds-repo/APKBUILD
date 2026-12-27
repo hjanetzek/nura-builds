@@ -5,8 +5,9 @@
 # Per channel (docs/ci-plan.md "Channels: edge and v26.12"): the same recipe on every channel, the
 # URL is the build's channel's, .../releases/download (edge's "<arch>" releases) or
 # .../releases/download/<channel> (a stable channel's "<channel>/<arch>"), read from the build
-# chroot's postmarketOS repository (pmbootstrap writes the channel's: .../postmarketos/master on
-# edge, .../postmarketos/vYY.MM on a stable channel). r1: the URL per channel (edge's file as in r0).
+# chroot's postmarketOS repository (pmbootstrap writes the channel's pmaports branch:
+# .../postmarketos/main on edge, .../postmarketos/vYY.MM on a stable channel; master: edge's older
+# name). r1: the URL per channel (edge's file as in r0).
 pkgname=nura-builds-repo
 pkgver=1
 pkgrel=1
@@ -20,12 +21,12 @@ source="nura-builds.list"
 _releases="https://github.com/hjanetzek/nura-builds/releases/download"
 
 package() {
-	pmos=$(grep -E '/postmarketos/(master|v[0-9][0-9]\.[0-9][0-9])/?$' /etc/apk/repositories | head -n 1)
+	pmos=$(grep -E '/postmarketos/(main|master|v[0-9][0-9]\.[0-9][0-9])/?$' /etc/apk/repositories | head -n 1)
 	pmos=${pmos%/}
 	case $pmos in
-	*/master) _url=$_releases ;;
+	*/main|*/master) _url=$_releases ;;
 	*/v[0-9][0-9].[0-9][0-9]) _url="$_releases/${pmos##*/}" ;;
-	*) die "no postmarketOS repository in /etc/apk/repositories: the channel is unknown" ;;
+	*) cat /etc/apk/repositories >&2; die "no postmarketOS repository in /etc/apk/repositories: the channel is unknown" ;;
 	esac
 	msg "channel's repository: $_url"
 	mkdir -p "$pkgdir"/etc/apk/repositories.d
