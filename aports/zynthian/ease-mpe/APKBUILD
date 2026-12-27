@@ -13,9 +13,10 @@
 #
 # Built from a checkout of ease-mpe (targets/zynthian.sh: main's head), as uniwidgets:
 #   pmbootstrap build --src=/path/to/ease-mpe ease-mpe
-# pmbootstrap makes the version <pkgver>_p<build time>; pkgver is the base: raise it with
-# ease-mpe's version (ease_mpe.__version__ = native/meson.build's version). No $source: there is
-# no build without --src.
+# pmbootstrap makes the version <pkgver>_p<build time>; pkgver is the base, ease-mpe's version
+# (ease_mpe.__version__ = native/meson.build's version): ease-mpe-release.yml (dispatched by
+# ease-mpe's CI with each commit of main) sets it from native/meson.build and builds that commit;
+# by hand only when building without it. No $source: there is no build without --src.
 pkgname=ease-mpe
 pkgver=0.8.0
 pkgrel=0

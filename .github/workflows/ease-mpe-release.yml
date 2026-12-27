@@ -1,0 +1,199 @@
+# Builds of ease-mpe (the touchscreen MPE instrument, libeasempe and the QML module EaseMpe) from an
+# exact commit of github.com/hjanetzek/ease-mpe main into the package repository, started by
+# ease-mpe's CI (repository_dispatch ease-mpe-release with the commit; a token with this
+# repository's dispatch right lives there, secret NURA_DISPATCH_TOKEN, the signing key here) or by
+# hand. As norns-release.yml and arch-builds' ease-mpe-release.yml.
+#
+#   POST /repos/hjanetzek/nura-builds/dispatches {"event_type": "ease-mpe-release", "client_payload": {"ref": "<SHA>"}}
+#   gh workflow run ease-mpe-release.yml -f ref=SHA
+#
+# ease-mpe is a --src checkout of the zynthian target (targets/zynthian.sh), not a recipe with a
+# _commit: its packages are <pkgver>_p<build time>, and the release's manifest.json records the
+# commit each was built from (publish.sh). So:
+# 1. per channel (vars.NURA_CHANNELS, default edge) and architecture (vars.NURA_AUTO_ARCHES): the
+#    published ease-mpe's commit (manifest.json of the release "<arch>", "<channel>/<arch>"); the
+#    commit is there already when it is the published one, older than it, or only documentation
+#    changed since (scripts/docs-only.sh, as src-skip.sh decides). Every one there: green, nothing
+#    built (a repeated or late dispatch)
+# 2. pkgver follows native/meson.build's project() version at the commit (= ease_mpe.__version__):
+#    when it differs, aports/zynthian/ease-mpe/APKBUILD gets it (pkgrel 0), committed and pushed to
+#    main by this workflow; then every channel and architecture is built (a new base)
+# 3. zynthian.yml (the whole target: no build of one --src package alone exists, and packages.yml
+#    publishes nothing) per channel and architecture still without the commit, with every checkout
+#    at a fixed commit (release-manifest.py resolve: ease-mpe at the commit, the others at their
+#    branches' heads now) and reason=ease-mpe-release-<sha12>: its own title and concurrency group
+#    (pushes, the weekly runs and zynthian-release's runs don't cancel it), no channel fan-out
+#    (this workflow starts each channel's run); started, found by title and waited for. (reason
+#    also turns src-skip off: uniwidgets and zynthian-ui-tomita are rebuilt from their published
+#    commits, as with zynthian-ui itself in every zynthian run)
+# 4. each of those releases checked: manifest.json's ease-mpe from the commit (or a newer one),
+#    its version among the release's assets (a green run isn't a published package)
+name: ease-mpe-release
+# the ref in the run's title: ease-mpe's CI finds (and watches) its run by the commit SHA
+run-name: ease-mpe-release ${{ inputs.ref || github.event.client_payload.ref }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref: { description: "ease-mpe commit (full 40-hex SHA)", required: true }
+      arches: { description: "architectures (space separated; empty: vars.NURA_AUTO_ARCHES, default aarch64 x86_64)", default: "" }
+  repository_dispatch:
+    types: [ease-mpe-release]
+
+# one release at a time (they commit to main), queued, never cancelled
+concurrency: { group: ease-mpe-release, cancel-in-progress: false }
+
+permissions: { contents: read }
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 330
+    # contents: write: the APKBUILD's pkgver; actions: write: zynthian.yml's runs
+    permissions: { contents: write, actions: write }
+    env:
+      GH_TOKEN: ${{ github.token }}
+      REF: ${{ inputs.ref || github.event.client_payload.ref }}
+      SRC: hjanetzek/ease-mpe
+      RECIPE: aports/zynthian/ease-mpe/APKBUILD
+      ARCHES: ${{ inputs.arches || vars.NURA_AUTO_ARCHES || 'aarch64 x86_64' }}
+      CHANNELS: ${{ vars.NURA_CHANNELS || 'edge' }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+    steps:
+      - uses: actions/checkout@v7
+        with: { ref: main, fetch-depth: 0 }
+
+      # "<channel>:<arch>" pairs still without the commit
+      - name: Published commits
+        id: plan
+        run: |
+          [[ $REF =~ ^[0-9a-f]{40}$ ]] || { echo "ref '$REF' isn't a full commit SHA"; exit 1; }
+          [ "$(gh api "repos/$SRC/commits/$REF" --jq .sha)" = "$REF" ] || { echo "$SRC has no commit $REF"; exit 1; }
+          all='' need=''
+          for c in $CHANNELS; do
+            [[ $c == edge || $c =~ ^v[0-9][0-9]\.[0-9][0-9]$ ]] || { echo "::warning::NURA_CHANNELS: unknown channel '$c'"; continue; }
+            for a in $ARCHES; do
+              tag=$a
+              [ "$c" = edge ] || tag=$c/$a
+              all="$all $c:$a"
+              pub=$(gh release download "$tag" -p manifest.json -O - 2>/dev/null |
+                jq -r '.packages["ease-mpe"] | select(.checkout == "ease-mpe") | .commit // empty' || true)
+              why=''
+              if [ -z "$pub" ]; then
+                why="no published ease-mpe from the checkout"
+              elif [ "$pub" = "$REF" ]; then
+                echo "- $tag: published from ${REF:0:12}" | tee -a "$GITHUB_STEP_SUMMARY"; continue
+              else
+                st=$(gh api "repos/$SRC/compare/$pub...$REF" --jq .status)
+                if [ "$st" = behind ]; then
+                  echo "- $tag: published from ${pub:0:12}, past ${REF:0:12}" | tee -a "$GITHUB_STEP_SUMMARY"; continue
+                elif [ "$st" = ahead ] && scripts/docs-only.sh "$SRC" "$pub" "$REF"; then
+                  echo "- $tag: published from ${pub:0:12}, only documentation since" | tee -a "$GITHUB_STEP_SUMMARY"; continue
+                fi
+                why="published from ${pub:0:12} ($st)"
+              fi
+              echo "- $tag: to build ($why)" | tee -a "$GITHUB_STEP_SUMMARY"
+              need="$need $c:$a"
+            done
+          done
+          { echo "all=${all# }"; echo "need=${need# }"; } >> "$GITHUB_OUTPUT"
+
+      # pkgver = native/meson.build's version at the commit; a new one: committed, every pair built
+      - name: Recipe version
+        id: recipe
+        env:
+          ALL: ${{ steps.plan.outputs.all }}
+          NEED: ${{ steps.plan.outputs.need }}
+        run: |
+          ver=$(gh api "repos/$SRC/contents/native/meson.build?ref=$REF" --jq .content | base64 -d |
+            sed -n "s/^[[:space:]]*version[[:space:]]*:[[:space:]]*'\([0-9][0-9.]*\)'.*/\1/p" | head -n 1)
+          [ -n "$ver" ] || { echo "no version in $SRC native/meson.build at $REF"; exit 1; }
+          have=$(bash -c '. "$1" >/dev/null 2>&1; echo "$pkgver"' - "$RECIPE")
+          need=$NEED
+          if [ "$ver" != "$have" ]; then
+            [ "$(printf '%s\n' "$have" "$ver" | sort -V | tail -n 1)" = "$ver" ] ||
+              { echo "native/meson.build at ${REF:0:12} says $ver, older than the recipe's $have: versions only go up"; exit 1; }
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            sed -i -e "s/^pkgver=$have\$/pkgver=$ver/" -e "s/^pkgrel=.*/pkgrel=0/" "$RECIPE"
+            [ "$(bash -c '. "$1" >/dev/null 2>&1; echo "$pkgver-r$pkgrel"' - "$RECIPE")" = "$ver-r0" ] ||
+              { echo "the version didn't apply"; exit 1; }
+            git add "$RECIPE"
+            printf '%s\n' "ease-mpe $ver: $SRC commit ${REF:0:12}" "" \
+              "native/meson.build's version at $REF (the recipe had $have)." \
+              "Set by ease-mpe-release ($RUN_URL)." | git commit -q -F -
+            # main may have moved meanwhile: rebase and retry
+            for i in 1 2 3 4 5; do
+              git pull --rebase -q origin main && git push -q origin HEAD:main && break
+              [ $i -lt 5 ] || { echo "push failed"; exit 1; }
+              sleep 10
+            done
+            echo "pkgver $have -> $ver: every channel and architecture is built" | tee -a "$GITHUB_STEP_SUMMARY"
+            need=$ALL
+          fi
+          if [ -z "$need" ]; then
+            echo "### ease-mpe ${REF:0:12}: published everywhere already, nothing to build" | tee -a "$GITHUB_STEP_SUMMARY"
+          else
+            echo "### ease-mpe $ver (${REF:0:12}): building $need" >> "$GITHUB_STEP_SUMMARY"
+          fi
+          { echo "need=$need"; echo "version=$ver"; echo "commit=$(git rev-parse HEAD)"; } >> "$GITHUB_OUTPUT"
+
+      # zynthian.yml started with the GitHub token (workflow_dispatch: allowed; this workflow's push
+      # starts none), found by their titles, watched until all are done
+      - name: Build (zynthian.yml)
+        if: steps.recipe.outputs.need != ''
+        env:
+          NEED: ${{ steps.recipe.outputs.need }}
+          COMMIT: ${{ steps.recipe.outputs.commit }}
+        run: |
+          refs=$(python3 scripts/release-manifest.py resolve --target zynthian --ref "ease-mpe=$REF")
+          echo "refs: $refs"
+          ui='' zc='' more=''
+          for w in $refs; do
+            case $w in
+              ZYNTHIAN_UI_REF=*) ui=${w#*=} ;;
+              ZYNCODER_REF=*) zc=${w#*=} ;;
+              *) more="$more $w" ;;
+            esac
+          done
+          key=ease-mpe-release-${REF:0:12}
+          ids=''
+          for p in $NEED; do
+            c=${p%%:*} a=${p#*:}
+            sfx=''
+            [ "$c" = edge ] || sfx=" $c"
+            id=$(scripts/dispatch-run.sh --no-watch --title "zynthian $a $ui$sfx ($key)" --label "zynthian $a $c" \
+              zynthian.yml main "$COMMIT" -f arch="$a" -f channel="$c" -f zynthian-ui-ref="$ui" \
+              -f zyncoder-ref="$zc" -f refs="${more# }" -f images=false -f reason="$key")
+            ids="$ids $id"
+          done
+          # the release check decides; a failed run is reported here
+          for id in $ids; do
+            gh run watch "$id" --interval 60 --exit-status > /dev/null ||
+              echo "::warning::zynthian.yml run $id failed"
+          done
+
+      - name: Check the releases
+        if: steps.recipe.outputs.need != '' && !cancelled()
+        env:
+          NEED: ${{ steps.recipe.outputs.need }}
+          VERSION: ${{ steps.recipe.outputs.version }}
+        run: |
+          ok=1
+          for p in $NEED; do
+            c=${p%%:*} a=${p#*:}
+            tag=$a
+            [ "$c" = edge ] || tag=$c/$a
+            e=$(gh release download "$tag" -p manifest.json -O - | jq -c '.packages["ease-mpe"] // {}')
+            pub=$(jq -r '.commit // empty' <<< "$e") v=$(jq -r '.version // empty' <<< "$e")
+            st=''
+            [ -z "$pub" ] || [ "$pub" = "$REF" ] || st=$(gh api "repos/$SRC/compare/$pub...$REF" --jq .status)
+            assets=$(gh release view "$tag" --json assets --jq '.assets[].name')
+            if [ -n "$pub" ] && { [ "$pub" = "$REF" ] || [ "$st" = behind ]; } &&
+               [[ $v == "${VERSION}_p"* ]] && grep -qxF "ease-mpe-$v.apk" <<< "$assets"; then
+              echo "$tag: ease-mpe-$v (${pub:0:12}) published" | tee -a "$GITHUB_STEP_SUMMARY"
+            else
+              echo "$tag: no ease-mpe $VERSION from ${REF:0:12} (manifest: ${v:-none} from ${pub:0:12})" | tee -a "$GITHUB_STEP_SUMMARY"; ok=0
+            fi
+          done
+          [ $ok = 1 ]

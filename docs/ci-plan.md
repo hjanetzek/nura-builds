@@ -171,8 +171,8 @@ back to the defaults when one is unset):
 
 | Variable | Default | Used by |
 |---|---|---|
-| `NURA_AUTO_ARCHES` | `aarch64 x86_64` | `sets.yml` (pushes, and dispatches without `arch`), `zynthian-testing.yml` (`auto`, and zynthian-ui's CI's `all`), `anton-ctrl-testing.yml` (empty, and anton-ctrl's CI's `all`), `anton-ctrl-release.yml`, `drivenbymoss-release.yml`, `zynthian-release.yml`, `ease-release.yml` (a request without `builder.arches`), `update-check.yml` (the ABI rebuild it starts) |
-| `NURA_CHANNELS` | `edge` (unset) | `sets.yml`, `zynthian.yml`, `zynthian-testing.yml`: the channels the automatic runs build ("Channels: edge and v26.12" below) |
+| `NURA_AUTO_ARCHES` | `aarch64 x86_64` | `sets.yml` (pushes, and dispatches without `arch`), `zynthian-testing.yml` (`auto`, and zynthian-ui's CI's `all`), `anton-ctrl-testing.yml` (empty, and anton-ctrl's CI's `all`), `anton-ctrl-release.yml`, `drivenbymoss-release.yml`, `norns-release.yml`, `ease-mpe-release.yml`, `zynthian-release.yml`, `ease-release.yml` (a request without `builder.arches`), `update-check.yml` (the ABI rebuild it starts) |
+| `NURA_CHANNELS` | `edge` (unset) | `sets.yml`, `zynthian.yml`, `zynthian-testing.yml`, `ease-mpe-release.yml` (its own run per channel): the channels the automatic runs build ("Channels: edge and v26.12" below) |
 | `NURA_AUTO_ARCHES_MDT` | `aarch64 armv7` | `mdt-testing.yml` (without `arches`); `mdt-release.yml` builds `NURA_AUTO_ARCHES` plus these (aarch64 x86_64 armv7): the S III Neo runs MicroDexed-touch, so MDT's armv7 builds stay automatic |
 
 ```sh
@@ -282,6 +282,14 @@ concurrency group, so one channel's failure or queue doesn't touch the other's:
 - `zynthian.yml`: pushes, the weekly runs and `zynthian-release.yml`'s runs (zynthian-ui main
   pushes); not runs with a `reason` (`ease-release.yml`'s: zynthian-ease releases stay edge's) and
   not dry runs; never images.
+- `ease-mpe-release.yml` (ease-mpe's CI, `repository_dispatch ease-mpe-release`): no fan-out; it
+  starts `zynthian.yml` itself for each listed channel and `NURA_AUTO_ARCHES` architecture whose
+  release hasn't published the commit yet (its `manifest.json`), with `reason=ease-mpe-release-<sha12>`
+  (title `zynthian <arch> <zynthian-ui SHA>[ <channel>] (ease-mpe-release-<sha12>)`, own
+  concurrency group, `src-skip` off), watches them and checks every one of those releases (the
+  manifest's ease-mpe from the commit, its `.apk` there). A commit published everywhere (or
+  older than the published one, or only documentation since): green, nothing built. `pkgver`
+  follows `native/meson.build` (committed to main when it changes; then every pair is built).
 - `zynthian-testing.yml`: zynthian-ui's `testing` pushes; the stable run is a `workflow_dispatch`
   titled `zynthian-ui-testing <ref> v26.12`, so zynthian-ui's CI (it watches its
   `repository_dispatch` run) doesn't see it.
