@@ -212,7 +212,9 @@ Built by $run_url"
 fi
 created=0
 if ! gh release view "$image_tag" >/dev/null 2>&1; then
-	gh release create "$image_tag" --title "$target (latest build)" --notes "$image_notes"
+	# (a stable channel's images: its own release, e.g. zynthian-v26.12-latest, the channel in the title)
+	if [ "$channel" = edge ]; then ititle="$target (latest build)"; else ititle="$target $channel (latest build)"; fi
+	gh release create "$image_tag" --title "$ititle" --notes "$image_notes"
 	created=1
 fi
 # Each image replaced without a gap: uploaded under a temporary name (gh's --clobber deletes the old

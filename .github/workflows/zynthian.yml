@@ -10,8 +10,11 @@
 # and ease-release.yml (zynthian-ease releases, with reason=<release key>; dry-run: built, not
 # published). Channels (docs/ci-plan.md "Channels: edge and v26.12"): input channel, empty: edge; on
 # main, runs without a channel and without a reason (not the zynthian-ease releases) start a run per
-# other channel of the repository variable NURA_CHANNELS (default none) with the same inputs, no
-# images (job channels). A stable channel's runs publish to "<channel>/<arch>", build no images.
+# other channel of the repository variable NURA_CHANNELS (default none) with the same inputs, images
+# included (job channels: the weekly x86_64 run's QEMU image for each channel). A stable channel's
+# runs publish to "<channel>/<arch>", its images to "zynthian-<channel>-latest" (armv7:
+# "zynthian-<channel>-armv7-latest"), built with pmaports' channel branch and its repositories
+# (nura-builds-repo: the channel's release); edge's zynthian-latest stays edge's.
 name: zynthian
 # by hand / zynthian-release.yml / ease-release.yml: the architecture, zynthian-ui ref and reason
 # in the title (they find their runs by it); pushes and the weekly runs keep the default title
@@ -55,8 +58,8 @@ permissions: { contents: read }
 jobs:
   # The other channels (vars.NURA_CHANNELS without edge; none by default): a run each, on main, for
   # runs without a channel and without a reason (zynthian-ease's releases stay edge's), not in dry
-  # runs; the same architecture and refs, no images; started (on this commit or a later one), not
-  # watched
+  # runs; the same architecture, refs and images (into the channel's image release); started (on
+  # this commit or a later one), not watched
   channels:
     needs: arch
     if: ${{ github.ref == 'refs/heads/main' && !inputs.channel && !inputs.reason && !inputs.dry-run && vars.NURA_CHANNELS != '' }}
@@ -73,13 +76,16 @@ jobs:
           ZC_REF: ${{ inputs.zyncoder-ref || 'ease' }}
           MORE_REFS: ${{ inputs.refs || '' }}
           REBUILD: ${{ inputs.rebuild-checkouts && 'true' || 'false' }}
+          IMAGES: ${{ needs.arch.outputs.images }}
+          DEVICES: ${{ inputs.devices || '' }}
         run: |
           for c in $CHANNELS; do
             [ "$c" != edge ] || continue
             [[ $c =~ ^v[0-9][0-9]\.[0-9][0-9]$ ]] || { echo "::warning::NURA_CHANNELS: unknown channel '$c'"; continue; }
             scripts/dispatch-run.sh --no-watch --title "zynthian $ARCH $UI_REF $c" --label "zynthian $c" \
               zynthian.yml main "$GITHUB_SHA" -f channel="$c" -f arch="$ARCH" -f zynthian-ui-ref="$UI_REF" \
-              -f zyncoder-ref="$ZC_REF" -f refs="$MORE_REFS" -f images=false -f rebuild-checkouts="$REBUILD"
+              -f zyncoder-ref="$ZC_REF" -f refs="$MORE_REFS" -f images="$IMAGES" -f devices="$DEVICES" \
+              -f rebuild-checkouts="$REBUILD"
           done
 
   arch:
@@ -95,9 +101,8 @@ jobs:
           UI_REF: ${{ inputs.zynthian-ui-ref || 'main' }}
           ZC_REF: ${{ inputs.zyncoder-ref || 'ease' }}
           MORE_REFS: ${{ inputs.refs || '' }}
-          # images: asked for, or the weekly x86_64 run (the QEMU image with the week's packages);
-          # never on a stable channel (device images: its phase 2)
-          IMAGES: ${{ (inputs.images || github.event.schedule == '0 5 * * 0') && (!inputs.channel || inputs.channel == 'edge') }}
+          # images: asked for, or the weekly x86_64 run (the QEMU image with the week's packages)
+          IMAGES: ${{ inputs.images || github.event.schedule == '0 5 * * 0' }}
           CHANNEL: ${{ inputs.channel || 'edge' }}
         run: |
           case $CHANNEL in edge|v[0-9][0-9].[0-9][0-9]) ;; *) echo "::error::unknown channel '$CHANNEL'"; exit 1 ;; esac
@@ -133,7 +138,8 @@ jobs:
 
   # main only, not in dry runs: the packages merged into the release "<arch>", the images into
   # "zynthian-latest" (armv7, by hand with images: "zynthian-armv7-latest"), see
-  # scripts/publish.sh. Serialized per architecture with every other publishing workflow.
+  # scripts/publish.sh. Serialized per architecture with every other publishing workflow. A stable
+  # channel: "<channel>/<arch>", "zynthian-<channel>-latest" ("zynthian-<channel>-armv7-latest").
   publish:
     needs: [arch, build]
     if: ${{ !cancelled() && needs.build.result == 'success' && github.ref == 'refs/heads/main' && !inputs.dry-run }}
@@ -144,7 +150,7 @@ jobs:
     env:
       NURA_ARCH: ${{ needs.arch.outputs.arch }}
       NURA_CHANNEL: ${{ inputs.channel || 'edge' }}
-      NURA_IMAGE_TAG: ${{ needs.arch.outputs.arch == 'armv7' && 'zynthian-armv7-latest' || 'zynthian-latest' }}
+      NURA_IMAGE_TAG: ${{ format('zynthian-{0}{1}latest', (inputs.channel && inputs.channel != 'edge') && format('{0}-', inputs.channel) || '', needs.arch.outputs.arch == 'armv7' && 'armv7-' || '') }}
       # the Pi images' guide for testers as the release's notes (aarch64); the QEMU image's
       # publication (x86_64) leaves them
       NURA_IMAGE_NOTES: ${{ needs.arch.outputs.arch == 'aarch64' && 'docs/zynthian-rpi-testing.md' || '' }}
@@ -187,7 +193,9 @@ jobs:
           # shellcheck disable=SC2046 # the image files
           python3 scripts/release-manifest.py images --arch "$NURA_ARCH" \
             $(ls images/*.img.zst images/*.qcow2 2>/dev/null) > "images-$NURA_ARCH.json"
-          gh release download "$NURA_ARCH" -p APKINDEX.tar.gz -D idx
+          tag=$NURA_ARCH
+          [ "$NURA_CHANNEL" = edge ] || tag=$NURA_CHANNEL/$NURA_ARCH
+          gh release download "$tag" -p APKINDEX.tar.gz -D idx
           sources=
           [ ! -f new/sources.txt ] || sources="--sources new/sources.txt"
           # shellcheck disable=SC2086 # an option or nothing
@@ -208,9 +216,12 @@ jobs:
           UI_REF: ${{ inputs.zynthian-ui-ref }}
           ZC_REF: ${{ inputs.zyncoder-ref }}
         run: |
-          tag=zynthian-$(date +%Y%m%d)-${{ github.run_number }}
+          # (a stable channel: zynthian-<channel>-<date>-<run>)
+          ch=
+          [ "$NURA_CHANNEL" = edge ] || ch=$NURA_CHANNEL
+          tag=zynthian-${ch:+$ch-}$(date +%Y%m%d)-${{ github.run_number }}
           gh release view "$tag" >/dev/null 2>&1 \
-            || gh release create "$tag" --prerelease --title "zynthian $(date +%Y-%m-%d)" \
-                 --notes "zynthian (Qt UI) for Nura ($NURA_ARCH), built from zynthian-ui $UI_REF, zyncoder $ZC_REF"
+            || gh release create "$tag" --prerelease --title "zynthian ${ch:+$ch }$(date +%Y-%m-%d)" \
+                 --notes "zynthian (Qt UI) for Nura${ch:+ $ch} ($NURA_ARCH), built from zynthian-ui $UI_REF, zyncoder $ZC_REF"
           gh release upload "$tag" images/*.img.zst --clobber
           [ ! -f "build-manifest-$NURA_ARCH.json" ] || gh release upload "$tag" "build-manifest-$NURA_ARCH.json" --clobber
