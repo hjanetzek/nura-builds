@@ -41,8 +41,8 @@ license="GPL-3.0-only"
 depends="supercollider sc3-plugins python3 bash coreutils"
 # Split (norns-ease 1a294159): norns-desktop = lib/norns/norns, the desktop build with its window,
 # SETUP and HARD, the only program linking SDL, curl and avahi; norns keeps norns-run, the headless
-# lib/norns/norns-engine (norns-run --server / --instance N, zynthian's norns engine), ws-wrapper,
-# daw-bridge and share/norns. norns-run without --server/--instance names norns-desktop when it's
+# lib/norns/norns-engine (norns-run --server / --instance N, zynthian's norns engine), ws-wrapper
+# and share/norns. norns-run without --server/--instance names norns-desktop when it's
 # missing.
 subpackages="$pkgname-desktop"
 makedepends="
