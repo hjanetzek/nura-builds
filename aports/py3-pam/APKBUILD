@@ -3,14 +3,17 @@
 pkgname=py3-pam
 _pkgname=python-pam
 pkgver=2.1.2
-pkgrel=0
+pkgrel=1
 pkgdesc="A Python interface to the PAM library"
 url="https://github.com/FirefighterBlu3/python-pam"
 arch="noarch"
 license="MIT"
 depends="linux-pam python3"
 makedepends="py3-setuptools py3-wheel py3-gpep517 py3-installer py3-poetry-core"
-# nura-builds (v26.12): linux-pam for the tests, which load libpam (Alpine edge's build chroot has it
+# nura-builds: built on both channels (sets/pillow.sh). Edge: Alpine's testing py3-pam 2.1.2-r0 still
+# needs python3~3.14 after edge's Python 3.15 move (2026-12-27; it blocked the Duet's upgrade via
+# zynthian-webconf), so r1 here is a 3.15 build that apk prefers; drop it from edge once Alpine's is rebuilt.
+# v26.12: linux-pam for the tests, which load libpam (Alpine edge's build chroot has it
 # already; v3.25's didn't: "Symbol not found: pam_start", sets run 52007732491)
 checkdepends="py3-pytest linux-pam"
 subpackages="$pkgname-pyc"

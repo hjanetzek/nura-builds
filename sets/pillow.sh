@@ -5,4 +5,6 @@
 # Also on the stable channel (docs/ci-plan.md "Channels: edge and v26.12")
 CHANNELS="edge stable"
 ARCHES="aarch64 x86_64 armv7"
-PACKAGES="py3-pillow"
+# py3-pam (aports/py3-pam): zynthian-webconf's; v3.25 lacks it, and edge's from Alpine testing still
+# needed Python 3.14 on 2026-12-27
+PACKAGES="py3-pillow py3-pam"
