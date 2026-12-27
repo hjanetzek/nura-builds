@@ -7,13 +7,17 @@ name: samsung-kminilte
 
 on:
   workflow_dispatch:
+    inputs:
+      # edge (the phone's channel), or v26.12 for a test build: pmaports v26.12, on top of the release
+      # v26.12/<arch>, artifact only (docs/ci-plan.md "Channels: edge and v26.12")
+      channel: { description: "channel", type: choice, options: [edge, v26.12], default: edge }
 
 concurrency:
-  group: samsung-kminilte-${{ github.ref }}
+  group: samsung-kminilte-${{ github.ref }}${{ (inputs.channel && inputs.channel != 'edge') && format('-{0}', inputs.channel) || '' }}
   cancel-in-progress: true
 
 jobs:
   build:
     uses: ./.github/workflows/build-target.yml
-    with: { target: kminilte, arch: armv7 }
+    with: { target: kminilte, arch: armv7, channel: "${{ inputs.channel || 'edge' }}" }
     secrets: inherit
