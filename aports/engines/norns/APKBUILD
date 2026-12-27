@@ -36,7 +36,8 @@ pkgdesc="norns (monome) on Linux: matron, crone, softcut and the norns-run launc
 url="https://github.com/hjanetzek/norns-ease"
 arch="aarch64 x86_64"
 license="GPL-3.0-only"
-# bash: norns-run; coreutils: its stdbuf; python3: norns-run and share/norns/python
+# bash: norns-run; coreutils: its stdbuf; python3: norns-run and the norns_host module (site-packages:
+# a python3~X dependency, rebuilt with every Python bump)
 depends="supercollider sc3-plugins python3 bash coreutils"
 # Split (norns-ease 1a294159): norns-desktop = lib/norns/norns, the desktop build with its window,
 # SETUP and HARD, the only program linking SDL, curl and avahi; norns keeps norns-run, the headless
@@ -59,9 +60,13 @@ makedepends="
 	libsndfile-dev
 	lua5.3-dev
 	nng-dev
+	py3-pytest
+	python3
 	samurai
 	sdl2-dev
 	"
+# python3, py3-pytest: configure needs them (norns-ease ecea120d: the ctest norns-host runs
+# norns_host's pytest suite; pmbootstrap doesn't install depends into the build chroot)
 checkdepends="lua5.3 python3"
 source="norns-ease-$_commit.tar.gz::https://github.com/hjanetzek/norns-ease/archive/$_commit.tar.gz
 	softcut-lib-$_crone_softcut.tar.gz::https://github.com/monome/softcut-lib/archive/$_crone_softcut.tar.gz
