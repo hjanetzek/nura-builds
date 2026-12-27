@@ -239,7 +239,10 @@ what the zynthian Qt UI needs on aarch64, x86_64 and armv7: Qt 6.12.1, PySide6 6
   `v3.25/main`, `v3.25/community` into the chroots (no `testing`: stable Alpine has none). The
   overlay (`overlays/nura`, the Duet's kernel) is left out on a stable channel. `channels/<channel>/`
   is linked into pmaports as `nura-builds-channel`. `scripts/pin-binary.sh` reads the channel's
-  binary indexes.
+  binary indexes. pmbootstrap 3.12.1 doesn't know Alpine v3.25 (`KeyError: 'v3.25'` in its
+  `apk_tools_min_version`): in CI on a stable channel `setup.sh` adds the channel's Alpine release
+  with edge's minimum (3.13.0 has it; drop the patch with a pmbootstrap update). In CI the config
+  and pmaports paths stay as before (one channel per job).
 - The pmaports cache (`.github/actions/pmaports`): `pmaports-<week>` for edge as before,
   `pmaports-<channel>-<week>` for a stable channel (job env `NURA_CHANNEL`).
 - Releases: edge keeps `<arch>`; a stable channel publishes to **`v26.12/<arch>`**
@@ -265,7 +268,8 @@ what the zynthian Qt UI needs on aarch64, x86_64 and armv7: Qt 6.12.1, PySide6 6
 
 ### Automatic runs
 
-The repository variable **`NURA_CHANNELS`** (unset: edge only, as before) lists the channels the
+The repository variable **`NURA_CHANNELS`** (unset: edge only, as before; set to `edge v26.12` on
+2026-12-27, after the first v26.12 builds) lists the channels the
 automatic runs build, e.g. `edge v26.12`. A run without a `channel` on `main` builds edge itself
 and starts one run per other listed channel with the same inputs (job `channels`,
 `scripts/dispatch-run.sh --no-watch`: on the same commit or a later one), each with its own
@@ -292,6 +296,21 @@ gh variable delete NURA_CHANNELS -R hjanetzek/nura-builds                  # edg
 
 CI cost: with both channels every automatic build runs twice (about double the runner minutes);
 the first v26.12 builds start from an empty release, so they build every package of the sets once.
+
+### The first builds (2026-12-26/27)
+
+v26.12 started from empty releases; `sets.yml` with `-f channel=v26.12` and the `packages` input in
+batches (a whole plugins set might not fit one job's 6 hours), then `zynthian.yml` and
+`zynthian-testing.yml` with `channel=v26.12` for aarch64 and x86_64. Published: the backports, Pillow,
+all 106 plugins recipes of the set, the zynthian target (zynthian-ui, zyncoder, zyncoder-hw on
+aarch64, uniwidgets, ease-mpe, zynthian-data, zynthian-sys-config, zynthian-packages,
+zynthian-webconf, postmarketos-ui-zynthian, the Tk UIs vangelis and tomita) and zynthian-ui-testing /
+zyncoder-testing; every runtime dependency of the releases' packages resolves against v3.25,
+postmarketOS v26.12 and its systemd repository. Fixed on the way: sfizz installs into `/usr/lib64`
+with v3.25's CMake (`CMAKE_INSTALL_LIBDIR=lib`), py3-pam's tests need linux-pam, the first run has no
+local repository directory, `plan-packages.py` read the `PACKAGES` input from the environment for
+DIRS-only sets. Order matters once: fm1player-lv2 needs uniwidgets, which only the zynthian target
+publishes (after the first zynthian run, rebuilt).
 
 ### By hand
 
