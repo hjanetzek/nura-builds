@@ -29,7 +29,7 @@ on:
       channel: { description: "channel: edge or v26.12 (empty: edge, and on main also the other channels of vars.NURA_CHANNELS)", default: "" }
   push:
     branches: [main]
-    paths: ["aports/**", "devices/**", "sets/**", "overlays/nura/**", "channels/**"]
+    paths: ["aports/**", "devices/**", "sets/**", "overlays/nura/**", "overlays/nura-*/**", "channels/**"]
 
 # Queued, not cancelled: a run that publishes shouldn't be cut off
 concurrency:

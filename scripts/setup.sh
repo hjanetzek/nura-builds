@@ -250,17 +250,18 @@ fi
 # pmaports (OVERLAY, or OVERLAY_<arch>, in the target file), other copies of the recipe (e.g. an
 # archived one) removed; their list goes to $NURA_WORK/nura-overlays for pin-binary.sh. Before
 # pmbootstrap init: it asks about an archived device (no by default) and must see the overlay's.
-# A stable channel: none for now (the overlay is the Duet's kernel: kernels and device images are
-# phase 2 of the stable channel, docs/ci-plan.md "Channels: edge and v26.12").
+# A stable channel: the same overlay, then the channel's own beside it if there is one
+# (<OVERLAY>-<channel>, e.g. overlays/nura-v26.12: recipes only that channel's pmaports needs, such
+# as v26.12's kernel name for the Duet; docs/ci-plan.md "Channels: edge and v26.12").
 mkdir -p "$NURA_WORK"
 : > "$NURA_WORK/nura-overlays"
-if [ "$NURA_CHANNEL" != edge ] && [ -n "${OVERLAY:-}" ]; then
-	echo "overlay $OVERLAY: not on channel $NURA_CHANNEL (kernels: phase 2)"
-	OVERLAY=
+overlays=${OVERLAY:-}
+if [ -n "$overlays" ] && [ "$NURA_CHANNEL" != edge ] && [ -d "$here/$OVERLAY-$NURA_CHANNEL" ]; then
+	overlays="$overlays $OVERLAY-$NURA_CHANNEL"
 fi
-if [ -n "${OVERLAY:-}" ]; then
+for overlay in $overlays; do
 	[ -d "$PMAPORTS/.git" ] || git clone -q https://gitlab.postmarketos.org/postmarketOS/pmaports.git "$PMAPORTS"
-	(cd "$here/$OVERLAY" && find . -name APKBUILD | sed 's|^\./||; s|/APKBUILD$||') |
+	(cd "$here/$overlay" && find . -name APKBUILD | sed 's|^\./||; s|/APKBUILD$||') |
 	while read -r dir; do
 		(cd "$PMAPORTS" && find . -mindepth 2 -maxdepth 3 -type d -name "$(basename "$dir")" \
 			! -path "./.git/*" ! -path "./extra-repos/*") | sed 's|^\./||' |
@@ -269,11 +270,11 @@ if [ -n "${OVERLAY:-}" ]; then
 		done
 		rm -rf "${PMAPORTS:?}/$dir"
 		mkdir -p "$PMAPORTS/$(dirname "$dir")"
-		cp -r "$here/$OVERLAY/$dir" "$PMAPORTS/$dir"
+		cp -r "$here/$overlay/$dir" "$PMAPORTS/$dir"
 		echo "$dir" >> "$NURA_WORK/nura-overlays"
-		echo "overlay: $dir"
+		echo "overlay: $dir${overlay#"$OVERLAY"}"
 	done
-fi
+done
 
 # Initialise: every question answered with the default from the config (with a time limit: a
 # question whose default isn't accepted would be asked again forever)

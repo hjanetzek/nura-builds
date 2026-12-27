@@ -49,11 +49,11 @@ def shell_vars(path, names):
 def recipes(channel="edge"):
     """recipe directory name -> path, for nura-builds' recipes (aports/, devices/, and the overlay
     overlays/nura: recipes replacing Nura's of the same name, e.g. linux-nura-mediatek-mt81; on a
-    stable channel also its own, channels/<channel>/)"""
+    stable channel also its overlay overlays/nura-<channel> and its own recipes, channels/<channel>/)"""
     found = {}
     tops = ["aports", "devices", "overlays/nura"]
     if channel != "edge":
-        tops.append(f"channels/{channel}")
+        tops += [f"overlays/nura-{channel}", f"channels/{channel}"]
     for top in tops:
         for root, dirs, files in os.walk(os.path.join(here, top)):
             if "APKBUILD" in files:

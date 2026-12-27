@@ -1,0 +1,22 @@
+# nura-builds, channel v26.12 only (overlays/nura-v26.12: target zynthian's OVERLAY on that channel,
+# scripts/setup.sh copies it over pmaports v26.12's recipe of this name). postmarketOS v26.12's
+# device-google-kukui (the Lenovo Duet, MediaTek Chromebooks) depends on linux-postmarketos-mediatek-mt81,
+# the kernel's name before Nura renamed it to linux-nura-mediatek-mt81 (edge), which is the name of
+# our kernel (overlays/nura/device/community/linux-nura-mediatek-mt81: one recipe for both channels,
+# updated by kernel-fork.yml). This empty package takes v26.12's name and depends on our kernel, so
+# v26.12's device package installs the same kernel as edge's. pkgver 999: above every version of
+# postmarketOS' kernel package of this name (7.2.7-r1 in v26.12), so apk always takes this one.
+# docs/ci-plan.md "Channels: edge and v26.12".
+pkgname=linux-postmarketos-mediatek-mt81
+pkgver=999
+pkgrel=0
+pkgdesc="MediaTek Chromebooks (google-kukui): nura-builds' kernel linux-nura-mediatek-mt81 under v26.12's kernel name"
+url="https://github.com/hjanetzek/nura-builds"
+arch="aarch64"
+license="MIT"
+depends="linux-nura-mediatek-mt81"
+options="!check"
+
+package() {
+	mkdir -p "$pkgdir"
+}

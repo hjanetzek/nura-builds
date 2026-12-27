@@ -8,7 +8,10 @@
 # - starts that branch's workflow, waits for it, and checks its artifact for the new kernel package;
 #   or, for kernels in aports/ (sets: the set, e.g. kernels), starts sets.yml for that package on
 #   main, which publishes it, and checks the release <sets_arch> for it (a set run is green even
-#   when a package failed)
+#   when a package failed); that run starts the same build on the other channels of
+#   vars.NURA_CHANNELS (v26.12: release v26.12/<sets_arch>), which is checked afterwards when the
+#   set builds on that channel (its CHANNELS): a missing package there is a warning, not a failure
+#   (edge's package decides; docs/ci-plan.md "Channels: edge and v26.12")
 # Optional payload: pkgver (default: the branch name's last part, linux-<device>-<version>), sets,
 # sets_arch (default aarch64).
 #
@@ -61,6 +64,7 @@ jobs:
       PKGVER: ${{ inputs.pkgver || github.event.client_payload.pkgver }}
       SETS: ${{ inputs.sets || github.event.client_payload.sets }}
       SETS_ARCH: ${{ inputs.sets_arch || github.event.client_payload.sets_arch || 'aarch64' }}
+      CHANNELS: ${{ vars.NURA_CHANNELS }}
     steps:
       # the tools from main, the recipe on the overlay branch
       - uses: actions/checkout@v7
@@ -147,3 +151,32 @@ jobs:
             id=$next
           done
           echo "$pkg-$ver not in the $SETS_ARCH release" | tee -a "$GITHUB_STEP_SUMMARY"; exit 1
+      # The other channels: sets.yml's run above started one per channel of vars.NURA_CHANNELS
+      # (job channels, the same inputs); their release is checked when the set builds there.
+      # Waited for up to 2 hours after edge's (both build at the same time; the job has 6); missing: a warning.
+      - name: Other channels (sets.yml)
+        if: steps.recipe.outputs.skip != '1' && env.SETS != ''
+        run: |
+          pkg="${{ steps.recipe.outputs.pkg }}"; ver="${{ steps.recipe.outputs.ver }}"
+          # the set's CHANNELS (empty: edge only; "stable": every vYY.MM channel), as plan-packages.py
+          # shellcheck disable=SC1090 # the set file
+          set_channels=$(bash -c '. "$1" >/dev/null 2>&1; printf %s "${CHANNELS:-}"' _ "main/sets/$SETS.sh")
+          for c in $CHANNELS; do
+            [[ $c =~ ^v[0-9][0-9]\.[0-9][0-9]$ ]] || continue
+            case " ${set_channels:-edge} " in *" $c "*|*" stable "*) ;; *) continue ;; esac
+            tag=$c/$SETS_ARCH
+            found=
+            for _ in $(seq 1 24); do
+              assets=$(gh release view "$tag" -R "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' 2>/dev/null || true)
+              if grep -qxF "$pkg-$ver.apk" <<< "$assets"; then
+                found=1; break
+              fi
+              sleep 300
+            done
+            if [ -n "$found" ]; then
+              echo "$pkg-$ver published ($tag)" | tee -a "$GITHUB_STEP_SUMMARY"
+            else
+              echo "::warning::$pkg-$ver not in the release $tag after 2 hours (sets.yml's $c run: see its 'failed on')"
+              echo "$pkg-$ver not in the release $tag after 2 hours" >> "$GITHUB_STEP_SUMMARY"
+            fi
+          done
