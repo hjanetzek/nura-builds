@@ -82,10 +82,14 @@ from linux-firmware-rtl_nic) behind a VIA USB 2.0 hub, a direct cable to the N2'
 - No DHCP on that cable. NetworkManager's automatic profiles gave up after the DHCP timeout and took
   the link down (on the Duet with a new random MAC), so the link lasted about a minute. Both ends
   now have a profile `nura-wired`: on the N2 (install.sh) DHCP without a timeout plus the IPv4
-  link-local address beside it (169.254.x, also on the router); on the Duet (by hand) link-local
-  only (`nmcli c add type ethernet con-name nura-wired ifname "*" match.driver r8152
-  ethernet.cloned-mac-address permanent ipv4.method link-local ipv6.method link-local`, the
-  automatic "Wired connection 1" set to autoconnect no).
+  link-local address beside it (169.254.x, also on the router); on the Duet (by hand) the same
+  since 2026-12-27 (before: link-local and the fixed address only, so a LAN cable got no address):
+  `nmcli c add type ethernet con-name nura-wired ifname "*" match.driver r8152
+  ethernet.cloned-mac-address permanent ipv4.method auto ipv4.dhcp-timeout infinity
+  ipv4.link-local enabled ipv4.addresses 172.16.46.2/24 ipv6.method auto ipv6.may-fail yes
+  ethtool.coalesce-rx-usecs 0` (on the N2 cable DHCP never answers and the link stays up with
+  link-local and 172.16.46.2; on a LAN port it gets a DHCP address and the default route, metric
+  100 before Wi-Fi's 600). The automatic "Wired connection 1" is set to autoconnect no.
 - Firewalls: UDP from 169.254.0.0/16 only, on the N2 on end0 (`60_nura_netjack_wired.nft`), on the
   Duet on enu* (`60_nura_netjack_wired_slave.nft`). The LAN rule of the Wi-Fi test stays unused.
 - SSH to the N2 over the Duet: `ssh -J jeff@kick-duet.local jeff@<N2's fe80 or 169.254 address>%<if>`;
