@@ -18,7 +18,7 @@
 # ease-mpe's CI with each commit of main) sets it from native/meson.build and builds that commit;
 # by hand only when building without it. No $source: there is no build without --src.
 pkgname=ease-mpe
-pkgver=0.8.1
+pkgver=0.9.0
 pkgrel=0
 pkgdesc="A touchscreen MPE instrument (isomorphic keygrid), also a library and a QML module for hosts"
 url="https://github.com/hjanetzek/ease-mpe"
