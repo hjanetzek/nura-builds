@@ -1,0 +1,10 @@
+#!/bin/sh
+# Xiaomi Redmi Note 2: the console in Terminus 16x32 (67 x 60 characters on 1080x1920 instead of
+# 135 x 120 with 8x16), set by OpenRC's consolefont service. Its conf.d file belongs to openrc,
+# so it's edited here rather than shipped.
+f=/etc/conf.d/consolefont
+if [ -f "$f" ]; then
+	sed -i 's|^consolefont=.*|consolefont="/usr/share/consolefonts/ter-132b.psf.gz"|' "$f"
+fi
+rc-update -q add consolefont boot 2>/dev/null || true
+exit 0

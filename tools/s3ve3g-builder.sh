@@ -13,13 +13,13 @@
 #                 "-funsafe-math-optimizations -O3"); DBG=1 a -dbg subpackage for every package
 #                 (the same code, symbols in /usr/lib/debug: install it and musl-dbg on the phone
 #                 for perf record --call-graph dwarf). Local profiling only, not CI
-#   fetch         the VM's armv7 repository to OUT (for tools/s3ve3g-deploy.sh: REPO=OUT)
+#   fetch         the VM's repository of the target's architecture (armv7, aarch64) to OUT (for tools/s3ve3g-deploy.sh: REPO=OUT)
 #   key           install the VM's package signing key on the phone (once: apk trusts the packages)
 #   ssh [CMD]     a shell or command in the VM
 # Environment: TARGET (default s3ve3g; kminilte: the Galaxy S5 mini, overlays/kminilte, with its own
-# work dir and config in the VM, docs/samsung-kminilte.md), PORT (the VM's SSH port, default 2240), PMB_WORK (this machine's pmbootstrap work dir,
+# work dir and config in the VM, docs/samsung-kminilte.md; hermes: the Redmi Note 2, overlays/hermes, aarch64, docs/xiaomi-hermes.md), PORT (the VM's SSH port, default 2240), PMB_WORK (this machine's pmbootstrap work dir,
 # whose downloaded sources build copies to the VM, default ~/.local/var/pmbootstrap-s3ve3g), OUT (default ./out/s3ve3g/packages),
-# PHONE (default jeff@172.16.<the phone's USB /24>.1: 43 S III Neo, 44 S5 mini), KNOWN_HOSTS (the phone's ssh known_hosts file).
+# PHONE (default jeff@172.16.<the phone's USB /24>.1: 43 S III Neo, 44 S5 mini, 45 Redmi Note 2), KNOWN_HOSTS (the phone's ssh known_hosts file).
 # The VM (agents: own directory and ports, headless, see zynthian-ui's docs/qemu-testing.md):
 #   cd ~/bastel/github/zynthian-ui
 #   tools/run_qemu.sh -d /mnt/ssd860/qemu/nura-builds-builder -s 32G -m 8G -c 16 -D none -A none \
@@ -31,8 +31,9 @@ here=$(cd "$(dirname "$0")/.." && pwd)
 PORT=${PORT:-2240}
 TARGET=${TARGET:-s3ve3g}
 case $TARGET in
-	s3ve3g) device=samsung-s3ve3g hostname=s3neo net=43 default_pkgs="linux-postmarketos-qcom-msm8226 device-samsung-s3ve3g" ;;
-	kminilte) device=samsung-kminilte hostname=s5mini net=44 default_pkgs="linux-samsung-kminilte device-samsung-kminilte" ;;
+	s3ve3g) device=samsung-s3ve3g hostname=s3neo net=43 default_pkgs="linux-postmarketos-qcom-msm8226 device-samsung-s3ve3g" arch=armv7 ;;
+	kminilte) device=samsung-kminilte hostname=s5mini net=44 default_pkgs="linux-samsung-kminilte device-samsung-kminilte" arch=armv7 ;;
+	hermes) device=xiaomi-hermes hostname=redmi net=45 default_pkgs="linux-postmarketos-mediatek-mt6795 linux-xiaomi-hermes device-xiaomi-hermes" arch=aarch64 ;;
 	*) echo "unknown TARGET $TARGET" >&2; exit 1 ;;
 esac
 OUT=${OUT:-$here/out/$TARGET/packages}
@@ -118,8 +119,8 @@ build)
 fetch)
 	mkdir -p "$OUT"
 	# shellcheck disable=SC2086
-	rsync -a --delete -e "ssh $vm_opts" "user@127.0.0.1:$work/packages/edge/armv7/" "$OUT/armv7/"
-	ls -l "$OUT/armv7" | grep -E 'samsung|msm8226|APKINDEX'
+	rsync -a --delete -e "ssh $vm_opts" "user@127.0.0.1:$work/packages/edge/$arch/" "$OUT/$arch/"
+	ls -l "$OUT/$arch" | grep -E 'samsung|msm8226|xiaomi|APKINDEX'
 	;;
 key)
 	tmp=$(mktemp -d)

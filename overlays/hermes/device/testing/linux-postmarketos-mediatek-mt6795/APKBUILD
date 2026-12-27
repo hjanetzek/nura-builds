@@ -1,0 +1,96 @@
+# nura-builds overlay (overlays/hermes, docs/xiaomi-hermes.md): mainline for the Xiaomi Redmi Note 2
+# (hermes, MediaTek MT6795T): kernel.org's release with the bring-up series of the kernel fork
+# (https://github.com/hjanetzek/linux, branch $_fork_branch at $_fork_commit, docs/kernel-fork.md).
+# Series mode: the patches come from the fork's release asset ($_fork_series), applied in
+# prepare(), not as files in this repository; updated by tools/kernel-fork-patches.py (the fork's
+# CI does it on a push: kernel-fork.yml). Built with clang (LLVM=1), as the tree is developed.
+# Kernel config: arch/arm64/configs/xiaomi_hermes_defconfig from the series (the bring-up's working
+# config: display, touch, audio, charger with BC1.2 and NTC, RTC, AUXADC, keypad, power-off, LEDs,
+# vibrator; the hardware drivers built in); still with the bring-up command line (CMDLINE_FORCE: earlycon=ramcon at the DTS's reserved page, loglevel=8,
+# clk_ignore_unused/pd_ignore_unused, panic on RCU stalls; LK's command line is ignored, its
+# bootopt= in the boot image header is only for LK).
+# Boot image kernel: LK loads it at 0x40080000, a current arm64 Image wants a 2 MB aligned
+# address: hermes-bootshim.sh puts a 4 KiB stub in front that moves the Image to an aligned address
+# (bootshim.S); then gzip and the DTB appended, as the downstream kernel's Image.gz-dtb
+# (/boot/vmlinuz; deviceinfo has no append_dtb).
+maintainer=""
+pkgname=linux-postmarketos-mediatek-mt6795
+pkgver=7.4
+pkgrel=1
+_fork_branch=linux-xiaomi-hermes-7.4
+_fork_commit=931cd018fbd0e0ca56d441629a608ba343a31e7c
+_fork_series="https://github.com/hjanetzek/linux/releases/download/series/linux-xiaomi-hermes-7.4/linux-xiaomi-hermes-7.4-931cd018fbd0.tar.gz"
+pkgdesc="Mainline kernel for the Xiaomi Redmi Note 2 (MediaTek MT6795), bring-up"
+arch="aarch64"
+_carch="arm64"
+_flavor="${pkgname#linux-}"
+url="https://github.com/hjanetzek/linux/tree/$_fork_branch"
+license="GPL-2.0-only"
+options="!strip !check !tracedeps pmb:cross-native"
+makedepends="
+	bison
+	clang
+	elfutils-dev
+	findutils
+	flex
+	linux-headers
+	lld
+	llvm
+	openssl-dev
+	perl
+	postmarketos-installkernel
+	python3
+	xz
+	zstd
+"
+
+_defconfig="xiaomi_hermes_defconfig"
+_dtb="mediatek/mt6795-xiaomi-hermes"
+source="
+	https://cdn.kernel.org/pub/linux/kernel/v${pkgver%%.*}.x/linux-$pkgver.tar.xz
+	linux-xiaomi-hermes-7.4-931cd018fbd0.tar.gz::$_fork_series
+	bootshim.S
+	hermes-bootshim.sh
+"
+builddir="$srcdir/linux-$pkgver"
+
+prepare() {
+	default_prepare
+	# the series from the fork's release asset (series mode: not in source= as patches)
+	local p
+	for p in "$srcdir"/patches/[0-9][0-9][0-9][0-9]-*.patch; do
+		msg "$(basename "$p")"
+		patch -p1 -N -i "$p" -d "$builddir" || return 1
+	done
+}
+
+build() {
+	unset LDFLAGS
+	make ARCH="$_carch" LLVM=1 "$_defconfig"
+	make ARCH="$_carch" LLVM=1 \
+		KBUILD_BUILD_VERSION="$((pkgrel + 1 ))-postmarketOS"
+	# the boot image's kernel: shim + Image, gzip, the DTB appended
+	sh "$srcdir"/hermes-bootshim.sh arch/arm64/boot/Image "$srcdir"/Image-shim
+	gzip -9n -c "$srcdir"/Image-shim > "$srcdir"/Image-shim.gz
+	cat "$srcdir"/Image-shim.gz arch/arm64/boot/dts/$_dtb.dtb > "$srcdir"/Image-shim.gz-dtb
+}
+
+package() {
+	install -Dm644 "$srcdir"/Image-shim.gz-dtb "$pkgdir"/boot/vmlinuz
+	make modules_install dtbs_install \
+		ARCH="$_carch" \
+		LLVM=1 \
+		INSTALL_MOD_STRIP=1 \
+		INSTALL_MOD_PATH="$pkgdir"/usr \
+		INSTALL_DTBS_PATH="$pkgdir/boot/dtbs"
+
+	install -D "$builddir"/include/config/kernel.release \
+		"$pkgdir/usr/share/kernel/$_flavor/kernel.release"
+}
+
+sha512sums="
+e6fd1cdff0375b1f35ebf37804619176f9160dddaf0f971f43ce549532bdb8eceb0f6df58cd9f6ae63f63d887b53c550220d21af5fdc33416a26becf87c9cfb1  linux-7.4.tar.xz
+7a86f488240fa9bc2b2949a731f4ec4c6850c0bee0ab7d334b41db7c98d0aed62ff3f08a7aaad8f64dd5cddf7553c1bfbdf68bc71fc23e591a6b7cb5c659c3c9  linux-xiaomi-hermes-7.4-931cd018fbd0.tar.gz
+df7b63eb1de09bde23627240e13847fd8227b2f675c3c8a032b032812b60510c5933e7e2bcec7c6b62fe2d5e88aede143403f3bce93d57d8a8270f270b4af563  bootshim.S
+05e121c76b8868f756f1e3e898db2e74796c9a9b66fda4970f99f45df9bc6231324e87661813a7509a3e3d9a9dab9a8c696f41b2919e9cab1fcae596a2d16c07  hermes-bootshim.sh
+"

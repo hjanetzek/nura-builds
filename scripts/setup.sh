@@ -119,6 +119,7 @@ cat > "$CFG" <<EOF
 [pmbootstrap]
 aports = $PMAPORTS
 device = $(echo "$DEVICES" | awk '{print $1}')
+${KERNEL:+kernel = $KERNEL}
 hostname = nura-$TARGET
 is_default_channel = False
 locale = C.UTF-8

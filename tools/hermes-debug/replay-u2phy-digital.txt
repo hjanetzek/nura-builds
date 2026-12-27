@@ -1,0 +1,5 @@
+2 11280868 02000000 # real U2PHYDTM0: release the forced pull-downs/termsel/xcvrsel/suspendm (LK's USB-off state)
+1 1128086c 00003527 # real U2PHYDTM1: forced VBUS/A valid, session end 0 (as downstream)
+1 11280820 0004001a # U2PHYACR4 (digital window) as downstream
+1 11280864 00040001 # U2PHYDCR1 as downstream
+1 11280808 00060044 # USBPHYACR2 (digital window) as downstream

@@ -1,0 +1,119 @@
+# nura-builds overlay (overlays/hermes, tools/s3ve3g-builder.sh TARGET=hermes, docs/xiaomi-hermes.md):
+# the Xiaomi Redmi Note 2 (hermes, MediaTek MT6795T), modelled on pmaports' archived device-leeco-x3
+# (the same SoC); DHCP on rndis0 (unudhcpd) as the S5 mini's. Two kernels, chosen at pmbootstrap init
+# (the S5 mini's scheme): kernel-downstream (linux-xiaomi-hermes, 3.10) and kernel-mainline
+# (linux-postmarketos-mediatek-mt6795, 7.3 from the kernel fork) with the mainline-only parts
+# (sound card UCM, power key, MicroDexed-touch session). Bring-up: no
+# boot splash (postmarketos-base-nosplash) and loglevel=8 after postmarketos-base's "quiet"
+# (kernel-cmdline.conf): the kernel's messages on the screen instead of a black one; once up, only
+# warnings on the console (sysctl kernel.printk) and Terminus 16x32 (consolefont, post-install)
+# Reference: <https://postmarketos.org/devicepkg>
+maintainer=""
+pkgname=device-xiaomi-hermes
+pkgdesc="Xiaomi Redmi Note 2"
+pkgver=1
+pkgrel=11
+url="https://postmarketos.org"
+license="MIT"
+arch="aarch64"
+options="!check !archcheck"
+# pmbootstrap adds the user to these (audio: the mainline sound card)
+_pmb_groups="audio"
+depends="
+	postmarketos-base
+	postmarketos-base-downstream-disable-udev-v4l
+	postmarketos-base-nosplash
+	font-terminus
+	mkbootimg
+	unudhcpd-openrc
+"
+makedepends="devicepkg-dev"
+subpackages="
+	$pkgname-kernel-downstream:kernel_downstream
+	$pkgname-kernel-mainline:kernel_mainline
+"
+install="$pkgname.post-install $pkgname-kernel-mainline.post-install"
+source="
+	deviceinfo
+	kernel-cmdline.conf
+	unudhcpd.rndis0.confd
+	unudhcpd.conf
+	unudhcpd.usb0.confd
+	hermes-printk.conf
+	ucm-mt6795-mt6331.conf
+	ucm-mt6795-mt6331-HiFi.conf
+	hermes-powerkey.sh
+	hermes-powerkey.initd
+	hermes-powerkey-logind.conf
+	hermes-mdt.sh
+	hermes-mdt.initd
+	hermes-mdt.confd
+	hermes-mdt-keys.py
+	"
+
+build() {
+	devicepkg_build $startdir $pkgname
+}
+
+package() {
+	devicepkg_package $startdir $pkgname
+	install -Dm644 "$srcdir"/unudhcpd.rndis0.confd "$pkgdir"/etc/conf.d/unudhcpd.rndis0
+	mkdir -p "$pkgdir"/etc/init.d
+	ln -s unudhcpd "$pkgdir"/etc/init.d/unudhcpd.rndis0
+	# the USB network's own addresses (172.16.45.1/.2), initramfs and after
+	install -Dm644 "$srcdir"/unudhcpd.conf "$pkgdir"/etc/unudhcpd.conf
+	install -Dm644 "$srcdir"/unudhcpd.usb0.confd "$pkgdir"/etc/conf.d/unudhcpd.usb0
+	install -Dm644 "$srcdir"/hermes-printk.conf "$pkgdir"/etc/sysctl.d/50-xiaomi-hermes-printk.conf
+}
+
+kernel_downstream() {
+	pkgdesc="Downstream kernel (3.10, ibilux' LineageOS tree)"
+	# the other kernel out: both install /boot/vmlinuz and a kernel.release (mkinitfs takes one)
+	depends="linux-xiaomi-hermes !linux-postmarketos-mediatek-mt6795"
+	devicepkg_subpackage_kernel $startdir $pkgname $subpkgname
+}
+
+kernel_mainline() {
+	pkgdesc="Mainline kernel (7.3, bring-up: eMMC, SMP, cpufreq, thermal, USB, display, touch, audio, charger, RTC, keys)"
+	depends="linux-postmarketos-mediatek-mt6795 !linux-xiaomi-hermes alsa-ucm-conf alsa-utils pipewire-jack"
+	devicepkg_subpackage_kernel $startdir $pkgname $subpkgname
+	# ALSA UCM for the mainline kernel's sound card (MT6795 AFE + MT6331 codec)
+	install -Dm644 "$srcdir"/ucm-mt6795-mt6331.conf \
+		"$subpkgdir"/usr/share/alsa/ucm2/conf.d/mt6795-mt6331/mt6795-mt6331.conf
+	install -Dm644 "$srcdir"/ucm-mt6795-mt6331-HiFi.conf \
+		"$subpkgdir"/usr/share/alsa/ucm2/MediaTek/mt6795-mt6331/HiFi.conf
+	# mainline: the power key switches the screen (5 min timeout; held: reboot, power off), in the
+	# default runlevel (post-install; it doesn't start under the downstream kernel); logind
+	# ignores the key
+	install -Dm755 "$srcdir"/hermes-powerkey.sh "$subpkgdir"/usr/bin/hermes-powerkey
+	install -Dm755 "$srcdir"/hermes-powerkey.initd "$subpkgdir"/etc/init.d/hermes-powerkey
+	install -Dm644 "$srcdir"/hermes-powerkey-logind.conf \
+		"$subpkgdir"/etc/elogind/logind.conf.d/50-hermes-powerkey.conf
+	install -Dm644 "$srcdir"/hermes-powerkey-logind.conf \
+		"$subpkgdir"/etc/systemd/logind.conf.d/50-hermes-powerkey.conf
+	# mainline: MicroDexed-touch as the phone's session (hermes-mdt, OpenRC, not enabled by
+	# default: "rc-update add hermes-mdt default"; microdexed-touch isn't a dependency), with the
+	# keys relayed to its control port (hermes-mdt-keys, python3)
+	install -Dm755 "$srcdir"/hermes-mdt.sh "$subpkgdir"/usr/bin/hermes-mdt
+	install -Dm755 "$srcdir"/hermes-mdt-keys.py "$subpkgdir"/usr/bin/hermes-mdt-keys
+	install -Dm755 "$srcdir"/hermes-mdt.initd "$subpkgdir"/etc/init.d/hermes-mdt
+	install -Dm644 "$srcdir"/hermes-mdt.confd "$subpkgdir"/etc/conf.d/hermes-mdt
+}
+
+sha512sums="
+ebf19dc370c09896694dc2453ba2c6a9b1f1615cc7d91d52d04ef5611d864ce7bef27693906bfec0a5f51dae637d838c4d940b45dc51473da3cc1372f2593f80  deviceinfo
+1574898a6ec16f0c738fa61c4523c78fed68c27b19d00b5a703f677acc38eafcf1dcb40f9158627a2f35e26681ca1a18ea45d0c23bae7bc72075af33c629c4e1  kernel-cmdline.conf
+c83405071a0db094a55557f9274e98429e51215078af3bc76e9f1be3d0214157995daa7f80ddac0def4851ebd2c371725ec8bb072bf3fbd1d7521f62ec90371d  unudhcpd.rndis0.confd
+7be59c787174166a599e6f8b06da0891a2a13755178e52d4376cb12dd6e41a17c18bd7a11fdb917ded28823c4296185da065956b21f4fb405980d8624e1798b7  unudhcpd.conf
+be6f3cbdf384476f88a203515e94f8081d881e2e4965788a59bdbad90b620e9e480cef22f524d9b8271e7d7630f23c4bd902e879c73a763941f0a06de61eb2e6  unudhcpd.usb0.confd
+725e62a1a9a9cf4991b62dd770e4c1ec8fa29ec05cf09482f2b50b46edc2a8003df6d1ea6b23be0fcfae8802d1f8c71f08d0cdc4a9a5925846c9e51afd6ae4ab  hermes-printk.conf
+34f320a8094f36752c345e85b552de3ed9a42464a34f21b213be76c2db03469e0bc286a5595ccdde5a9a9fbaf65a58245b728a858df7254005655d344c86e87d  ucm-mt6795-mt6331.conf
+d038dbff47da5eb847ee95f0ed959f3ccfb73b7cf3b9858a12dd0fbf7739b528edf2da0957e0d48ffa17a7ec547d4bb11fa3f42a14dd29da348b28821c99de20  ucm-mt6795-mt6331-HiFi.conf
+72ce4bfbee7c6e196d30c013f764a6317930603834fbf8fdd5d839e4b3b2114151f1298e50735fe3fd450aacb1e473ae523ca8ecee813e021da6f9439aa0a02a  hermes-powerkey.sh
+07ced7ff3828e58db85bba4468caa60198b92dcf80babbff9bee1f22b1240756ad0276382760b301191d2d2ef33739fc8e653f306abdb4f34ac322134c3b9a50  hermes-powerkey.initd
+93f05f0874842e837525cfac50c10236df275e264f119ca0ba428810e548bf61144afe543635ed63780854ee7a1a978c2d15e270a8f850406f72ddb4e7741d6d  hermes-powerkey-logind.conf
+560f6a5f51beb806d9df21d4c4a266c2003e68f3a22bac377af05459317f1faeec1c48fe7756146f9bd85f3abc5d56ca3b5c31b3514a5968bd24a2ac9b992edd  hermes-mdt.sh
+9eeb758773016ed8c9d862e60c7677c6b78959d12ad59d01f4fb2bb68284d2ca5e9e5fab6d30a92f536e7175b7bf2a19dfa60f6eef1f99a4c71cf4e47abe051e  hermes-mdt.initd
+27e6c3629f0471e336a4e82f43f10341c6b26f741fa8b66b43e536a9a57df119e71dc250ab5344662dfef67f7cd0e570553a13ea276a2dd476a060be0f8946c7  hermes-mdt.confd
+5d5a9e4c431ef7e41fa5f75e61d551635737cd809ea8d9b40941c74fe48a39eeba25e44ed336a971e3739fed218d6c0d6f66a4658d92b00d14bfccbe7cc50124  hermes-mdt-keys.py
+"

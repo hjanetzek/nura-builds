@@ -1,0 +1,21 @@
+# Xiaomi Redmi Note 2 (targets/hermes.sh, docs/xiaomi-hermes.md): the mainline kernel (kernel.org +
+# the kernel fork's linux-xiaomi-hermes-<version> series) and the device package from
+# overlays/hermes, on top of the published aarch64 repository; the .apk files as the artifact
+# new-hermes-aarch64. Runs on pushes to hermes* branches and by hand; nothing is published, images
+# are built locally.
+name: xiaomi-hermes
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ["hermes*"]
+
+concurrency:
+  group: xiaomi-hermes-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    uses: ./.github/workflows/build-target.yml
+    with: { target: hermes, arch: aarch64 }
+    secrets: inherit

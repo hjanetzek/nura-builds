@@ -1,0 +1,5 @@
+# nura-builds: DHCP on the USB network after the initramfs (the mainline kernel's usb0, NCM), with
+# the addresses of /etc/unudhcpd.conf (172.16.45.1 the phone, 172.16.45.2 the PC: the Redmi Note 2's
+# own /24)
+UNUDHCPD_SERVER=172.16.45.1
+UNUDHCPD_CLIENT=172.16.45.2

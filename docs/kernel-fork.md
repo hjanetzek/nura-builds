@@ -16,8 +16,8 @@ Note 2 (hermes) was the first on this scheme, then the S5 mini (exynos3470) and 
 | Recipe tool, push helper | `tools/kernel-fork-patches.py`, `tools/kernel-fork-push.sh` (nura-builds) |
 | The fork's CI strand | branch `nura-ci` (local repo `~/bastel/github/linux-nura-ci`): `kernel.yml`, `nura-ci/devices/*.conf` |
 | Recipe updates from the fork | `.github/workflows/kernel-fork.yml` (nura-builds main, repository_dispatch) |
-| Recipes | `overlays/<device>/device/testing/linux-postmarketos-<soc>` on the device's overlay branch |
-| CI | the overlay branch's workflow (hermes: `.github/workflows/xiaomi-hermes.yml`, on `hermes*` pushes) |
+| Recipes | `overlays/<device>/device/testing/linux-postmarketos-<soc>` (main) |
+| CI | the device's workflow (hermes: `.github/workflows/xiaomi-hermes.yml`), started by kernel-fork.yml on main or by pushes to its branch (`hermes*`) |
 
 The store is a **full clone**. Never re-add `--filter=blob:none` / `promisor` to its remotes: a
 blobless store fetches missing blobs one batch at a time while pushing (a push took over an hour;
@@ -156,7 +156,7 @@ new options matter, `make savedefconfig` on the new tree and commit it on the br
 
 | Device | Fork branch (PR) | Local branch, worktree | Recipe | Overlay branch, CI |
 |---|---|---|---|---|
-| Xiaomi Redmi Note 2 (hermes) | `linux-xiaomi-hermes-7.3.6` ([#1](https://github.com/hjanetzek/linux/pull/1)) | `mt6795-hermes-smp`, `linux-mt6795` | `linux-postmarketos-mediatek-mt6795` | `hermes`, `xiaomi-hermes.yml` |
+| Xiaomi Redmi Note 2 (hermes) | `linux-xiaomi-hermes-7.4` ([#7](https://github.com/hjanetzek/linux/pull/7); 7.3.6: [#1](https://github.com/hjanetzek/linux/pull/1)) | `mt6795-hermes-7.4`, `linux-mt6795` | `linux-postmarketos-mediatek-mt6795` (series mode) | `main`, `xiaomi-hermes.yml` |
 | Galaxy S III Neo (s3ve3g) | `linux-samsung-s3ve3g-7.3.6` ([#3](https://github.com/hjanetzek/linux/pull/3)) | `s3ve3g-7.3.6`, `linux-s3ve3g` | `linux-postmarketos-qcom-msm8226` | `main`, `galaxy-s3-neo.yml` (started by kernel-fork.yml) |
 | Galaxy S5 mini (kminilte) | `linux-samsung-kminilte-7.3.6` ([#2](https://github.com/hjanetzek/linux/pull/2)) | `exynos3470`, `linux-exynos3470` | `linux-postmarketos-exynos3470` | `main`, `samsung-kminilte.yml` (started by kernel-fork.yml) |
 | ODROID N2/N2+ (RT) | `linux-hardkernel-odroid-n2-7.2.14` ([#4](https://github.com/hjanetzek/linux/pull/4)) | `odroid-n2-7.2.14`, `linux-odroid-n2` | `aports/kernel/linux-postmarketos-amlogic-rt` | `main`, `sets.yml` (set kernels, published to aarch64) |

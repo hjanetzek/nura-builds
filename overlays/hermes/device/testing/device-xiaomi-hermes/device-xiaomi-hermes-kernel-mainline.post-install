@@ -1,0 +1,5 @@
+#!/bin/sh
+# mainline kernel: the power key switches the screen (5 min timeout; held: reboot, power off), in
+# the default runlevel
+rc-update -q add hermes-powerkey default 2>/dev/null || true
+exit 0
