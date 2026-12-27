@@ -7,7 +7,7 @@ maintainer="Achill Gilgenast <achill@achill.org>"
 # recipe (and sets/pillow.sh) once Alpine's py3-pillow has libraqm-dev.
 pkgname=py3-pillow
 pkgver=13.0.0
-pkgrel=1
+pkgrel=2
 pkgdesc="Python Imaging Library"
 url="https://python-pillow.org/"
 arch="all"
