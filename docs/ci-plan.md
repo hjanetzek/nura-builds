@@ -286,7 +286,7 @@ concurrency group, so one channel's failure or queue doesn't touch the other's:
   starts `zynthian.yml` itself for each listed channel and `NURA_AUTO_ARCHES` architecture whose
   release hasn't published the commit yet (its `manifest.json`), with `reason=ease-mpe-release-<sha12>`
   (title `zynthian <arch> <zynthian-ui SHA>[ <channel>] (ease-mpe-release-<sha12>)`, own
-  concurrency group, `src-skip` off), watches them and checks every one of those releases (the
+  concurrency group; `src-skip` stays on, unlike `ease-release.yml`'s reasons), watches them and checks every one of those releases (the
   manifest's ease-mpe from the commit, its `.apk` there). A commit published everywhere (or
   older than the published one, or only documentation since): green, nothing built. `pkgver`
   follows `native/meson.build` (committed to main when it changes; then every pair is built).

@@ -23,9 +23,9 @@
 #    at a fixed commit (release-manifest.py resolve: ease-mpe at the commit, the others at their
 #    branches' heads now) and reason=ease-mpe-release-<sha12>: its own title and concurrency group
 #    (pushes, the weekly runs and zynthian-release's runs don't cancel it), no channel fan-out
-#    (this workflow starts each channel's run); started, found by title and waited for. (reason
-#    also turns src-skip off: uniwidgets and zynthian-ui-tomita are rebuilt from their published
-#    commits, as with zynthian-ui itself in every zynthian run)
+#    (this workflow starts each channel's run); started, found by title and waited for. src-skip
+#    stays on for these reasons (zynthian.yml): uniwidgets and zynthian-ui-tomita aren't rebuilt
+#    when published from the same commit; zynthian-ui and the others are, as in every zynthian run
 # 4. each of those releases checked: manifest.json's ease-mpe from the commit (or a newer one),
 #    its version among the release's assets (a green run isn't a published package)
 name: ease-mpe-release

@@ -128,8 +128,11 @@ jobs:
       # checks that zynthian-ui got published; ease-release.yml fails without the images); the
       # publish job warns instead
       images-optional: ${{ needs.arch.outputs.arch == 'x86_64' }}
-      # ease-release (reason): every checkout built at the release's commits (its sources.txt check)
-      src-skip: ${{ !inputs.reason && !inputs.rebuild-checkouts }}
+      # ease-release (reason): every checkout built at the release's commits (its sources.txt check);
+      # not ease-mpe-release.yml's runs (reason ease-mpe-release-<sha12>, for their own title and
+      # concurrency group): their other checkouts stay as published when unchanged (a rebuild of
+      # uniwidgets failed on edge's Python 3.15 transition, 2026-12-27)
+      src-skip: ${{ (!inputs.reason || startsWith(inputs.reason, 'ease-mpe-release-')) && !inputs.rebuild-checkouts }}
       channel: ${{ inputs.channel || 'edge' }}
     secrets:
       NURA_ABUILD_KEY: ${{ secrets.NURA_ABUILD_KEY }}
