@@ -7,7 +7,7 @@
 # Add a plugin here when a test performance needs it.
 pkgname=zynthian-test-plugins
 pkgver=1
-pkgrel=3
+pkgrel=4
 pkgdesc="Plugins for zynthian's test and demo performances (test VMs)"
 url="https://github.com/hjanetzek/nura-builds"
 # all (not noarch): clapjack exists only on aarch64 and x86_64 (its CLAP bindings are 64-bit)
@@ -20,8 +20,10 @@ depends="
 # scenarios 090/091 (CLAP note ends) need a CLAP host; Surge XT as CLAP has no Alpine package
 # (Arch's zynthian-test-plugins has surge-xt-clap): those scenarios report "didn't run" here
 # scenarios 120 (norns grid/record) and 121 (amenbreak/record): norns' server build (norns-run; not
-# norns-desktop), packaged for aarch64 and x86_64 like clapjack
-case "$CARCH" in aarch64 | x86_64) depends="$depends clapjack norns" ;; esac
+# norns-desktop), packaged for aarch64 and x86_64 like clapjack; scenarios 120-122 (fm1player's norns
+# scenarios): norns-test-scripts (zyntest_grid, amenbreak with its audio and data, molly_the_poly,
+# which the runner links/copies into dust; noarch, but only of use with norns)
+case "$CARCH" in aarch64 | x86_64) depends="$depends clapjack norns norns-test-scripts" ;; esac
 install="$pkgname.post-install"
 options="!check"
 
