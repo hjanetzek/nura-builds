@@ -1,0 +1,80 @@
+# Volker Böhm's mi-UGens: Mutable Instruments' eurorack modules (Émilie Gillet's code) as
+# SuperCollider UGens (MiBraids, MiClouds, MiElements, MiGrids, MiMu, MiOmi, MiPlaits, MiRings,
+# MiRipples, MiTides, MiVerb, MiWarps), for norns' community scripts. At the newest tag (v0.0.9,
+# upstream main on 2026-12-28), in /usr/share/SuperCollider/Extensions/mi-UGens (upstream's
+# CMakeLists appends mi-UGens to the prefix): <UGen>.so, Classes, HelpSource. scsynth only:
+# upstream's build has no supernova plugins.
+# Licences: the ports (projects/, sc/) GPL-3.0-or-later (gpl-3.0.md), eurorack/ (Mutable
+# Instruments' code, vendored in the repository, not a submodule) MIT (eurorack/LICENSE.txt),
+# libsamplerate (MiBraids, linked statically) BSD-2-Clause.
+# The plugins build against SuperCollider's sources (SC_PATH: the plugin interface headers): the
+# release tarball of the version Alpine's supercollider has (_scver, checked in prepare() as in
+# supercollider-portedplugins: raise _scver and pkgrel when supercollider moves). The one git
+# submodule, projects/MiBraids/libsamplerate, is an extra source at the gitlink of the tag
+# (_libsamplerate). aarch64 and x86_64: as supercollider on Alpine (no armv7).
+pkgname=mi-ugens
+pkgver=0.0.9
+pkgrel=0
+_scver=3.14.1
+_libsamplerate=2ccde9568cca73c7b32c97fefca2e418c16ae5e3
+pkgdesc="Mutable Instruments eurorack modules ported to SuperCollider (MiRings, MiClouds, MiPlaits, ...)"
+url="https://github.com/v7b1/mi-UGens"
+arch="aarch64 x86_64"
+license="GPL-3.0-or-later AND MIT AND BSD-2-Clause"
+depends="supercollider"
+# supercollider: prepare()'s version check (scsynth -v)
+makedepends="cmake samurai supercollider"
+subpackages="$pkgname-doc"
+source="mi-UGens-$pkgver.tar.gz::https://github.com/v7b1/mi-UGens/archive/refs/tags/v$pkgver.tar.gz
+	libsamplerate-$_libsamplerate.tar.gz::https://github.com/libsndfile/libsamplerate/archive/$_libsamplerate.tar.gz
+	https://github.com/supercollider/supercollider/releases/download/Version-$_scver/SuperCollider-$_scver-Source.tar.bz2
+	"
+builddir="$srcdir/mi-UGens-$pkgver"
+options="!check" # no tests
+
+prepare() {
+	rmdir projects/MiBraids/libsamplerate
+	mv "$srcdir"/libsamplerate-$_libsamplerate projects/MiBraids/libsamplerate
+	default_prepare
+	local have
+	have=$(scsynth -v 2>/dev/null | awk '$1 == "scsynth" { print $2; exit }')
+	if [ "$have" != "$_scver" ]; then
+		error "supercollider '$have' is installed, the recipe builds against $_scver: raise _scver"
+		return 1
+	fi
+	grep -q "SC_VERSION_MAJOR ${_scver%%.*}" "$srcdir"/SuperCollider-$_scver-Source/SCVersion.txt
+}
+
+build() {
+	# MiBraids links libsamplerate.a by its path (no target dependency): build it first, as
+	# upstream's CI does. The MODULE plugins link it: PIC
+	cmake -B build -G Ninja \
+		-DCMAKE_BUILD_TYPE=Release \
+		-DCMAKE_INSTALL_PREFIX=/usr/share/SuperCollider/Extensions \
+		-DCMAKE_POSITION_INDEPENDENT_CODE=ON \
+		-DSC_PATH="$srcdir/SuperCollider-$_scver-Source" \
+		-DLIBSAMPLERATE_EXAMPLES=OFF \
+		-DBUILD_TESTING=OFF
+	cmake --build build --target samplerate
+	cmake --build build
+}
+
+package() {
+	DESTDIR="$pkgdir" cmake --install build
+	local d="$pkgdir"/usr/share/SuperCollider/Extensions/mi-UGens
+	# the layout scripts expect, and scsynth's entry points
+	test -f "$d"/MiRings.so
+	test -f "$d"/Classes/MiRings.sc
+	nm -D --defined-only "$d"/MiRings.so | grep -qw load
+	nm -D --defined-only "$d"/MiRings.so | grep -qw api_version
+	install -Dm644 README.md -t "$pkgdir"/usr/share/doc/$pkgname/
+	install -Dm644 eurorack/LICENSE.txt "$pkgdir"/usr/share/licenses/$pkgname/eurorack-LICENSE.txt
+	install -Dm644 projects/MiBraids/libsamplerate/COPYING \
+		"$pkgdir"/usr/share/licenses/$pkgname/libsamplerate-COPYING
+}
+
+sha512sums="
+4d68d3d77e3ab7bc469ee38b6d6df5b3e4ed9abf10e25943f5d6cf9fb0411cde296708a5bd3f6bbebfca3bca7245a1bbbbbc7def9fca28f8a3eb9ec914df5627  mi-UGens-0.0.9.tar.gz
+3b427efa04f68e221623dc9650eb8de5b7bced7966503e654a1b11e1499fdbbc0f969d6f6cd09cbce0f91f04aaea0c1bb36408f5949c2419d569548268179dc1  libsamplerate-2ccde9568cca73c7b32c97fefca2e418c16ae5e3.tar.gz
+de3c303feaeb8555859c3bef603214df98b920808b72d0790372147e127d69a721462b358e78fcd006eefcfe08a4818bc144161fff7253a6772cef55b1f0d9ac  SuperCollider-3.14.1-Source.tar.bz2
+"
