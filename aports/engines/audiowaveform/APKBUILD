@@ -1,0 +1,59 @@
+# BBC's audiowaveform (waveform data and PNG images from audio files), for norns' community
+# scripts (amenbreak's lib/sample.lua runs it for its waveform views). As arch-builds'
+# audiowaveform (pkgs/engines), with the unit tests: upstream builds them against a googletest
+# source tree (googletest/ in the sources; 1.12.1 as the README says, the last release that
+# builds as C++11, which CMakeLists.txt sets; Alpine's gtest-dev is 1.18, C++17). The sources
+# from codeberg, as on Arch: upstream moved there from github.com/bbc/audiowaveform.
+pkgname=audiowaveform
+pkgver=1.11.1
+pkgrel=0
+_gtest=1.12.1
+pkgdesc="Generate waveform data and render waveform images from audio files"
+url="https://codeberg.org/chrisn/audiowaveform"
+arch="aarch64 x86_64"
+license="GPL-3.0-only"
+makedepends="
+	boost-dev
+	cmake
+	gd-dev
+	libid3tag-dev
+	libmad-dev
+	libsndfile-dev
+	samurai
+	"
+subpackages="$pkgname-doc"
+source="$pkgname-$pkgver.tar.gz::https://codeberg.org/chrisn/audiowaveform/archive/$pkgver.tar.gz
+	googletest-$_gtest.tar.gz::https://github.com/google/googletest/archive/refs/tags/release-$_gtest.tar.gz
+	"
+builddir="$srcdir/$pkgname"
+
+prepare() {
+	default_prepare
+	ln -sfn ../googletest-release-$_gtest googletest
+}
+
+build() {
+	# CMakeLists.txt sets its own CMAKE_CXX_FLAGS (-std=c++11 and warnings) over the cache
+	cmake -B build -G Ninja \
+		-DENABLE_TESTS=1 \
+		-DCMAKE_BUILD_TYPE=Release \
+		-DCMAKE_INSTALL_PREFIX=/usr
+	cmake --build build
+}
+
+check() {
+	# the tests read test/data relative to the build directory (upstream: make test in build/)
+	cd build
+	./audiowaveform_tests
+	./audiowaveform --version
+}
+
+package() {
+	DESTDIR="$pkgdir" cmake --install build
+	install -Dm644 README.md -t "$pkgdir"/usr/share/doc/$pkgname/
+}
+
+sha512sums="
+a609d66ca63790fe714bdc66d0a585637cd4988cfd41d1c7f5dc0084abf763f9fa9b2e30c687ae63d30841220d08541929e7af904eefe81ff9d975d9f3954fbd  audiowaveform-1.11.1.tar.gz
+a9104dc6c53747e36e7dd7bb93dfce51a558bd31b487a9ef08def095518e1296da140e0db263e0644d9055dbd903c0cb69380cb2322941dbfb04780ef247df9c  googletest-1.12.1.tar.gz
+"
