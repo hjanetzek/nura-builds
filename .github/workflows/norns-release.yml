@@ -7,8 +7,13 @@
 # - scripts/recipe-move.py --commit moves aports/engines/norns to the commit (_commit, pkgver, the
 #   git submodules' archives from the gitlinks, libmonome from linux/README.md, the checksums),
 #   committed to main by this workflow
-# - the normal build: sets.yml (set plugins) for norns on aarch64 and x86_64, started and waited for
-# - then each release is checked for the new version (a set run is green with failed packages)
+# - scripts/norns-community-recipes.py --if-moved: when the commit's linux/community/bundles.json
+#   (the last commit that changed it) isn't the one norns-community-scripts/-mods are at (and is
+#   newer), the two recipes are written from it (version <update/version.txt>_p<that commit's
+#   time>), committed to main with the norns recipe; a manifest that doesn't change: nothing
+# - the normal build: sets.yml (set plugins) for what moved (norns, the two bundles) on aarch64
+#   and x86_64, started and waited for
+# - then each release is checked for the new versions (a set run is green with failed packages)
 #
 #   POST /repos/hjanetzek/nura-builds/dispatches {"event_type": "norns-release", "client_payload": {"ref": "<SHA>"}}
 #   gh workflow run norns-release.yml -f ref=SHA
@@ -55,19 +60,35 @@ jobs:
           status=$(gh api "repos/$SRC/compare/$have...$sha" --jq .status)
           echo "sha=$sha" >> "$GITHUB_OUTPUT"
           echo "$SRC $sha: $status of the recipe's $have"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          packages=
           if [ "$status" != ahead ] && [ "$status" != diverged ]; then
             echo "norns ${sha:0:12}: the recipe is at or past it (${have:0:12}, $status): nothing to build" | tee -a "$GITHUB_STEP_SUMMARY"
+          else
+            python3 scripts/recipe-move.py --commit --via "norns-release ($RUN_URL)" \
+              "norns=$SRC@$sha" | tee moved.txt
+            [ -s moved.txt ] || { echo "recipe-move.py moved nothing"; exit 1; }
+            version=$(bash -c '. "$1" >/dev/null 2>&1; echo "$pkgver-r$pkgrel"' - "$RECIPE")
+            echo "version=$version" >> "$GITHUB_OUTPUT"
+            echo "norns $version (${sha:0:12})" >> "$GITHUB_STEP_SUMMARY"
+            packages=norns
+          fi
+          # the community bundles: rewritten (and committed) when the manifest moved
+          python3 scripts/norns-community-recipes.py --ref "$sha" --if-moved --commit \
+            --via "norns-release ($RUN_URL)" --cache "$RUNNER_TEMP/norns-community" | tee bundles.txt
+          bundles=
+          while read -r p _ v; do  # "<pkgname> <old version> <pkgver>-<pkgrel>"
+            packages="$packages $p"
+            bundles="$bundles $p-${v%-*}-r${v##*-}"
+            echo "$p ${v%-*}-r${v##*-}" >> "$GITHUB_STEP_SUMMARY"
+          done < bundles.txt
+          echo "bundles=${bundles# }" >> "$GITHUB_OUTPUT"
+          if [ -z "$packages" ]; then
             echo "newer=0" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          python3 scripts/recipe-move.py --commit --via "norns-release ($RUN_URL)" \
-            "norns=$SRC@$sha" | tee moved.txt
-          [ -s moved.txt ] || { echo "recipe-move.py moved nothing"; exit 1; }
-          version=$(bash -c '. "$1" >/dev/null 2>&1; echo "$pkgver-r$pkgrel"' - "$RECIPE")
-          { echo "newer=1"; echo "version=$version"; } >> "$GITHUB_OUTPUT"
-          echo "norns $version (${sha:0:12})" >> "$GITHUB_STEP_SUMMARY"
+          { echo "newer=1"; echo "packages=${packages# }"; } >> "$GITHUB_OUTPUT"
           # main may have moved meanwhile: rebase and retry
           for i in 1 2 3 4 5; do
             git pull --rebase -q origin main && git push -q origin HEAD:main && break
@@ -84,22 +105,30 @@ jobs:
         if: steps.recipe.outputs.newer == '1'
         env:
           COMMIT: ${{ steps.recipe.outputs.commit }}
+          PACKAGES: ${{ steps.recipe.outputs.packages }}
         run: |
           scripts/dispatch-run.sh --marker reason --label "sets run" sets.yml main "$COMMIT" \
-            -f sets=plugins -f arch="$ARCHES" -f packages=norns -f force=true
+            -f sets=plugins -f arch="$ARCHES" -f packages="$PACKAGES" -f force=true
 
       - name: Check the releases
         if: steps.recipe.outputs.newer == '1'
         env:
           VERSION: ${{ steps.recipe.outputs.version }}
+          BUNDLES: ${{ steps.recipe.outputs.bundles }}
         run: |
           ok=1
+          want=()
+          [ -z "$VERSION" ] || want+=("norns-$VERSION")
+          read -ra bundles <<< "$BUNDLES"
+          want+=("${bundles[@]}")
           for a in $ARCHES; do
             assets=$(gh release view "$a" --json assets --jq '.assets[].name')
-            if grep -qxF "norns-$VERSION.apk" <<< "$assets"; then
-              echo "$a: norns-$VERSION published" | tee -a "$GITHUB_STEP_SUMMARY"
-            else
-              echo "$a: norns-$VERSION MISSING" | tee -a "$GITHUB_STEP_SUMMARY"; ok=0
-            fi
+            for p in "${want[@]}"; do
+              if grep -qxF "$p.apk" <<< "$assets"; then
+                echo "$a: $p published" | tee -a "$GITHUB_STEP_SUMMARY"
+              else
+                echo "$a: $p MISSING" | tee -a "$GITHUB_STEP_SUMMARY"; ok=0
+              fi
+            done
           done
           [ $ok = 1 ]
