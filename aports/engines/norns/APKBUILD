@@ -22,7 +22,7 @@
 # clang: the sources use designated initializers g++ rejects. aarch64 and x86_64 (no armv7 yet).
 pkgname=norns
 pkgver=260819_p20261229020330
-pkgrel=0
+pkgrel=1
 _commit=a8bb90d587ae27a68a02b351a542d8b3a6c6762e
 _crone_softcut=ce870c55fae1b58fd357ca639bbfe0754c0760e4
 _third_party_link=adbbb529831c22edecba20e983343b3b23a73f60
@@ -39,9 +39,10 @@ license="GPL-3.0-only"
 # bash: norns-run; coreutils: its stdbuf; python3: norns-run and the norns_host module (site-packages:
 # a python3~X dependency, rebuilt with every Python bump). What community scripts need at runtime
 # (amenbreak and others): supercollider-portedplugins (AnalogTape, ...), mi-ugens (MiRings,
-# MiClouds, ...), audiowaveform (waveform images); our recipes in aports/engines. Not lua5.3-cjson:
-# matron's require("cjson") is its built-in copy
-depends="supercollider sc3-plugins supercollider-portedplugins mi-ugens audiowaveform python3 bash coreutils"
+# MiClouds, ...), supercollider-ptr-plugins (FormantTriPTR, PulsePTR, TrianglePTR: schicksalslied,
+# faeng, bitters, ...), audiowaveform (waveform images); our recipes in aports/engines. Not
+# lua5.3-cjson: matron's require("cjson") is its built-in copy
+depends="supercollider sc3-plugins supercollider-portedplugins mi-ugens supercollider-ptr-plugins audiowaveform python3 bash coreutils"
 # Split (norns-ease 1a294159): norns-desktop = lib/norns/norns, the desktop build with its window,
 # SETUP and HARD, the only program linking SDL, curl and avahi; norns keeps norns-run, the headless
 # lib/norns/norns-engine (norns-run --server / --instance N, zynthian's norns engine), ws-wrapper
