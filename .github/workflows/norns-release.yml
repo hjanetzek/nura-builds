@@ -15,16 +15,22 @@
 #   and x86_64, started and waited for
 # - then each release is checked for the new versions (a set run is green with failed packages)
 #
+# only=bundles (client_payload "only", or the input; norns-ease's CI sends it for a push that
+# changes only linux/community/): norns' own recipe isn't moved or built, only the bundles are
+# (title "norns-release <SHA> bundles")
+#
 #   POST /repos/hjanetzek/nura-builds/dispatches {"event_type": "norns-release", "client_payload": {"ref": "<SHA>"}}
-#   gh workflow run norns-release.yml -f ref=SHA
+#   POST ... {"event_type": "norns-release", "client_payload": {"ref": "<SHA>", "only": "bundles"}}
+#   gh workflow run norns-release.yml -f ref=SHA [-f only=bundles]
 name: norns-release
 # the ref in the run's title: norns-ease's CI finds (and watches) its run by the commit SHA
-run-name: norns-release ${{ inputs.ref || github.event.client_payload.ref || 'main' }}
+run-name: norns-release ${{ inputs.ref || github.event.client_payload.ref || 'main' }}${{ (inputs.only || github.event.client_payload.only) && format(' {0}', inputs.only || github.event.client_payload.only) || '' }}
 
 on:
   workflow_dispatch:
     inputs:
       ref: { description: "norns-ease ref (commit, or main)", default: main }
+      only: { description: "empty: norns and the bundles; bundles: only the community bundles", default: "" }
   repository_dispatch:
     types: [norns-release]
 
@@ -41,6 +47,7 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
       REF: ${{ inputs.ref || github.event.client_payload.ref || 'main' }}
+      ONLY: ${{ inputs.only || github.event.client_payload.only || '' }}
       SRC: hjanetzek/norns-ease
       RECIPE: aports/engines/norns/APKBUILD
       ARCHES: aarch64 x86_64
@@ -63,7 +70,14 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           packages=
-          if [ "$status" != ahead ] && [ "$status" != diverged ]; then
+          case $ONLY in
+            '') ;;
+            bundles) echo "only=bundles: norns' own recipe stays as it is" | tee -a "$GITHUB_STEP_SUMMARY" ;;
+            *) echo "only=$ONLY: unknown (empty or bundles)"; exit 1 ;;
+          esac
+          if [ "$ONLY" = bundles ]; then
+            :
+          elif [ "$status" != ahead ] && [ "$status" != diverged ]; then
             echo "norns ${sha:0:12}: the recipe is at or past it (${have:0:12}, $status): nothing to build" | tee -a "$GITHUB_STEP_SUMMARY"
           else
             python3 scripts/recipe-move.py --commit --via "norns-release ($RUN_URL)" \
