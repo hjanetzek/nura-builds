@@ -1,0 +1,26 @@
+# zynthian on a box master's framebuffer panel at boot (the Raspberry Pi 4 with the zynthian V4 kit:
+# the ZynScreen through fbtft, /dev/fb0; no DRM, so not zynthian-kiosk's greetd/cage): the Qt UI on
+# linuxfb as jeff, a JACK client of the box master's jackd (nura-jackd), encoders through zyncoder-hw
+# (zynthian-hw, zynthian-kit V4). docs/odroid-n2-netjack2.md. Enable: systemctl enable --now
+# nura-zynthian-fb (no session/greeter involved; the user's groups come from /etc/group).
+[Unit]
+Description=zynthian on the box master's framebuffer panel (nura box)
+After=nura-jackd.service systemd-user-sessions.service
+Wants=nura-jackd.service
+
+[Service]
+User=jeff
+Group=jeff
+LimitRTPRIO=95
+LimitMEMLOCK=infinity
+Environment=HOME=/home/jeff QT_QPA_PLATFORM=linuxfb:fb=/dev/fb0 JACK_NO_START_SERVER=1
+# the master's ports first (at boot zynthian's MIDI router came up before jackd and exited, 202);
+# at most 30 s, never a failure: zynthian-desktop checks JACK itself and is started again
+ExecStartPre=-/usr/bin/nura-jack-wait-port ^system:playback_ 30
+ExecStart=/usr/bin/zynthian-desktop --ui qt
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=20
+
+[Install]
+WantedBy=multi-user.target

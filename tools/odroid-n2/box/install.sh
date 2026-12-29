@@ -20,8 +20,10 @@ if [ -d "$venv" ]; then
 	sudo install -m644 "$site/jack.py" "$site/_jack.py" /usr/lib/nura-box/
 fi
 [ -f /usr/lib/nura-box/jack.py ] || { echo "no jack.py: give a JACKVENV or copy it to /usr/lib/nura-box" >&2; exit 1; }
-sudo install -m755 nura-netjack-autoconnect /usr/bin/
-sudo install -m644 nura-jackd.service nura-a2jmidid.service nura-netjack-autoconnect.service /etc/systemd/system/
+sudo install -m755 nura-netjack-autoconnect phone/nura-jack-wait-port /usr/bin/
+sudo install -m644 nura-jackd.service nura-a2jmidid.service nura-netjack-autoconnect.service nura-zynthian-fb.service /etc/systemd/system/
+# (nura-zynthian-fb: zynthian on a framebuffer panel at boot, e.g. the Pi 4's ZynScreen; not enabled
+# here: systemctl enable --now nura-zynthian-fb on such a master)
 sudo install -m644 90-nura-cdc-ncm.rules /etc/udev/rules.d/
 sudo install -Dm644 90-nura-phone.link /etc/systemd/network/90-nura-phone.link
 # NetworkManager (Nura): the phone's USB network and the Ethernet profile below. Arch's Pi image

@@ -98,6 +98,12 @@ zynthian's output on the HifiBerry, no master xrun in a minute. Found on the way
 nura-netjack-autoconnect's port patterns used \d, which musl's regex (Alpine, the N2) takes and
 glibc's (Arch) doesn't: on the Pi nothing matched; now [0-9].
 
+zynthian on the Pi itself (2026-12-29): zynthian-hw (zyncoder-hw), zynthian-kit V4, zynthian-ui-testing,
+the ZynScreen through fbtft; started at boot by nura-zynthian-fb.service (Qt linuxfb on /dev/fb0 as
+jeff, after nura-jackd; enabled by hand on the Pi). For fm1player's remote surface (zynthian-ui branch
+remote-surface): the Pi's ZYNTHIAN_REMOTE_HOST=172.16.46.2 and S1 = REMOTE_TOGGLE in its
+zynthian_envars.sh, the Duet's ZYNTHIAN_UI_WS_BIND=0.0.0.0 in the kiosk's device.d/90-nura-box.conf.
+
 ## The Duet over Ethernet (direct cable, 2026-12-15)
 
 The Duet has no USB gadget path (its only USB port sits behind an onboard USB 2.0 hub, see
