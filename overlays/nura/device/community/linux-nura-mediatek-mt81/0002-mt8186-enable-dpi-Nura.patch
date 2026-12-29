@@ -12,7 +12,7 @@ commit message, applied with patch -p1 as abuild does. The kernel for the MediaT
  1 file changed, 1 insertion(+), 2 deletions(-)
 
 diff --git a/arch/arm64/boot/dts/mediatek/mt8186-corsola.dtsi b/arch/arm64/boot/dts/mediatek/mt8186-corsola.dtsi
-index 2b327d9ef65e..10ba75a2ce8d 100644
+index 2b327d9ef..10ba75a2c 100644
 --- a/arch/arm64/boot/dts/mediatek/mt8186-corsola.dtsi
 +++ b/arch/arm64/boot/dts/mediatek/mt8186-corsola.dtsi
 @@ -366,8 +366,7 @@ &dpi {

@@ -15,7 +15,7 @@ Add audio support for it6505
  1 file changed, 75 insertions(+), 7 deletions(-)
 
 diff --git a/drivers/gpu/drm/bridge/ite-it6505.c b/drivers/gpu/drm/bridge/ite-it6505.c
-index 025a19c1e530..ba9b29cfe14e 100644
+index 025a19c1e..ba9b29cfe 100644
 --- a/drivers/gpu/drm/bridge/ite-it6505.c
 +++ b/drivers/gpu/drm/bridge/ite-it6505.c
 @@ -2320,19 +2320,12 @@ static void it6505_stop_link_train(struct it6505 *it6505)

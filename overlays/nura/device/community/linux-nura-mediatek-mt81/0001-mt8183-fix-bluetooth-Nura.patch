@@ -16,7 +16,7 @@ as otherwise it breaks bluetooth on mt8183 kukui devices
  1 file changed, 11 insertions(+), 15 deletions(-)
 
 diff --git a/drivers/tty/serial/8250/8250_mtk.c b/drivers/tty/serial/8250/8250_mtk.c
-index 841d64f6a707..a683442d70ae 100644
+index 841d64f6a..a683442d7 100644
 --- a/drivers/tty/serial/8250/8250_mtk.c
 +++ b/drivers/tty/serial/8250/8250_mtk.c
 @@ -39,7 +39,6 @@

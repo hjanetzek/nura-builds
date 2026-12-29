@@ -24,7 +24,7 @@ to notify the dp output driver to power on or off device.
  2 files changed, 36 insertions(+), 2 deletions(-)
 
 diff --git a/include/sound/hdmi-codec.h b/include/sound/hdmi-codec.h
-index 273f4c36fad9..69dad6b34beb 100644
+index 273f4c36f..69dad6b34 100644
 --- a/include/sound/hdmi-codec.h
 +++ b/include/sound/hdmi-codec.h
 @@ -80,6 +80,12 @@ struct hdmi_codec_ops {
@@ -41,7 +41,7 @@ index 273f4c36fad9..69dad6b34beb 100644
  	 * Shuts down the audio stream.
  	 * Mandatory
 diff --git a/sound/soc/codecs/hdmi-codec.c b/sound/soc/codecs/hdmi-codec.c
-index 7aa50c5bd3df..341f62c56bfc 100644
+index 7aa50c5bd..341f62c56 100644
 --- a/sound/soc/codecs/hdmi-codec.c
 +++ b/sound/soc/codecs/hdmi-codec.c
 @@ -293,7 +293,31 @@ struct hdmi_codec_priv {

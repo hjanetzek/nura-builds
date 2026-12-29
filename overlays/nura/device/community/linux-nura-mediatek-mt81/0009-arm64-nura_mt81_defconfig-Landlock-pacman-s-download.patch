@@ -1,0 +1,27 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Hannes Janetzek <hannes.janetzek@gmail.com>
+Date: Tue, 29 Dec 2026 19:42:33 +0100
+Subject: [PATCH] arm64: nura_mt81_defconfig: Landlock (pacman's download
+ sandbox)
+
+pacman 7's download sandbox needs Landlock: on the Duet's Arch install pacman -Sy failed with
+"switching to sandbox user 'alpm' failed" (active LSMs lockdown,capability,yama,bpf). CONFIG_LSM
+already lists landlock first; SECURITY_LANDLOCK itself was off. As the ODROID N2's defconfig.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ arch/arm64/configs/nura_mt81_defconfig | 1 +
+ 1 file changed, 1 insertion(+)
+
+diff --git a/arch/arm64/configs/nura_mt81_defconfig b/arch/arm64/configs/nura_mt81_defconfig
+index c3d01f013..3ee16ee0c 100644
+--- a/arch/arm64/configs/nura_mt81_defconfig
++++ b/arch/arm64/configs/nura_mt81_defconfig
+@@ -1264,6 +1264,7 @@ CONFIG_SECURITY_PATH=y
+ CONFIG_SECURITY_YAMA=y
+ CONFIG_SECURITY_LOCKDOWN_LSM=y
+ CONFIG_SECURITY_LOCKDOWN_LSM_EARLY=y
++CONFIG_SECURITY_LANDLOCK=y
+ CONFIG_LSM="landlock,lockdown,yama,loadpin,safesetid,selinux,smack,tomoyo,ipe,bpf"
+ CONFIG_INIT_STACK_NONE=y
+ CONFIG_CRYPTO_NULL=y
