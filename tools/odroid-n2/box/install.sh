@@ -10,7 +10,9 @@ venv=${1:-$HOME/jackvenv}
 if command -v apk >/dev/null; then
 	sudo apk add -q jack a2jmidid py3-cffi alsa-utils
 else
-	pacman -Q jack2 a2jmidid python-cffi alsa-utils >/dev/null || sudo pacman -S --needed --noconfirm jack2 a2jmidid python-cffi alsa-utils
+	# without Landlock in the kernel pacman's download sandbox fails: its filesystem part off
+	opt=; grep -qw landlock /sys/kernel/security/lsm 2>/dev/null || opt=--disable-sandbox-filesystem
+	pacman -Q jack2 a2jmidid python-cffi alsa-utils >/dev/null || sudo pacman -S --needed --noconfirm $opt jack2 a2jmidid python-cffi alsa-utils
 fi
 sudo install -d /usr/lib/nura-box
 if [ -d "$venv" ]; then

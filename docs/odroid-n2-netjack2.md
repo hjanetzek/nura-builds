@@ -86,6 +86,18 @@ without a slave. It takes the N2's place on the Duet's cable (172.16.46.1); only
 network, both have that address. Plan: the Pi as the controller for zynthian on the Duet, then
 netbooted from the Duet.
 
+The Duet on Arch (2026-12-29): zynthian-kiosk (greetd, cage) takes either JACK since 1-4; phone/install.sh
+installs jack2 there (it replaces pipewire-jack), masks and stops PipeWire, points the units at
+greetd.service instead of tinydm.service (detected by tinydm-run-session, as the kiosk names
+tinydm.service an alias of greetd), puts JACK_NO_START_SERVER into the kiosk's
+/usr/lib/zynthian-kiosk/device.d/90-nura-box.conf, and stops/starts zynthian-webconf as the system
+service it is there. Without Landlock in the Duet's kernel pacman's download sandbox fails: the
+installers then pass --disable-sandbox-filesystem. Measured: zynthian mode (jackd on the Duet's
+speaker, 256) ready 6 s after the switch; box-zynthian against the Pi: the Pi went to 256 frames,
+zynthian's output on the HifiBerry, no master xrun in a minute. Found on the way:
+nura-netjack-autoconnect's port patterns used \d, which musl's regex (Alpine, the N2) takes and
+glibc's (Arch) doesn't: on the Pi nothing matched; now [0-9].
+
 ## The Duet over Ethernet (direct cable, 2026-12-15)
 
 The Duet has no USB gadget path (its only USB port sits behind an onboard USB 2.0 hub, see

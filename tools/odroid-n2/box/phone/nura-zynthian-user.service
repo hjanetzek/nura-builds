@@ -8,3 +8,5 @@ PartOf=nura-zynthian.target
 Type=oneshot
 RemainAfterExit=yes
 ExecStart=-/usr/bin/systemctl --user -M jeff@ start zynthian-webconf.service
+# on Arch (zynthian-kiosk) webconf is a system service
+ExecStart=-/usr/bin/systemctl start zynthian-webconf.service

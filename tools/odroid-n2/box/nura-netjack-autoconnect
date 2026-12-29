@@ -33,15 +33,17 @@ a = ap.parse_args()
 excl = re.compile(a.exclude) if a.exclude else None
 def log(*m):
     print(*m, flush=True)
+# Port patterns go to libjack's jack_get_ports(): POSIX extended regular expressions, so [0-9], not
+# \d (musl's regex took \d, glibc's doesn't: on Arch nothing matched, 2026-12-29)
 def want(c):
     pairs = []
     names = lambda pat, **kw: [p.name for p in c.get_ports(pat, **kw)]
-    for f in names(r":from_slave_\d+$", is_audio=True, is_output=True):
+    for f in names(r":from_slave_[0-9]+$", is_audio=True, is_output=True):
         k = f.rsplit("_", 1)[1]
         if names(rf"^system:playback_{k}$"):
             pairs.append((f, f"system:playback_{k}"))
     if not a.no_inputs:
-        for t in names(r":to_slave_\d+$", is_audio=True, is_input=True):
+        for t in names(r":to_slave_[0-9]+$", is_audio=True, is_input=True):
             j = t.rsplit("_", 1)[1]
             if names(rf"^system:capture_{j}$"):
                 pairs.append((f"system:capture_{j}", t))
@@ -53,7 +55,7 @@ def want(c):
 def netmasters(c):
     # client names of NetJACK2 masters, grouped by slave: "pixel3", "pixel3-01", ... -> "pixel3"
     groups = {}
-    for p in c.get_ports(r":to_slave_\d+$|:midi_to_slave_\d+$"):
+    for p in c.get_ports(r":to_slave_[0-9]+$|:midi_to_slave_[0-9]+$"):
         cl = p.name.split(":", 1)[0]
         groups.setdefault(re.sub(r"-\d+$", "", cl), set()).add(cl)
     return groups

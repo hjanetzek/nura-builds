@@ -10,3 +10,5 @@ Before=nura-jackd-net@mdt.service nura-jackd-net@zynthian.service
 Type=oneshot
 RemainAfterExit=yes
 ExecStart=-/usr/bin/systemctl --user -M jeff@ stop zynthian-webconf.service
+# on Arch (zynthian-kiosk) webconf is a system service
+ExecStart=-/usr/bin/systemctl stop zynthian-webconf.service
