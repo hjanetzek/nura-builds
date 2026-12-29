@@ -73,6 +73,19 @@ higher latency): in sync mode the N2 needs the slave's packet back in the same c
 network-latency buffer that keeps jack2's async slave stable at 64 frames doesn't apply. The
 Pixel stays JACK only.
 
+## A Raspberry Pi 4 (zynthian V4 kit) as box master (2026-12-29)
+
+The box master is no longer N2-only: nura-jackd.service takes the card and channels from
+/etc/default/nura-box (NURA_BOX_PLAYBACK, NURA_BOX_CAPTURE, NURA_BOX_OUTCH, NURA_BOX_INCH; the
+defaults are the N2's CS42448), install.sh works on Arch too (pacman; NetworkManager, nftables and
+the CS42448 mixer routing only where they exist; jack.py from a venv or already in
+/usr/lib/nura-box). The Pi 4 with the V4 kit runs arch-builds' raspberrypi-4 image (Arch Linux ARM,
+linux-rpi; docs/devices/raspberrypi-4.md there) with the HifiBerry DAC+ ADC Pro
+(hw:sndrpihifiberry, 2 in, 2 out) at 64 frames; the netmanager listens, no xrun in a minute
+without a slave. It takes the N2's place on the Duet's cable (172.16.46.1); only one box master per
+network, both have that address. Plan: the Pi as the controller for zynthian on the Duet, then
+netbooted from the Duet.
+
 ## The Duet over Ethernet (direct cable, 2026-12-15)
 
 The Duet has no USB gadget path (its only USB port sits behind an onboard USB 2.0 hub, see

@@ -1,8 +1,11 @@
-# The ODROID N2 as the box's audio master (docs/odroid-n2-netjack2.md): jack2 on the CS42448
-# (TDM-B: 8 out, 6 in), 48 kHz, 64 frames x 2 (NURA_BOX_PERIOD in /etc/default/nura-box), NetJACK2 netmanager for the phone (slave).
+# The box's audio master (docs/odroid-n2-netjack2.md): jack2 with the NetJACK2 netmanager for the
+# slaves (phone, Duet), 48 kHz, 64 frames x 2. The card per device in /etc/default/nura-box
+# (defaults: the ODROID N2's CS42448 on TDM-B, 8 out, 6 in): NURA_BOX_PLAYBACK, NURA_BOX_CAPTURE,
+# NURA_BOX_OUTCH, NURA_BOX_INCH, NURA_BOX_PERIOD (e.g. a Raspberry Pi 4 with the zynthian V4 kit's
+# HifiBerry DAC+ ADC Pro: hw:sndrpihifiberry, 2 and 2).
 # Long options only: this jackd misparses the ALSA driver's short options with values.
 [Unit]
-Description=JACK on the CS42448 with the NetJACK2 manager (nura box)
+Description=JACK with the NetJACK2 manager (nura box master)
 After=sound.target alsa-restore.service
 Wants=sound.target
 
@@ -13,10 +16,11 @@ SupplementaryGroups=audio
 LimitRTPRIO=95
 LimitMEMLOCK=infinity
 Environment=HOME=/home/jeff JACK_NO_AUDIO_RESERVATION=1 NURA_BOX_PERIOD=64
+Environment=NURA_BOX_PLAYBACK=hw:ODROIDN2,0 NURA_BOX_CAPTURE=hw:ODROIDN2,3 NURA_BOX_OUTCH=8 NURA_BOX_INCH=6
 EnvironmentFile=-/etc/default/nura-box
 # the period the connected slaves' modes ask for (nura-netjack-autoconnect writes it)
 EnvironmentFile=-/run/nura-box/period.env
-ExecStart=/usr/sbin/jackd -R -P 80 -t 2000 -I netmanager -d alsa --playback=hw:ODROIDN2,0 --capture=hw:ODROIDN2,3 --rate=48000 --period=${NURA_BOX_PERIOD} --nperiods=2 --outchannels=8 --inchannels=6
+ExecStart=/usr/sbin/jackd -R -P 80 -t 2000 -I netmanager -d alsa --playback=${NURA_BOX_PLAYBACK} --capture=${NURA_BOX_CAPTURE} --rate=48000 --period=${NURA_BOX_PERIOD} --nperiods=2 --outchannels=${NURA_BOX_OUTCH} --inchannels=${NURA_BOX_INCH}
 Restart=on-failure
 RestartSec=2
 # with a NetJACK2 slave connected it takes over 90 s to stop on SIGTERM
