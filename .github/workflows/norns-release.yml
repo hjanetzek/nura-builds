@@ -61,6 +61,7 @@ jobs:
       - name: Recipe for ${{ env.REF }}
         id: recipe
         run: |
+          set -o pipefail  # a failing recipe-move.py or norns-community-recipes.py | tee fails the step
           sha=$(gh api "repos/$SRC/commits/$REF" --jq .sha)
           [[ $sha =~ ^[0-9a-f]{40}$ ]] || { echo "$SRC has no $REF"; exit 1; }
           have=$(bash -c '. "$1" >/dev/null 2>&1; echo "$_commit"' - "$RECIPE")
