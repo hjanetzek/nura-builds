@@ -104,6 +104,14 @@ jeff, after nura-jackd; enabled by hand on the Pi). For fm1player's remote surfa
 remote-surface): the Pi's ZYNTHIAN_REMOTE_HOST=172.16.46.2 and S1 = REMOTE_TOGGLE in its
 zynthian_envars.sh, the Duet's ZYNTHIAN_UI_WS_BIND=0.0.0.0 in the kiosk's device.d/90-nura-box.conf.
 
+A master restart stalls the slave's running zynthian (2026-12-29): its JACK clients stay "not
+finished", and zynthian hangs at shutdown in zynmod_end (closing its JACK client) until it's
+killed; a new zynthian runs fine. Seen twice on the Duet with the Pi as master. The second time the
+master's restart came from nura-netjack-autoconnect's hang watchdog: while the netmanager took the
+Duet's slave in (the kiosk restarted), jackd didn't answer for over 5 s. The watchdog's limit is
+20 s now (--hang 20). Still open: the slave side recovering by itself (restarting zynthian when the
+master comes back).
+
 ## The Duet over Ethernet (direct cable, 2026-12-15)
 
 The Duet has no USB gadget path (its only USB port sits behind an onboard USB 2.0 hub, see

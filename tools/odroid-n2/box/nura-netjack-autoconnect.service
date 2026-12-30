@@ -12,7 +12,11 @@ Environment=HOME=/home/jeff JACK_NO_START_SERVER=1
 ExecStartPre=/bin/sleep 2
 # All keyboard ports but Midi Through (the default --exclude): the M32's DAW port too, MDT handles
 # Komplete Kontrol's DAW mode (2026-12-15)
-ExecStart=/usr/bin/nura-netjack-autoconnect
+# --hang 20: the hang watchdog's limit (default 5 s). While the netmanager takes a slave in (a slave
+# (re)connecting: "Period size" in jackd's log), jackd may not answer clients for several seconds; on
+# the Raspberry Pi 4 that tripped the 5 s watchdog, which restarted the master's jackd, which in turn
+# left the slave's running zynthian stalled (2026-12-29, the Duet in box-zynthian)
+ExecStart=/usr/bin/nura-netjack-autoconnect --hang 20
 Restart=always
 RestartSec=2
 
