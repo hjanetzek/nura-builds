@@ -14,6 +14,10 @@ Group=jeff
 LimitRTPRIO=95
 LimitMEMLOCK=infinity
 Environment=HOME=/home/jeff QT_QPA_PLATFORM=linuxfb:fb=/dev/fb0 JACK_NO_START_SERVER=1
+# the Admin/Power menu's Shutdown/Reboot through systemctl (zynthian-ui >= dev 703a6c2bf; the Arch
+# desktop setup would offer none); polkit lets wheel users do it without a session
+# (arch-builds' device-zynthian-rpi4)
+Environment=ZYNTHIAN_POWER_METHOD=logind
 # the master's ports first (at boot zynthian's MIDI router came up before jackd and exited, 202);
 # at most 30 s, never a failure: zynthian-desktop checks JACK itself and is started again
 ExecStartPre=-/usr/bin/nura-jack-wait-port ^system:playback_ 30
