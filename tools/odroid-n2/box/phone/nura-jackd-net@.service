@@ -4,7 +4,10 @@
 # (nura-netjack-autoconnect; 64 frames for mdt, 256 for zynthian). docs/odroid-n2-netjack2.md
 [Unit]
 Description=JACK as NetJACK2 slave of the ODROID N2, %i mode (nura box)
-After=network.target
+# After nura-jackd-alsa: when a mode switch stops that one and starts this, systemd stops it first
+# (any ordering between them does that); in parallel, both wanted the server name "default" and this
+# one failed its first start (the kiosk then came up without JACK, 2026-12-30)
+After=network.target nura-jackd-alsa.service
 Before=tinydm.service
 
 [Service]
