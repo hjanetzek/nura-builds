@@ -70,7 +70,9 @@ SEED_upstream="aports/zynthian/seed-distfiles.sh"
 
 # Images: pmbootstrap UI and the devices (pmaports device names)
 UI=zynthian
-DEVICES="google-kukui zynthian-rpi4"
+# zynthian-rpi4 (below) is no longer built (2026-12-30): the Raspberry Pi kits run Arch now
+# (arch-builds' device-zynthian-rpi4 and raspberrypi-4 image); its settings stay for reference
+DEVICES="google-kukui"
 # zynthian-rpi4: a Raspberry Pi 4 with a zynthian kit (devices/device-zynthian-rpi4,
 # docs/zynthian-rpi.md, docs/rpi-plan.md). Extra packages of a device's image:
 # EXTRA_PACKAGES_<device, "-" as "_">

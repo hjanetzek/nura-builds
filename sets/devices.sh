@@ -10,7 +10,9 @@
 # URL is the build's channel's (its APKBUILD).
 CHANNELS="edge stable"
 ARCHES="aarch64 x86_64 armv7"
-PACKAGES="nura-builds-repo nura-powerkey device-zynthian-rpi4 u-boot-odroid-n2 device-odroid-n2"
+# device-zynthian-rpi4 no longer built (2026-12-30): the Raspberry Pi kits run Arch (arch-builds'
+# device-zynthian-rpi4); the recipe stays in devices/ for reference
+PACKAGES="nura-builds-repo nura-powerkey u-boot-odroid-n2 device-odroid-n2"
 PACKAGES_x86_64="nura-builds-repo nura-powerkey nura-qemu-guest"
 PACKAGES_armv7="nura-builds-repo nura-powerkey"
 KEEPGOING=1
