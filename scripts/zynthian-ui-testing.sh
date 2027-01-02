@@ -80,7 +80,10 @@ clapjack_min=0.1.0_git20261225
 # import; with an older drivenbymoss the DBM drivers don't load (qt6-port, 2026-12-26)
 # fm1player's dbm-pad-mode: the bindings' HOST_CELL_NOTE (older: every DBM ctrldev driver fails;
 # qt6-port, 2026-12-30)
-dbm_min=26.1.0_p20261228015538
+# zynthian-ui 02be5f1af: ClipCopyRange and the reference host's clip preferences (electra-engine,
+# 2027-01-02); on Nura drivenbymoss-release's weekly run (Sundays 02:00) builds it before
+# zynthian-testing's (03:00)
+dbm_min=26.1.0_p20270101224113
 variant zynthian-ui "s/^\\tzyncoder\$/\\tzyncoder-testing\\n\\t!anton-ctrl<$anton_min\\n\\t!clapjack<$clapjack_min\\n\\t!drivenbymoss<$dbm_min/"
 grep -qx '	zyncoder-testing' "$here/zynthian-ui-testing/APKBUILD" || die "zynthian-ui-testing: no zyncoder-testing"
 grep -qx "	!anton-ctrl<$anton_min" "$here/zynthian-ui-testing/APKBUILD" || die "zynthian-ui-testing: no anton-ctrl conflict"
