@@ -1,0 +1,30 @@
+From 0000000000000000000000000000000000000000 Mon Sep 17 00:00:00 2001
+From: Hannes Janetzek <hannes.janetzek@gmail.com>
+Date: Sat, 2 Jan 2027 04:20:39 +0100
+Subject: [PATCH] arm64: dts: mediatek: mt8183-kukui-krane: touchscreen
+ interrupt level-low
+
+HID over I2C signals a pending report by holding the interrupt line low until the report is
+read. Krane declared it IRQ_TYPE_EDGE_FALLING: an edge missed (here, at times, when the
+screen is switched off and on with the power key) leaves the line low with no further edge,
+and the touchscreen silent until the next reset. Kodama, the same board family with the same
+hid-over-i2c touchscreen on pio 155, and the jacuzzi variants use IRQ_TYPE_LEVEL_LOW.
+
+Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>
+---
+ arch/arm64/boot/dts/mediatek/mt8183-kukui-krane.dtsi | 2 +-
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+
+diff --git a/arch/arm64/boot/dts/mediatek/mt8183-kukui-krane.dtsi b/arch/arm64/boot/dts/mediatek/mt8183-kukui-krane.dtsi
+index b6cfcafd8..041ae3336 100644
+--- a/arch/arm64/boot/dts/mediatek/mt8183-kukui-krane.dtsi
++++ b/arch/arm64/boot/dts/mediatek/mt8183-kukui-krane.dtsi
+@@ -82,7 +82,7 @@ touchscreen4: touchscreen@5d {
+ 		pinctrl-names = "default";
+ 		pinctrl-0 = <&open_touch>;
+ 
+-		interrupts-extended = <&pio 155 IRQ_TYPE_EDGE_FALLING>;
++		interrupts-extended = <&pio 155 IRQ_TYPE_LEVEL_LOW>;
+ 
+ 		post-power-on-delay-ms = <10>;
+ 		hid-descr-addr = <0x0001>;

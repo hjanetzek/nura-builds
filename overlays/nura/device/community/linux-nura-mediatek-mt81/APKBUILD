@@ -11,8 +11,8 @@
 maintainer="WeirdTreeThing <bradyn127@protonmail.com>"
 pkgname=linux-nura-mediatek-mt81
 pkgver=7.3.7
-pkgrel=101
-_fork_commit=f2f6f6e311c22588a5f71417ba96e038588b6472
+pkgrel=102
+_fork_commit=d48d973ae2d0523b9131715b9ace2d55cffc81ac
 _fork_branch=linux-google-kukui-7.3.7
 pkgdesc="Mainline kernel for MediaTek Chromebooks with MT8183 and beyond"
 arch="aarch64"
@@ -65,6 +65,7 @@ source="
 	0007-pmdomain-mediatek-set-GENPD_FLAG_NO_STAY_ON-flag.patch
 	0008-arm64-configs-add-nura_mt81_defconfig-MediaTek-Chrom.patch
 	0009-arm64-nura_mt81_defconfig-Landlock-pacman-s-download.patch
+	0010-arm64-dts-mediatek-mt8183-kukui-krane-touchscreen-in.patch
 "
 builddir="$srcdir/linux-$pkgver"
 
@@ -108,4 +109,5 @@ f171afde3f28adc07df4568157c76887bb51dc6dd410a6be80b7980a2f88ecbfcf17bae8c94b37ac
 25e0ce163b872ea0b840d442cda5dbc6fc07883975156d1a897cb70bbed5f0037f382b8426a38c85e9bef776379e7f7f6541f6538a80e9fec37c4ed401d73c72  0007-pmdomain-mediatek-set-GENPD_FLAG_NO_STAY_ON-flag.patch
 d396f066e6f8f2b8619290c584838818daef79cc868a475a02386906fee3d8c7bc6509676aa9e576d0cca35f53b7754b3c5acc03cf2d79480bb03e8b14da7a26  0008-arm64-configs-add-nura_mt81_defconfig-MediaTek-Chrom.patch
 93b6452888f29af9af66b3e0d632c3d5e47a2b1cfb181b55dd0345061175df5742f00ccd131b47820b52e463b1d4e57ebf515ac567219331e1627c8ffebddef6  0009-arm64-nura_mt81_defconfig-Landlock-pacman-s-download.patch
+3785751f4527ec47bd6a21c8be6911f2a712ab2ca1ca314503a5e605657bcd66898b2f69e43adf296bef1a4ba2fc49b2caa8064842f7c3b63e3fa20b1e8b5358  0010-arm64-dts-mediatek-mt8183-kukui-krane-touchscreen-in.patch
 "
