@@ -1,0 +1,202 @@
+# Sonic Pi (sonic-pi-net/sonic-pi, the desktop release desktop-v<pkgver>): the Qt 6 GUI, the Ruby
+# server (daemon, spider) and the audio engine SuperSonic (samaaron/supersonic: scsynth hosted on
+# clockwork, built as app/server/native/sonic-pi-supersonic; Sonic Pi 5 needs no SuperCollider,
+# Erlang or Elixir). Based on the AUR's sonic-pi and upstream's Debian packaging
+# (packaging/debian/rules, PACKAGING.md), same layout as arch-builds' recipe
+# (pkgs/engines/sonic-pi): the tree in /usr/lib/sonic-pi (-DSONIC_PI_INSTALL_ROOT), its etc/
+# (samples, synthdefs, docs) in /usr/share/sonic-pi.
+# Sources: GitHub's tag archive has no submodules, so SuperSonic (app/external/supersonic) and its
+# clockwork submodule are archives at the gitlinks desktop-v<pkgver> pins; Ableton Link at the tag
+# clockwork's external/fetch-link.cmake names (Link-4.1.1, its commit), with Link's
+# modules/asio-standalone at its gitlink, handed to FetchContent (fully disconnected), so
+# clockwork's Link patches (the list of external/apply-link-patches.cmake) are applied in
+# prepare(). prepare() fetches the crates of clockwork/rust/Cargo.lock (network); build() is
+# offline (CLOCKWORK_CARGO_OFFLINE). Plugin hosting (CLAP/VST3 SDKs fetched at configure time)
+# stays off, as in Sonic Pi's own builds.
+# New versions: the three commits (gh api repos/sonic-pi-net/sonic-pi/git/trees/desktop-v<ver>:app/external,
+# then supersonic's clockwork gitlink), Link's tag in fetch-link.cmake and its asio gitlink.
+# Ruby gems: Alpine's where Alpine has them (concurrent-ruby, kramdown, multi_json, rugged), the
+# vendored copies of the rest (memoist, tomlrb, wavefile, titleize, the legacy ruby-beautify fork);
+# gettext, locale and text are only for the build's i18n-tool and aren't installed. No compiled
+# Ruby extensions. In the plugins set (edge and v26.12); aarch64 and x86_64 (not armv7).
+pkgname=sonic-pi
+pkgver=5.1.0
+pkgrel=0
+_supersonic=2cbb6a2eec440bd20f85b457f580d4aacb986cb0
+_clockwork=a8ccc959f841b63d1b98f8e35eb7125a66963496
+_link=5ba907ae027a8c2ec8824463e37296dcefc5e9be # Link-4.1.1
+_asio=8806a6803cde7054c3049d3666d3ec36786568c5 # Link-4.1.1's modules/asio-standalone
+pkgdesc="The Live Coding Music Synth for Everyone (with its SuperSonic engine)"
+url="https://sonic-pi.net/"
+arch="aarch64 x86_64"
+# AGPL-3.0-or-later: SuperSonic and clockwork (the engine); MIT: Sonic Pi's app/; GPL-2.0-or-later:
+# Ableton Link; CC0-1.0: samples and wavetables; CC-BY-SA-4.0: the tutorial; the vendored
+# libraries' own (LICENSE.md lists them all)
+license="AGPL-3.0-or-later AND MIT AND GPL-2.0-or-later AND CC0-1.0 AND CC-BY-SA-4.0 AND BSD-3-Clause AND BSL-1.0 AND Ruby"
+options="net !check"
+# the Ruby server's gems (ruby-fiddle, ruby-racc, ruby-logger: bundled gems of Ruby 4, packaged
+# separately); sox: sample manipulation (Paths.sox_path falls back to PATH's). JACK and PipeWire
+# are loaded at run time.
+_rubydeps="ruby ruby-fiddle ruby-racc ruby-logger ruby-concurrent-ruby ruby-kramdown ruby-multi_json ruby-rugged"
+depends="$_rubydeps sox"
+# the gems: qt-doc.rb (GUI help) loads the server's runtime at build time, and pmbootstrap doesn't
+# install depends into the build chroot; ruby-prime, ruby-rexml: i18n-tool (vendored gettext),
+# kramdown. jack-dev, pipewire-dev: headers only (JUCE's JACK backend, smoothie's PipeWire driver).
+# eudev-dev: libudev (gilrs, game controllers); alsa-lib-dev: devices and MIDI (also alsa-sys)
+makedepends="
+	$_rubydeps
+	alsa-lib-dev
+	aubio-dev
+	cargo
+	cmake
+	eudev-dev
+	jack-dev
+	libsamplerate-dev
+	linux-headers
+	patch
+	pipewire-dev
+	pkgconf
+	qt6-qtbase-dev
+	qt6-qtsvg-dev
+	qt6-qttools-dev
+	ruby-prime
+	ruby-rexml
+	samurai
+	zlib-dev
+	"
+subpackages="$pkgname-doc"
+source="$pkgname-$pkgver.tar.gz::https://github.com/sonic-pi-net/sonic-pi/archive/refs/tags/desktop-v$pkgver.tar.gz
+	supersonic-$_supersonic.tar.gz::https://github.com/samaaron/supersonic/archive/$_supersonic.tar.gz
+	clockwork-$_clockwork.tar.gz::https://github.com/samaaron/clockwork/archive/$_clockwork.tar.gz
+	link-$_link.tar.gz::https://github.com/Ableton/link/archive/$_link.tar.gz
+	asio-$_asio.tar.gz::https://github.com/chriskohlhoff/asio/archive/$_asio.tar.gz
+	sonic-pi.desktop
+	"
+builddir="$srcdir/$pkgname-desktop-v$pkgver"
+_installroot=/usr/lib/$pkgname
+
+# pmbootstrap sets RUSTC_WRAPPER=sccache, which CI's chroot doesn't have: cargo then fails
+_no_missing_wrapper() {
+	if [ -n "${RUSTC_WRAPPER:-}" ] && ! command -v "$RUSTC_WRAPPER" >/dev/null; then
+		unset RUSTC_WRAPPER
+	fi
+}
+
+prepare() {
+	default_prepare
+	_no_missing_wrapper
+
+	# the submodules
+	rmdir app/external/supersonic
+	mv "$srcdir"/supersonic-$_supersonic app/external/supersonic
+	rmdir app/external/supersonic/clockwork
+	mv "$srcdir"/clockwork-$_clockwork app/external/supersonic/clockwork
+	local cw=app/external/supersonic/clockwork
+
+	# Ableton Link with its asio, and clockwork's patches (FETCHCONTENT_SOURCE_DIR skips the
+	# PATCH_COMMAND)
+	grep -q 'GIT_TAG *Link-4.1.1$' $cw/external/fetch-link.cmake || {
+		echo "fetch-link.cmake names another Link: update _link/_asio"; return 1; }
+	rm -rf "$srcdir"/link
+	mv "$srcdir"/link-$_link "$srcdir"/link
+	rmdir "$srcdir"/link/modules/asio-standalone
+	mv "$srcdir"/asio-$_asio "$srcdir"/link/modules/asio-standalone
+	local p
+	for p in $(sed -n 's|.*{LINK_PATCH_DIR}/\(link-[^"]*\.patch\)".*|\1|p' $cw/external/apply-link-patches.cmake); do
+		msg "Link: $p"
+		patch -d "$srcdir"/link -p1 < $cw/external/$p
+	done
+
+	# tests (vendored Catch2, Qt Test) aren't built
+	sed -i -e '/^add_subdirectory(api-tests)/d' -e '/^add_subdirectory(gui-tests)/d' app/CMakeLists.txt
+
+	# Alpine's gems instead of the vendored ones; not needed at run time: i18n, tzinfo, rouge,
+	# blankslate; the test gems
+	(cd app/server/ruby/vendor && rm -rf concurrent-ruby-* kramdown-* multi_json rugged-* \
+		i18n-* tzinfo-* rouge blankslate minitest-* mocha-* metaclass-*)
+
+	# the steps of app/linux-pre-translations.sh: the tutorial's translations, the GUI's help
+	ruby app/server/ruby/bin/i18n-tool.rb -t
+	cp app/gui/utils/ruby_help.tmpl app/gui/utils/ruby_help.h
+	ruby app/server/ruby/bin/qt-doc.rb
+
+	# musl: no execinfo.h (clockwork's JUCE fork and SuperSonic's crash handler): a stub without
+	# backtraces
+	mkdir -p "$srcdir"/musl-compat
+	cat > "$srcdir"/musl-compat/execinfo.h <<-'EOF'
+	#pragma once
+	static inline int backtrace(void **buf, int size) { (void) buf; (void) size; return 0; }
+	static inline char **backtrace_symbols(void *const *buf, int size) { (void) buf; (void) size; return 0; }
+	static inline void backtrace_symbols_fd(void *const *buf, int size, int fd) { (void) buf; (void) size; (void) fd; }
+	EOF
+
+	export CARGO_HOME="$srcdir"/cargo
+	(cd $cw/rust && cargo fetch --locked --target "$(rustc -vV | sed -n 's/host: //p')")
+}
+
+build() {
+	_no_missing_wrapper
+	export CARGO_HOME="$srcdir"/cargo CARGO_NET_OFFLINE=true
+	# musl: the execinfo.h stub; stat64 and friends only with _LARGEFILE64_SOURCE. The nested
+	# SuperSonic build gets CMAKE_C(XX)_FLAGS, which start from these.
+	export CFLAGS="$CFLAGS -I$srcdir/musl-compat -D_LARGEFILE64_SOURCE"
+	export CXXFLAGS="$CXXFLAGS -I$srcdir/musl-compat -D_LARGEFILE64_SOURCE"
+	# Release, as upstream's Debian package: the engine's DSP loops want -O3
+	cmake -S app -B build -G Ninja \
+		-DCMAKE_BUILD_TYPE=Release \
+		-DCMAKE_INSTALL_PREFIX=/usr \
+		-DCMAKE_INSTALL_LIBDIR=lib \
+		-DSONIC_PI_INSTALL_ROOT=$_installroot \
+		-DKISSFFT_STATIC=ON \
+		-DCLOCKWORK_PLUGINS=OFF \
+		-DCLOCKWORK_SYSTEM_SAMPLERATE=ON \
+		-DCLOCKWORK_CARGO_OFFLINE=ON \
+		-DFETCHCONTENT_FULLY_DISCONNECTED=ON \
+		-DFETCHCONTENT_SOURCE_DIR_ABLETONLINK="$srcdir"/link
+	cmake --build build
+}
+
+package() {
+	local root="$pkgdir$_installroot"
+
+	install -Dm755 build/gui/sonic-pi "$pkgdir"/usr/bin/sonic-pi
+	install -Dm644 VERSION -t "$root"/
+	install -d "$root"/app/gui
+	cp -a app/gui/theme "$root"/app/gui/
+
+	# the Ruby server, without the build-only gems, tests and build files
+	install -d "$root"/app/server
+	cp -a app/server/ruby "$root"/app/server/
+	rm -rf "$root"/app/server/ruby/test "$root"/app/server/ruby/Rakefile "$root"/app/server/ruby/rb-native \
+		"$root"/app/server/ruby/vendor/gettext-* "$root"/app/server/ruby/vendor/locale-* \
+		"$root"/app/server/ruby/vendor/text-*
+	find "$root"/app/server/ruby/vendor \( -name test -o -name spec -o -name Rakefile -o -name Gemfile \
+		-o -name '*.gemspec' \) -prune -exec rm -rf {} +
+
+	# the engine and the onset detector CMake copied into app/server/native
+	install -Dm755 app/server/native/sonic-pi-supersonic app/server/native/aubio_onset \
+		-t "$root"/app/server/native/
+
+	# etc/: samples, synthdefs, wavetables, examples, docs
+	install -d "$pkgdir"/usr/share/$pkgname
+	cp -a etc/. "$pkgdir"/usr/share/$pkgname/
+	ln -s ../../share/$pkgname "$root"/etc
+
+	install -Dm644 "$srcdir"/sonic-pi.desktop -t "$pkgdir"/usr/share/applications/
+	install -Dm644 app/gui/images/icon-smaller.png "$pkgdir"/usr/share/icons/hicolor/256x256/apps/sonic-pi.png
+	install -Dm644 packaging/debian/sonic-pi.1 -t "$pkgdir"/usr/share/man/man1/
+
+	install -Dm644 LICENSE.md -t "$pkgdir"/usr/share/licenses/$pkgname/
+	install -Dm644 app/external/supersonic/LICENSE "$pkgdir"/usr/share/licenses/$pkgname/LICENSE.supersonic
+	install -Dm644 app/external/supersonic/clockwork/LICENSE "$pkgdir"/usr/share/licenses/$pkgname/LICENSE.clockwork
+	install -Dm644 "$srcdir"/link/LICENSE.md "$pkgdir"/usr/share/licenses/$pkgname/LICENSE.ableton-link
+}
+
+sha512sums="
+59e6f482c80a38f74f90e83e194391062fcfb6211ce9fa2092d413d48e27965213dc8ef600db7960463c4bc5f96a51f577be0a6e92c0c47130c6560e582a4ecc  sonic-pi-5.1.0.tar.gz
+c6488a413cd1101fd7827bc02b865d18f087c0f483a78e021afa4fa24023df9aad10f6fc8f13f4dd84516b85da0baf3b06eaa191e5fb6cad801a2a209432c58e  supersonic-2cbb6a2eec440bd20f85b457f580d4aacb986cb0.tar.gz
+342ab5651e2e8777a37b1d9fc19b40ad9caedb183a1a6c9acaedb0eca235a4e03c3cc27112998034be5e611928ea96304ef0a2a5cc11c57db561a2f75f4e9247  clockwork-a8ccc959f841b63d1b98f8e35eb7125a66963496.tar.gz
+81d8b42a62fb23dd25d639a6f28d5fe3e52d8bf2c23592c37a431c1633421a2d9101ad9746ecbb84b59c3a2f757e187414d1444070432962bffdc490167e4ef0  link-5ba907ae027a8c2ec8824463e37296dcefc5e9be.tar.gz
+76d2c1cd811eeebacedc9609fadaeb0e9a57f4468ea806ecfeee12e2d4863b5c19549e3f265c9e0fef597e5562dc2e1eb641877fc6cf4d3cd1a86b8df81e44e6  asio-8806a6803cde7054c3049d3666d3ec36786568c5.tar.gz
+97d46488630a1f788027d349613f4fa39fc9ff4554f6f32b571b745450c30e290f8363fa74782cf999f992550a4aefcbd7b1b8087a990c25c14dd69c8591532b  sonic-pi.desktop
+"
