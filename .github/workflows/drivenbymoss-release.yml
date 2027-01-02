@@ -22,6 +22,9 @@ on:
     inputs:
       ref: { description: "drivenbymoss-rust ref (commit, or main)", default: main }
       arches: { description: "architectures (space separated; empty: vars.NURA_AUTO_ARCHES, default aarch64 x86_64)", default: "" }
+  # weekly: the branch head, built when it isn't published yet (the check whether it still builds)
+  schedule:
+    - cron: "0 2 * * 0"
   repository_dispatch:
     types: [drivenbymoss-release]
 
@@ -31,7 +34,17 @@ concurrency: { group: drivenbymoss-release, cancel-in-progress: false }
 permissions: { contents: read }
 
 jobs:
+  # Nura's zynthian builds are manual since 2027-01-02 (the user: "nura zynthian builds only waste
+  # energy right now"): a dispatch from the source repository ends green here, building nothing;
+  # by hand (workflow_dispatch) or the weekly schedule it builds
+  manual:
+    if: ${{ github.event_name == 'repository_dispatch' }}
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          echo "Nura's zynthian builds are manual (2027-01-02): nothing built for this dispatch; by hand: gh workflow run ${{ github.workflow }} -R ${{ github.repository }}" | tee -a "$GITHUB_STEP_SUMMARY"
   release:
+    if: ${{ github.event_name != 'repository_dispatch' }}
     runs-on: ubuntu-latest
     timeout-minutes: 300
     permissions: { contents: write, actions: write }

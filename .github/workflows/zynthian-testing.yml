@@ -32,6 +32,9 @@ on:
   #   POST /repos/hjanetzek/nura-builds/dispatches
   #   {"event_type": "zynthian-ui-testing", "client_payload": {"ref": "<full SHA>", "arches": "all"}}
   # arches: "all" (here: NURA_AUTO_ARCHES, as "auto") or a space-separated list (aarch64 x86_64 armv7)
+  # weekly: testing's head (the check whether it still builds)
+  schedule:
+    - cron: "0 3 * * 0"
   repository_dispatch:
     types: [zynthian-ui-testing]
 
@@ -43,10 +46,19 @@ concurrency:
 permissions: { contents: read }
 
 jobs:
+  # Nura's zynthian builds are manual since 2027-01-02 (the user: "nura zynthian builds only waste
+  # energy right now"): a dispatch from the source repository ends green here, building nothing;
+  # by hand (workflow_dispatch) or the weekly schedule it builds
+  manual:
+    if: ${{ github.event_name == 'repository_dispatch' }}
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          echo "Nura's zynthian builds are manual (2027-01-02): nothing built for this dispatch; by hand: gh workflow run ${{ github.workflow }} -R ${{ github.repository }}" | tee -a "$GITHUB_STEP_SUMMARY"
   # The other channels (vars.NURA_CHANNELS without edge; none by default): a run each with the same
   # ref and architectures, started (on this commit or a later one), not watched
   channels:
-    if: ${{ github.ref == 'refs/heads/main' && !inputs.channel && vars.NURA_CHANNELS != '' }}
+    if: ${{ github.event_name != 'repository_dispatch' && github.ref == 'refs/heads/main' && !inputs.channel && vars.NURA_CHANNELS != '' }}
     runs-on: ubuntu-latest
     permissions: { contents: read, actions: write }
     steps:
@@ -69,6 +81,7 @@ jobs:
           done
 
   arches:
+    if: ${{ github.event_name != 'repository_dispatch' }}
     runs-on: ubuntu-latest
     outputs:
       list: ${{ steps.a.outputs.list }}
@@ -114,7 +127,7 @@ jobs:
   # publishing workflow (scripts/publish.sh)
   publish:
     needs: [arches, build]
-    if: ${{ !cancelled() && github.ref == 'refs/heads/main' }}
+    if: ${{ github.event_name != 'repository_dispatch' && !cancelled() && github.ref == 'refs/heads/main' }}
     strategy:
       fail-fast: false
       matrix: { arch: "${{ fromJSON(needs.arches.outputs.list) }}" }

@@ -44,9 +44,7 @@ on:
   schedule:
     - cron: "0 1 * * 0"   # Sunday 01:00 UTC: aarch64
     - cron: "0 5 * * 0"   # Sunday 05:00 UTC: x86_64 (the QEMU VMs' packages)
-  push:
-    branches: [main]
-    paths: ["targets/zynthian.sh", "aports/zynthian/**", "aports/zynthian-upstream/**", ".github/workflows/zynthian.yml", ".github/workflows/build-target.yml"]
+  # no push trigger since 2027-01-02: Nura's zynthian builds are manual, plus the weekly schedule
 
 concurrency:
   group: zynthian-${{ github.ref }}-${{ inputs.arch || (github.event.schedule == '0 5 * * 0' && 'x86_64') || 'aarch64' }}${{ (inputs.channel && inputs.channel != 'edge') && format('-{0}', inputs.channel) || '' }}${{ inputs.reason && format('-{0}', inputs.reason) || '' }}

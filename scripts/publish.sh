@@ -111,6 +111,13 @@ if [ "$count" -gt 0 ] || [ -n "$plans" ] || [ -n "$dropped" ]; then
 	release_id=$(gh api "repos/{owner}/{repo}/releases/tags/$repo_tag" --jq .id)
 	assets=$(gh api "repos/{owner}/{repo}/releases/$release_id/assets?per_page=100" --paginate \
 		--jq '.[] | "\(.name) \(.digest // "")"')
+	# packages published but no index downloaded (a failed download, or the moment an upload
+	# replaces it): a new index would list only this run's packages, and the old files would be
+	# deleted below (arch-builds' x86_64 lost its database that way, 2027-01-02)
+	if [ "$base" = - ] && echo "$assets" | grep -q '\.apk '; then
+		echo "publish: $repo_tag has packages but no APKINDEX.tar.gz was downloaded: nothing published" >&2
+		exit 1
+	fi
 
 	# Anything of the dropped origins still published?
 	drop_now=
@@ -130,6 +137,17 @@ if [ "$count" -gt 0 ] || [ -n "$plans" ] || [ -n "$dropped" ]; then
 		$apkindex merge "$tmp/APKINDEX.tar.gz" "$base" "$newindex" --drop-origins "$dropped" \
 			--key "$key" --key-name "${NURA_ABUILD_KEY_NAME:?}" --description "nura-builds $(if [ "$channel" = edge ]; then echo "$arch"; else echo "$channel $arch"; fi)"
 		rm -f "$key"
+		# an index that lost entries (not a publication's few replaced versions or a dropped origin):
+		# stop before anything is uploaded or deleted; MAX_UNINDEXED raises the limit on purpose (a
+		# large origin dropped with sets/dropped.sh)
+		$apkindex list "$tmp/APKINDEX.tar.gz" | cut -d' ' -f3 > "$tmp/check-indexed.txt"
+		unindexed=$(echo "$assets" | while read -r name _; do
+			case $name in *.apk) echo "$name" ;; esac
+		done | { grep -vxFf "$tmp/check-indexed.txt" || true; } | wc -l)
+		if [ "$unindexed" -gt "${MAX_UNINDEXED:-40}" ]; then
+			echo "publish: the new index leaves $unindexed published packages out (limit ${MAX_UNINDEXED:-40}): a broken index? nothing published" >&2
+			exit 1
+		fi
 
 		# Upload what the release doesn't have as the same file (a rebuild with the same version is
 		# another file under the same name: the index has its checksum, so the old one must go)

@@ -160,6 +160,24 @@ the target file:
   install their whole tree, docs included. arch-builds has the same `docs-only.sh` for its tracked
   recipes (`tools/track-branches.sh`).
 
+## Zynthian: manual by default (2027-01-02)
+
+The user: "nura zynthian builds only waste energy right now": Nura's zynthian-related builds run by
+hand and weekly, not on every push of the source repositories.
+
+- The dispatches from the source repositories (`zynthian-release.yml`, `zynthian-testing.yml`,
+  `anton-ctrl-release.yml`, `anton-ctrl-testing.yml`, `drivenbymoss-release.yml`,
+  `ease-mpe-release.yml`) still start a run with the usual title (the senders find and watch it),
+  which ends green with a note in its summary and builds nothing (job `manual`; every other job
+  `if: github.event_name != 'repository_dispatch'`).
+- By hand: `gh workflow run <workflow> [-f ref=<SHA>]`, as before.
+- Weekly (the check whether it still builds): `zynthian.yml` Sundays 01:00 (aarch64) and 05:00
+  (x86_64) UTC as before (zynthian-ui, zyncoder, uniwidgets, ease-mpe; no push trigger any more);
+  `zynthian-testing.yml` and `anton-ctrl-testing.yml` Sundays 03:00 (their `testing` heads);
+  `anton-ctrl-release.yml` and `drivenbymoss-release.yml` Sundays 02:00 (`main`'s head, built when
+  it isn't published). ease-mpe's main comes with `zynthian.yml`'s weekly run.
+- Not affected: `ease-release.yml` (zynthian-ease releases), `norns-release.yml`, `mdt-*`, the sets.
+
 ## armv7: manual by default
 
 Since 2026-12-26 the automatic runs build aarch64 and x86_64 only: armv7 broke often and held the
