@@ -1,5 +1,7 @@
 # DrivenByMoss (Rust port) for zynthian on postmarketOS/Nura: the core library, its Python
-# binding and reference host (the zynthian controller drivers are in zynthian-ui), with
+# binding and reference host (the zynthian controller drivers are in zynthian-ui), the simulators
+# as a library (dbm_sim: the embeddable Push surface of zynthian's touch Push, with push_simulator
+# and sim_common and their QML), with
 # libdbm_nihost.so and its udev rule: the Maschine Mk2 and JAM drivers drive the devices over
 # hidraw in zynthian's process (support/linux/ni_host, doc/ZYNTHIAN_INTEGRATION.md §10); the
 # dbm-nihost daemon (support/linux/ni_host, no package; Bitwig and the like) is not needed.
@@ -20,10 +22,17 @@ pkgdesc="DrivenByMoss controller support (Rust port): core library, Python bindi
 url="https://github.com/hjanetzek/drivenbymoss-rust"
 arch="aarch64 armv7 x86_64"
 license="LGPL-3.0-only AND GPL-2.0-or-later"
+# !check: a cross build (crossdirect) can't run the tests, and py3-pyside6 as checkdepends would
+# have to be built for the host chroot too (as zynthian-ui below). check() is arch-builds'
+# (pkgs/zynthian/drivenbymoss, run there in CI), for a native build with check enabled: without
+# PySide6 the Qt tests skip themselves
 options="net !check"
 # Not zynthian-ui: abuild installs depends for the build too, and pmbootstrap's cross build
 # (crossdirect) also in the host chroot, where there is no zynthian-ui (it then tries to build
 # zynthian-ui and Qt 6.12 for x86_64). The drivers only run inside zynthian anyway.
+# Not py3-pyside6 / qt6-qtdeclarative either (apk has no optdepends), for the same reason: only
+# dbm_sim's Qt part (PushSurface, the QML) uses them, and zynthian-ui, its one user, depends on
+# py3-pyside6 anyway; ease-mpe (dbm_sim.ease_pads) is zynthian's too
 depends="python3"
 # python3: compileall in package(); cmake, samurai: libdbm_nihost (C++, no ALSA); jack-dev, pkgconf:
 # the core's real-time JACK note input (the jack crate; at runtime so:libjack.so.0, which abuild
@@ -62,6 +71,17 @@ build() {
 	cmake --build build-nihost --target dbm_nihost
 }
 
+check() {
+	# The tests find the library through DBM_LIBRARY (their default is target/debug). They skip
+	# by themselves: ALSA sequencer (no /dev/snd/seq), JACK, ease-mpe, PySide6, Electra One
+	# (ELECTRA_TOOLS), the Java DrivenByMoss comparisons
+	export DBM_LIBRARY="$builddir/target/release/libdrivenbymoss.so"
+	export QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software
+	python3 -m unittest discover -s bindings/python/tests
+	(cd support/push_simulator && python3 -m unittest discover -s tests)
+	(cd support/controller_simulator && python3 -m unittest discover -s tests)
+}
+
 package() {
 	install -Dm755 target/release/libdrivenbymoss.so -t "$pkgdir"/usr/lib/drivenbymoss/
 	install -Dm755 build-nihost/libdbm_nihost.so -t "$pkgdir"/usr/lib/drivenbymoss/
@@ -79,6 +99,12 @@ package() {
 	local py="$pkgdir"/usr/share/drivenbymoss/python
 	mkdir -p "$py"
 	cp -r bindings/python/drivenbymoss bindings/python/dbm_host "$py"/
+	# The simulators as a library (dbm_sim: the embeddable Push surface, doc/TOUCH_CONTROLLER_PLAN.md
+	# §4.2; PySide6 only where it is used), QML included (push_simulator/qml/PushSim,
+	# sim_common/qml/SimCommon): side by side, so that push_simulator finds sim_common
+	# (drivenbymoss-rust's nura/drivenbymoss/APKBUILD)
+	cp -r support/push_simulator/dbm_sim support/push_simulator/push_simulator \
+		support/controller_simulator/sim_common "$py"/
 
 	find "$pkgdir" -type d -name __pycache__ -prune -exec rm -rf {} +
 	python3 -m compileall -q -d /usr/share/drivenbymoss/python "$py"
