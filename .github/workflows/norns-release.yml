@@ -31,6 +31,9 @@ on:
     inputs:
       ref: { description: "norns-ease ref (commit, or main)", default: main }
       only: { description: "empty: norns and the bundles; bundles: only the community bundles", default: "" }
+  # weekly: main's head (norns and the community bundles), Sundays 02:30 UTC
+  schedule:
+    - cron: "30 2 * * 0"
   repository_dispatch:
     types: [norns-release]
 
@@ -40,7 +43,17 @@ concurrency: { group: norns-release, cancel-in-progress: false }
 permissions: { contents: read }
 
 jobs:
+  # Nura's norns builds are weekly since 2027-01-02 (the user: Nura is used only on the phones
+  # running MDT right now): norns-ease's dispatch ends green here, building nothing; by hand
+  # (workflow_dispatch) or the weekly schedule it builds (main's head, norns and the bundles)
+  manual:
+    if: ${{ github.event_name == 'repository_dispatch' }}
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          echo "Nura's norns builds are weekly (2027-01-02): nothing built for this dispatch; by hand: gh workflow run ${{ github.workflow }} -R ${{ github.repository }} [-f ref=<SHA>]" | tee -a "$GITHUB_STEP_SUMMARY"
   release:
+    if: ${{ github.event_name != 'repository_dispatch' }}
     runs-on: ubuntu-latest
     timeout-minutes: 300
     permissions: { contents: write, actions: write }

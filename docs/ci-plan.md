@@ -176,7 +176,13 @@ hand and weekly, not on every push of the source repositories.
   `zynthian-testing.yml` and `anton-ctrl-testing.yml` Sundays 03:00 (their `testing` heads);
   `anton-ctrl-release.yml` and `drivenbymoss-release.yml` Sundays 02:00 (`main`'s head, built when
   it isn't published). ease-mpe's main comes with `zynthian.yml`'s weekly run.
-- Not affected: `ease-release.yml` (zynthian-ease releases), `norns-release.yml`, `mdt-*`, the sets.
+- norns the same way (2027-01-02, the user: Nura is used only on the phones running MDT right
+  now): `norns-release.yml`'s dispatches end green without building; weekly Sundays 02:30 UTC
+  (main's head, norns and the community bundles).
+- The stable channel v26.12 isn't built any more (the user, 2027-01-02: "v26.12 is not used at
+  all"): the repository variable `NURA_CHANNELS` is deleted (was `edge v26.12`), so no run fans
+  out; back with `gh variable set NURA_CHANNELS -b "edge v26.12"`. Its releases stay as they are.
+- Not affected: `ease-release.yml` (zynthian-ease releases), `mdt-*`, the sets (edge).
 
 ## armv7: manual by default
 
